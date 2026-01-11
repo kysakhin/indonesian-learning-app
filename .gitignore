@@ -1,0 +1,57 @@
+# Root .gitignore for monorepo
+# Node modules
+node_modules/
+**/node_modules/
+
+# Dependency directories
+.pnpm/
+.pnp/
+.pnp.js
+yarn.lock
+npm-debug.log*
+pnpm-debug.log*
+
+# Build outputs
+dist/
+build/
+.next/
+.expo/
+.expo-shared/
+web-build/
+
+# Logs
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Env files
+.env*
+.env.*
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+
+# Turbo repo
+.turbo/
+
+# Expo
+*.expo
+.expo/
+.expo-shared/
+
+# Misc
+coverage/
+*.tgz
+
+# Ignore local packages lock files
+apps/*/package-lock.json
+apps/*/yarn.lock
+apps/*/pnpm-lock.yaml
+packages/*/package-lock.json
+packages/*/yarn.lock
+packages/*/pnpm-lock.yaml
