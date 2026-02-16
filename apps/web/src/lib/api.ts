@@ -1,0 +1,270 @@
+import { supabase } from './supabase';
+import type {
+  Level, CreateLevel, UpdateLevel,
+  Section, CreateSection, UpdateSection,
+  Lesson, CreateLesson, UpdateLesson,
+  Question, CreateQuestion, UpdateQuestion,
+  McqOption, CreateMcqOption,
+  TranslateSentenceData, CreateTranslateSentenceData,
+  TranslateSentenceWordBank, CreateTranslateSentenceWordBank,
+  ListeningWordBank, CreateListeningWordBank,
+  MatchPairData, CreateMatchPairData,
+  PureTypingData, CreatePureTypingData,
+  User,
+} from '@repo/shared';
+
+// ─── Helper ─────────────────────────────────────────────────────
+
+function unwrap<T>(result: { data: T | null; error: unknown }): T {
+  if (result.error) throw result.error;
+  return result.data as T;
+}
+
+// ─── Levels ─────────────────────────────────────────────────────
+
+export async function getLevels(): Promise<Level[]> {
+  return unwrap(await supabase.from('levels').select('*').order('order_number'));
+}
+
+export async function getLevel(id: number): Promise<Level> {
+  return unwrap(await supabase.from('levels').select('*').eq('id', id).single());
+}
+
+export async function createLevel(data: CreateLevel): Promise<Level> {
+  return unwrap(await supabase.from('levels').insert(data).select().single());
+}
+
+export async function updateLevel(id: number, data: UpdateLevel): Promise<Level> {
+  return unwrap(await supabase.from('levels').update(data).eq('id', id).select().single());
+}
+
+export async function deleteLevel(id: number): Promise<void> {
+  unwrap(await supabase.from('levels').delete().eq('id', id));
+}
+
+// ─── Reorder ────────────────────────────────────────────────────
+
+export async function reorderItems(
+  table: 'levels' | 'sections' | 'lessons' | 'questions',
+  items: { id: number; order_number: number }[]
+): Promise<void> {
+  // Phase 1: set all to negative temp values to avoid unique-constraint conflicts
+  await Promise.all(
+    items.map(({ id }, i) =>
+      supabase.from(table).update({ order_number: -(i + 1) }).eq('id', id)
+    )
+  );
+  // Phase 2: set to the real target values
+  await Promise.all(
+    items.map(({ id, order_number }) =>
+      supabase.from(table).update({ order_number }).eq('id', id)
+    )
+  );
+}
+
+// ─── Sections ───────────────────────────────────────────────────
+
+export async function getSections(levelId: number): Promise<Section[]> {
+  return unwrap(
+    await supabase.from('sections').select('*').eq('level_id', levelId).order('order_number')
+  );
+}
+
+export async function getSection(id: number): Promise<Section> {
+  return unwrap(await supabase.from('sections').select('*').eq('id', id).single());
+}
+
+export async function createSection(data: CreateSection): Promise<Section> {
+  return unwrap(await supabase.from('sections').insert(data).select().single());
+}
+
+export async function updateSection(id: number, data: UpdateSection): Promise<Section> {
+  return unwrap(await supabase.from('sections').update(data).eq('id', id).select().single());
+}
+
+export async function deleteSection(id: number): Promise<void> {
+  unwrap(await supabase.from('sections').delete().eq('id', id));
+}
+
+// ─── Lessons ────────────────────────────────────────────────────
+
+export async function getLessons(sectionId: number): Promise<Lesson[]> {
+  return unwrap(
+    await supabase.from('lessons').select('*').eq('section_id', sectionId).order('order_number')
+  );
+}
+
+export async function getLesson(id: number): Promise<Lesson> {
+  return unwrap(await supabase.from('lessons').select('*').eq('id', id).single());
+}
+
+export async function createLesson(data: CreateLesson): Promise<Lesson> {
+  return unwrap(await supabase.from('lessons').insert(data).select().single());
+}
+
+export async function updateLesson(id: number, data: UpdateLesson): Promise<Lesson> {
+  return unwrap(await supabase.from('lessons').update(data).eq('id', id).select().single());
+}
+
+export async function deleteLesson(id: number): Promise<void> {
+  unwrap(await supabase.from('lessons').delete().eq('id', id));
+}
+
+// ─── Questions ──────────────────────────────────────────────────
+
+export async function getQuestions(lessonId: number): Promise<Question[]> {
+  return unwrap(
+    await supabase.from('questions').select('*').eq('lesson_id', lessonId).order('order_number')
+  );
+}
+
+export async function getQuestion(id: number): Promise<Question> {
+  return unwrap(await supabase.from('questions').select('*').eq('id', id).single());
+}
+
+export async function createQuestion(data: CreateQuestion): Promise<Question> {
+  return unwrap(await supabase.from('questions').insert(data).select().single());
+}
+
+export async function updateQuestion(id: number, data: UpdateQuestion): Promise<Question> {
+  return unwrap(await supabase.from('questions').update(data).eq('id', id).select().single());
+}
+
+export async function deleteQuestion(id: number): Promise<void> {
+  // Delete auxiliary data first (cascading doesn't happen automatically)
+  const q = await getQuestion(id);
+  switch (q.question_type) {
+    case 'mcq':
+      await supabase.from('mcq_options').delete().eq('question_id', id);
+      break;
+    case 'translate_sentence':
+      await supabase.from('translate_sentence_word_bank').delete().eq('question_id', id);
+      await supabase.from('translate_sentence_data').delete().eq('question_id', id);
+      break;
+    case 'listening':
+      await supabase.from('listening_word_bank').delete().eq('question_id', id);
+      break;
+    case 'match_pairs':
+      await supabase.from('match_pairs_data').delete().eq('question_id', id);
+      break;
+    case 'pure_typing':
+      await supabase.from('pure_typing_data').delete().eq('question_id', id);
+      break;
+  }
+  unwrap(await supabase.from('questions').delete().eq('id', id));
+}
+
+// ─── MCQ Options ────────────────────────────────────────────────
+
+export async function getMcqOptions(questionId: number): Promise<McqOption[]> {
+  return unwrap(
+    await supabase.from('mcq_options').select('*').eq('question_id', questionId).order('order_number')
+  );
+}
+
+export async function createMcqOptions(options: CreateMcqOption[]): Promise<McqOption[]> {
+  return unwrap(await supabase.from('mcq_options').insert(options).select());
+}
+
+export async function deleteMcqOptions(questionId: number): Promise<void> {
+  unwrap(await supabase.from('mcq_options').delete().eq('question_id', questionId));
+}
+
+// ─── Translate Sentence ─────────────────────────────────────────
+
+export async function getTranslateSentenceData(questionId: number): Promise<TranslateSentenceData> {
+  return unwrap(
+    await supabase.from('translate_sentence_data').select('*').eq('question_id', questionId).single()
+  );
+}
+
+export async function createTranslateSentenceData(data: CreateTranslateSentenceData): Promise<TranslateSentenceData> {
+  return unwrap(await supabase.from('translate_sentence_data').insert(data).select().single());
+}
+
+export async function deleteTranslateSentenceData(questionId: number): Promise<void> {
+  unwrap(await supabase.from('translate_sentence_data').delete().eq('question_id', questionId));
+}
+
+export async function getTranslateWordBank(questionId: number): Promise<TranslateSentenceWordBank[]> {
+  return unwrap(
+    await supabase
+      .from('translate_sentence_word_bank')
+      .select('*')
+      .eq('question_id', questionId)
+      .order('correct_position')
+  );
+}
+
+export async function createTranslateWordBank(words: CreateTranslateSentenceWordBank[]): Promise<TranslateSentenceWordBank[]> {
+  return unwrap(await supabase.from('translate_sentence_word_bank').insert(words).select());
+}
+
+export async function deleteTranslateWordBank(questionId: number): Promise<void> {
+  unwrap(await supabase.from('translate_sentence_word_bank').delete().eq('question_id', questionId));
+}
+
+// ─── Listening Word Bank ────────────────────────────────────────
+
+export async function getListeningWordBank(questionId: number): Promise<ListeningWordBank[]> {
+  return unwrap(
+    await supabase
+      .from('listening_word_bank')
+      .select('*')
+      .eq('question_id', questionId)
+      .order('correct_position')
+  );
+}
+
+export async function createListeningWordBank(words: CreateListeningWordBank[]): Promise<ListeningWordBank[]> {
+  return unwrap(await supabase.from('listening_word_bank').insert(words).select());
+}
+
+export async function deleteListeningWordBank(questionId: number): Promise<void> {
+  unwrap(await supabase.from('listening_word_bank').delete().eq('question_id', questionId));
+}
+
+// ─── Match Pairs ────────────────────────────────────────────────
+
+export async function getMatchPairs(questionId: number): Promise<MatchPairData[]> {
+  return unwrap(
+    await supabase
+      .from('match_pairs_data')
+      .select('*')
+      .eq('question_id', questionId)
+      .order('pair_number')
+  );
+}
+
+export async function createMatchPairs(pairs: CreateMatchPairData[]): Promise<MatchPairData[]> {
+  return unwrap(await supabase.from('match_pairs_data').insert(pairs).select());
+}
+
+export async function deleteMatchPairs(questionId: number): Promise<void> {
+  unwrap(await supabase.from('match_pairs_data').delete().eq('question_id', questionId));
+}
+
+// ─── Pure Typing ────────────────────────────────────────────────
+
+export async function getPureTypingData(questionId: number): Promise<PureTypingData> {
+  return unwrap(
+    await supabase.from('pure_typing_data').select('*').eq('question_id', questionId).single()
+  );
+}
+
+export async function createPureTypingData(data: CreatePureTypingData): Promise<PureTypingData> {
+  return unwrap(await supabase.from('pure_typing_data').insert(data).select().single());
+}
+
+export async function deletePureTypingData(questionId: number): Promise<void> {
+  unwrap(await supabase.from('pure_typing_data').delete().eq('question_id', questionId));
+}
+
+// ─── Users ──────────────────────────────────────────────────────
+
+export async function getCurrentUser(): Promise<User | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data } = await supabase.from('users').select('*').eq('id', user.id).single();
+  return data;
+}

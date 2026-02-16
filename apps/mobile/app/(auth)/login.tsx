@@ -1,0 +1,170 @@
+import { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { supabase } from '@/lib/supabase';
+
+export default function AuthScreen() {
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    if (!email || !password) {
+      Alert.alert('Missing Fields', 'Please enter both email and password');
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setLoading(false);
+    if (error) {
+      Alert.alert('Login Error', error.message);
+    }
+  };
+
+  const handleSignup = async () => {
+    if (!name.trim()) {
+      Alert.alert('Missing Name', 'Please enter your name.');
+      return;
+    }
+    setLoading(true);
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          name: name.trim()
+        }
+      }
+    });
+    if (error) {
+      setLoading(false);
+      Alert.alert('Signup Error', error.message);
+      return;
+    }
+
+    // Insert into public.users table
+    // Inserting is handled by a database trigger.
+    // if (data.user) {
+    //   console.log('SUBMIT PAYLOAD:', {name, length: name.trim().length, email});
+    //   const { error: profileError } = await supabase.from('users').insert({
+    //     id: data.user.id,
+    //     name: name.trim(),
+    //     email,
+    //     is_admin: false,
+    //   });
+    //   if (profileError) {
+    //     console.warn('Failed to create user profile:', profileError.message);
+    //   }
+    // }
+
+    setLoading(false);
+    Alert.alert('Success', 'Account created! Check your email for a confirmation link.');
+  };
+
+  const handleSubmit = () => {
+    if (mode === 'login') handleLogin();
+    else handleSignup();
+  };
+
+  return (
+    <KeyboardAvoidingView
+      className="flex-1 bg-gray-50"
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView
+        contentContainerClassName="flex-1 justify-center px-6"
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Header */}
+        <View className="items-center mb-10">
+          <Text className="text-4xl mb-2">🇮🇩</Text>
+          <Text className="text-2xl font-bold text-gray-800">Indo Learn</Text>
+          <Text className="text-sm text-gray-500 mt-1">
+            {mode === 'login' ? 'Sign in to continue' : 'Create your account'}
+          </Text>
+        </View>
+
+        {/* Form */}
+        <View className="bg-white rounded-2xl p-6 shadow-sm">
+          {mode === 'signup' && (
+            <View className="mb-4">
+              <Text className="text-sm font-medium text-gray-700 mb-1">Name</Text>
+              <TextInput
+                className="border border-gray-300 rounded-xl px-4 py-3 text-base text-gray-800"
+                placeholder="Your name"
+                placeholderTextColor="#9ca3af"
+                value={name}
+                onChangeText={setName}
+                autoCapitalize="words"
+              />
+            </View>
+          )}
+
+          <View className="mb-4">
+            <Text className="text-sm font-medium text-gray-700 mb-1">Email</Text>
+            <TextInput
+              className="border border-gray-300 rounded-xl px-4 py-3 text-base text-gray-800"
+              placeholder="you@example.com"
+              placeholderTextColor="#9ca3af"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+
+          <View className="mb-6">
+            <Text className="text-sm font-medium text-gray-700 mb-1">Password</Text>
+            <TextInput
+              className="border border-gray-300 rounded-xl px-4 py-3 text-base text-gray-800"
+              placeholder="••••••••"
+              placeholderTextColor="#9ca3af"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+            />
+          </View>
+
+          <TouchableOpacity
+            className={`rounded-xl py-3.5 items-center ${loading ? 'bg-blue-400' : 'bg-blue-600'}`}
+            onPress={handleSubmit}
+            disabled={loading}
+            activeOpacity={0.8}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text className="text-white font-semibold text-base">
+                {mode === 'login' ? 'Sign In' : 'Create Account'}
+              </Text>
+            )}
+          </TouchableOpacity>
+        </View>
+
+        {/* Toggle */}
+        <View className="flex-row justify-center mt-6">
+          <Text className="text-gray-500 text-sm">
+            {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+          </Text>
+          <TouchableOpacity onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}>
+            <Text className="text-blue-600 font-semibold text-sm">
+              {mode === 'login' ? 'Sign Up' : 'Sign In'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

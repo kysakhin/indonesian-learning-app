@@ -3,39 +3,7 @@
 # dependencies
 node_modules/
 
-# Expo React Native project .gitignore
-# Node modules
-node_modules/
-
 # Expo
-.expo/
-.expo-shared/
-web-build/
-
-# Build outputs
-android/
-ios/
-
-# Expo
-
-# Logs
-*.log
-
-# OS files
-.DS_Store
-
-# Env files
-.env*
-
-# IDE files
-.vscode/
-.idea/
-*.swp
-
-# Misc
-coverage/
-*.tgz
-
 .expo/
 dist/
 web-build/
@@ -67,6 +35,8 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+app-example
 
 # generated native folders
 /ios
