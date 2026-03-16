@@ -30,8 +30,8 @@ function RootNavigator() {
 
   if (loading) {
     return (
-      <View className='flex-1 items-center justify-center'>
-        <ActivityIndicator size="large" />
+      <View className='flex-1 items-center justify-center bg-bg'>
+        <ActivityIndicator size="large" color={colorScheme === 'dark' ? '#2DD4BF' : '#0D9488'} />
       </View>
     );
   }
@@ -41,7 +41,7 @@ function RootNavigator() {
       <Stack>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+        {/* <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} /> */}
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>

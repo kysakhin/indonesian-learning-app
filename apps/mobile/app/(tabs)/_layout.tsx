@@ -3,45 +3,72 @@ import React from 'react';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
+import { NavigationColors } from '@/constants/navigation-colors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? 'light';
+  const colors = NavigationColors[colorScheme];
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
         headerShown: false,
         tabBarButton: HapticTab,
-      }}>
+
+        tabBarStyle: {
+          backgroundColor: colors.background,
+          borderTopColor: colors.border,
+        },
+
+        tabBarActiveTintColor: colors.active,
+        tabBarInactiveTintColor: colors.inactive,
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <IconSymbol name="house.fill" size={26} color={color} />
+          ),
         }}
       />
+
       <Tabs.Screen
         name="lessons/index"
         options={{
           title: 'Lessons',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="book.fill" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <IconSymbol name="book.fill" size={26} color={color} />
+          ),
         }}
       />
+
       <Tabs.Screen
         name="practice/index"
         options={{
           title: 'Practice',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="pencil" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <IconSymbol name="pencil" size={26} color={color} />
+          ),
         }}
       />
+
       <Tabs.Screen
-        name="vocabulary/index"
+        name="practice/[id]"
         options={{
-          title: 'Vocabulary',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="character.book.closed.fill" color={color} />,
+          href: null, // hide from tab bar
+        }}
+      />
+
+      <Tabs.Screen
+        name="grammar/index"
+        options={{
+          title: 'Grammar',
+          tabBarIcon: ({ color }) => (
+            <IconSymbol name="character.book.closed.fill" size={26} color={color} />
+          ),
         }}
       />
     </Tabs>

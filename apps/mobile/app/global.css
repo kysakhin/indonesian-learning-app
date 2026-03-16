@@ -1,3 +1,97 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ──────────────────────────────────────────
+   DESIGN TOKENS  (light → dark via CSS vars)
+   ────────────────────────────────────────── */
+@layer base {
+  :root {
+    --color-bg: 246 250 249;           /* #F6FAF9 */
+    --color-surface: 255 255 255;      /* #FFFFFF */
+    --color-border: 209 250 229;       /* #D1FAE5 */
+
+    --color-text-primary: 19 78 74;    /* #134E4A */
+    --color-text-secondary: 63 93 90;  /* #3F5D5A */
+    --color-text-muted: 156 163 175;   /* #9CA3AF */
+
+    --color-primary: 13 148 136;       /* #0D9488 */
+    --color-primary-soft: 204 251 241; /* #CCFBF1 */
+
+    --color-success: 21 128 61;        /* #15803D */
+    --color-warning: 202 138 4;        /* #CA8A04 */
+    --color-error: 185 28 28;          /* #B91C1C */
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: 12 23 22;             /* #0C1716 */
+      --color-surface: 22 38 37;        /* #162625 */
+      --color-border: 30 56 53;         /* #1E3835 */
+
+      --color-text-primary: 224 242 241;  /* #E0F2F1 */
+      --color-text-secondary: 160 191 189; /* #A0BFBD */
+      --color-text-muted: 107 114 128;    /* #6B7280 */
+
+      --color-primary: 45 212 191;       /* #2DD4BF */
+      --color-primary-soft: 19 78 74;    /* #134E4A */
+
+      --color-success: 74 222 128;       /* #4ADE80 */
+      --color-warning: 250 204 21;       /* #FACC15 */
+      --color-error: 248 113 113;        /* #F87171 */
+    }
+  }
+}
+
+/* ──────────────────────────────────────────
+   REUSABLE COMPONENTS
+   ────────────────────────────────────────── */
+@layer components {
+  /* Layout */
+  .page {
+    @apply bg-bg min-h-full px-4 py-6;
+  }
+
+  .container-page {
+    @apply mx-auto max-w-3xl;
+  }
+
+  .card {
+    @apply bg-surface border border-border rounded-xl p-4;
+  }
+
+  /* Typography */
+  .heading-1 {
+    @apply text-3xl font-semibold text-text-primary;
+  }
+
+  .heading-2 {
+    @apply text-2xl font-medium text-text-primary;
+  }
+
+  .body-text {
+    @apply text-base text-text-secondary leading-relaxed;
+  }
+
+  .muted-text {
+    @apply text-sm text-text-muted;
+  }
+
+  /* Buttons */
+  .btn-primary {
+    @apply bg-primary text-white rounded-lg px-4 py-2 font-medium;
+  }
+
+  .btn-secondary {
+    @apply bg-primary-soft text-primary rounded-lg px-4 py-2 font-medium;
+  }
+
+  /* Badges */
+  .badge-warning {
+    @apply bg-warning/10 text-warning px-2 py-1 rounded-md text-sm;
+  }
+
+  .badge-error {
+    @apply bg-error/10 text-error px-2 py-1 rounded-md text-sm;
+  }
+}

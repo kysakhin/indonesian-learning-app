@@ -79,7 +79,7 @@ export default function AuthScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-gray-50"
+      className="flex-1 bg-bg"
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
@@ -89,19 +89,19 @@ export default function AuthScreen() {
         {/* Header */}
         <View className="items-center mb-10">
           <Text className="text-4xl mb-2">🇮🇩</Text>
-          <Text className="text-2xl font-bold text-gray-800">Indo Learn</Text>
-          <Text className="text-sm text-gray-500 mt-1">
+          <Text className="text-2xl font-bold text-text-primary">Indo Learn</Text>
+          <Text className="text-sm text-text-muted mt-1">
             {mode === 'login' ? 'Sign in to continue' : 'Create your account'}
           </Text>
         </View>
 
         {/* Form */}
-        <View className="bg-white rounded-2xl p-6 shadow-sm">
+        <View className="bg-surface rounded-2xl p-6 border border-border">
           {mode === 'signup' && (
             <View className="mb-4">
-              <Text className="text-sm font-medium text-gray-700 mb-1">Name</Text>
+              <Text className="text-sm font-medium text-text-secondary mb-1">Name</Text>
               <TextInput
-                className="border border-gray-300 rounded-xl px-4 py-3 text-base text-gray-800"
+                className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-bg"
                 placeholder="Your name"
                 placeholderTextColor="#9ca3af"
                 value={name}
@@ -112,9 +112,9 @@ export default function AuthScreen() {
           )}
 
           <View className="mb-4">
-            <Text className="text-sm font-medium text-gray-700 mb-1">Email</Text>
+            <Text className="text-sm font-medium text-text-secondary mb-1">Email</Text>
             <TextInput
-              className="border border-gray-300 rounded-xl px-4 py-3 text-base text-gray-800"
+              className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-bg"
               placeholder="you@example.com"
               placeholderTextColor="#9ca3af"
               value={email}
@@ -126,9 +126,9 @@ export default function AuthScreen() {
           </View>
 
           <View className="mb-6">
-            <Text className="text-sm font-medium text-gray-700 mb-1">Password</Text>
+            <Text className="text-sm font-medium text-text-secondary mb-1">Password</Text>
             <TextInput
-              className="border border-gray-300 rounded-xl px-4 py-3 text-base text-gray-800"
+              className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-bg"
               placeholder="••••••••"
               placeholderTextColor="#9ca3af"
               value={password}
@@ -138,7 +138,7 @@ export default function AuthScreen() {
           </View>
 
           <TouchableOpacity
-            className={`rounded-xl py-3.5 items-center ${loading ? 'bg-blue-400' : 'bg-blue-600'}`}
+            className={`rounded-xl py-3.5 items-center ${loading ? 'bg-primary/70' : 'bg-primary'}`}
             onPress={handleSubmit}
             disabled={loading}
             activeOpacity={0.8}
@@ -155,11 +155,11 @@ export default function AuthScreen() {
 
         {/* Toggle */}
         <View className="flex-row justify-center mt-6">
-          <Text className="text-gray-500 text-sm">
+          <Text className="text-text-muted text-sm">
             {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
           </Text>
           <TouchableOpacity onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}>
-            <Text className="text-blue-600 font-semibold text-sm">
+            <Text className="text-primary font-semibold text-sm">
               {mode === 'login' ? 'Sign Up' : 'Sign In'}
             </Text>
           </TouchableOpacity>
