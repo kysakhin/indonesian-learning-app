@@ -7,37 +7,34 @@ import {
   getMcqOptions,
   deleteMcqOptions,
   createMcqOptions,
-  getTranslateSentenceData,
-  getTranslateWordBank,
-  deleteTranslateSentenceData,
-  deleteTranslateWordBank,
-  createTranslateSentenceData,
-  createTranslateWordBank,
-  getListeningWordBank,
-  deleteListeningWordBank,
-  createListeningWordBank,
+  getFillInBlankData,
+  deleteFillInBlankData,
+  createFillInBlankData,
+  getConstructSentenceWordBank,
+  deleteConstructSentenceWordBank,
+  createConstructSentenceWordBank,
   getMatchPairs,
   deleteMatchPairs,
   createMatchPairs,
-  getPureTypingData,
-  deletePureTypingData,
-  createPureTypingData,
+  getTypingData,
+  deleteTypingData,
+  createTypingData,
 } from '../../lib/api';
 import { FormField, Input, Button } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { McqForm } from './forms/McqForm';
-import { TranslateSentenceForm } from './forms/TranslateSentenceForm';
-import { ListeningForm } from './forms/ListeningForm';
+import { FillInBlankForm } from './forms/FillInBlankForm';
+import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
 import { MatchPairsForm } from './forms/MatchPairsForm';
-import { PureTypingForm } from './forms/PureTypingForm';
+import { TypingForm } from './forms/TypingForm';
 import type { CreateMcqOption } from '@repo/shared';
 
 const TYPE_LABELS: Record<QuestionType, string> = {
   mcq: 'Multiple Choice',
-  translate_sentence: 'Translate Sentence',
-  listening: 'Listening',
+  fill_in_blank: 'Fill In Blank',
+  construct_sentence: 'Construct Sentence',
   match_pairs: 'Match Pairs',
-  pure_typing: 'Pure Typing',
+  typing: 'Typing',
 };
 
 export function QuestionEditPage() {
@@ -53,19 +50,21 @@ export function QuestionEditPage() {
 
   // Type-specific initial data
   const [mcqInitial, setMcqInitial] = useState<Omit<CreateMcqOption, 'question_id'>[] | undefined>();
-  const [translateInitial, setTranslateInitial] = useState<{
-    source_text: string; source_audio_url: string | null; correct_answer: string;
-    word_bank: { word: string; correct_position: number }[];
+  const [fillInBlankInitial, setFillInBlankInitial] = useState<{
+    sentence_template: string;
+    correct_answer: string;
+    accepted_alternatives: string[];
+    correct_answer_audio_url: string | null;
   } | undefined>();
-  const [listeningInitial, setListeningInitial] = useState<{
-    word_bank: { word: string; correct_position: number }[];
+  const [constructSentenceInitial, setConstructSentenceInitial] = useState<{
+    word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
   } | undefined>();
   const [matchInitial, setMatchInitial] = useState<{
     dutch_word: string; dutch_audio_url: string | null;
     indonesian_word: string; indonesian_audio_url: string | null; pair_number: number;
   }[] | undefined>();
   const [typingInitial, setTypingInitial] = useState<{
-    dutch_text: string; dutch_audio_url: string | null;
+    dutch_text: string | null; dutch_audio_url: string | null;
     correct_indonesian: string; correct_indonesian_audio_url: string | null;
     accepted_alternatives: string[];
   } | undefined>();
@@ -89,23 +88,20 @@ export function QuestionEditPage() {
             })));
             break;
           }
-          case 'translate_sentence': {
-            const [data, words] = await Promise.all([
-              getTranslateSentenceData(questionId),
-              getTranslateWordBank(questionId),
-            ]);
-            setTranslateInitial({
-              source_text: data.source_text,
-              source_audio_url: data.source_audio_url,
+          case 'fill_in_blank': {
+            const data = await getFillInBlankData(questionId);
+            setFillInBlankInitial({
+              sentence_template: data.sentence_template,
               correct_answer: data.correct_answer,
-              word_bank: words.map(({ word, correct_position }) => ({ word, correct_position })),
+              accepted_alternatives: (data.accepted_alternatives as string[]) ?? [],
+              correct_answer_audio_url: data.correct_answer_audio_url,
             });
             break;
           }
-          case 'listening': {
-            const words = await getListeningWordBank(questionId);
-            setListeningInitial({
-              word_bank: words.map(({ word, correct_position }) => ({ word, correct_position })),
+          case 'construct_sentence': {
+            const words = await getConstructSentenceWordBank(questionId);
+            setConstructSentenceInitial({
+              word_bank: words.map(({ word, correct_position, is_distractor }) => ({ word, correct_position, is_distractor })),
             });
             break;
           }
@@ -116,8 +112,8 @@ export function QuestionEditPage() {
             })));
             break;
           }
-          case 'pure_typing': {
-            const data = await getPureTypingData(questionId);
+          case 'typing': {
+            const data = await getTypingData(questionId);
             setTypingInitial({
               dutch_text: data.dutch_text,
               dutch_audio_url: data.dutch_audio_url,
@@ -150,25 +146,26 @@ export function QuestionEditPage() {
     navigate(`/lessons/${question!.lesson_id}`);
   };
 
-  const handleTranslateSave = async (data: {
-    source_text: string; source_audio_url: string | null; correct_answer: string;
-    word_bank: { word: string; correct_position: number }[];
+  const handleFillInBlankSave = async (data: {
+    sentence_template: string;
+    correct_answer: string;
+    accepted_alternatives: string[];
+    correct_answer_audio_url: string | null;
   }) => {
-    await deleteTranslateWordBank(questionId);
-    await deleteTranslateSentenceData(questionId);
-    await createTranslateSentenceData({
-      question_id: questionId, source_text: data.source_text,
-      source_audio_url: data.source_audio_url, correct_answer: data.correct_answer,
+    await deleteFillInBlankData(questionId);
+    await createFillInBlankData({
+      question_id: questionId,
+      sentence_template: data.sentence_template,
+      correct_answer: data.correct_answer,
+      accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
+      correct_answer_audio_url: data.correct_answer_audio_url,
     });
-    if (data.word_bank.length > 0) {
-      await createTranslateWordBank(data.word_bank.map((w) => ({ ...w, question_id: questionId })));
-    }
     navigate(`/lessons/${question!.lesson_id}`);
   };
 
-  const handleListeningSave = async (data: { word_bank: { word: string; correct_position: number }[] }) => {
-    await deleteListeningWordBank(questionId);
-    await createListeningWordBank(data.word_bank.map((w) => ({ ...w, question_id: questionId })));
+  const handleConstructSentenceSave = async (data: { word_bank: { word: string; correct_position: number; is_distractor: boolean }[] }) => {
+    await deleteConstructSentenceWordBank(questionId);
+    await createConstructSentenceWordBank(data.word_bank.map((w) => ({ ...w, question_id: questionId })));
     navigate(`/lessons/${question!.lesson_id}`);
   };
 
@@ -182,12 +179,12 @@ export function QuestionEditPage() {
   };
 
   const handleTypingSave = async (data: {
-    dutch_text: string; dutch_audio_url: string | null;
+    dutch_text: string | null; dutch_audio_url: string | null;
     correct_indonesian: string; correct_indonesian_audio_url: string | null;
     accepted_alternatives: string[];
   }) => {
-    await deletePureTypingData(questionId);
-    await createPureTypingData({
+    await deleteTypingData(questionId);
+    await createTypingData({
       question_id: questionId, dutch_text: data.dutch_text,
       dutch_audio_url: data.dutch_audio_url, correct_indonesian: data.correct_indonesian,
       correct_indonesian_audio_url: data.correct_indonesian_audio_url,
@@ -243,17 +240,17 @@ export function QuestionEditPage() {
       {question.question_type === 'mcq' && mcqInitial && (
         <McqForm questionId={questionId} onSave={handleMcqSave} initialOptions={mcqInitial} />
       )}
-      {question.question_type === 'translate_sentence' && translateInitial && (
-        <TranslateSentenceForm onSave={handleTranslateSave} initial={translateInitial} />
+      {question.question_type === 'fill_in_blank' && fillInBlankInitial && (
+        <FillInBlankForm onSave={handleFillInBlankSave} initial={fillInBlankInitial} />
       )}
-      {question.question_type === 'listening' && listeningInitial && (
-        <ListeningForm onSave={handleListeningSave} initial={listeningInitial} />
+      {question.question_type === 'construct_sentence' && constructSentenceInitial && (
+        <ConstructSentenceForm onSave={handleConstructSentenceSave} initial={constructSentenceInitial} />
       )}
       {question.question_type === 'match_pairs' && matchInitial && (
         <MatchPairsForm onSave={handleMatchSave} initial={matchInitial} />
       )}
-      {question.question_type === 'pure_typing' && typingInitial && (
-        <PureTypingForm onSave={handleTypingSave} initial={typingInitial} />
+      {question.question_type === 'typing' && typingInitial && (
+        <TypingForm onSave={handleTypingSave} initial={typingInitial} />
       )}
     </div>
   );

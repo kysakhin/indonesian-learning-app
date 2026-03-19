@@ -30,10 +30,10 @@ export interface Lesson {
 
 export type QuestionType =
   | 'mcq'
-  | 'translate_sentence'
-  | 'listening'
+  | 'fill_in_blank'
+  | 'construct_sentence'
   | 'match_pairs'
-  | 'pure_typing';
+  | 'typing';
 
 export interface Question {
   id: number;
@@ -58,26 +58,21 @@ export interface McqOption {
   order_number: number;
 }
 
-export interface TranslateSentenceData {
+export interface FillInBlankData {
   id: number;
   question_id: number;
-  source_text: string;
-  source_audio_url: string | null;
+  sentence_template: string;
   correct_answer: string;
+  accepted_alternatives: string[] | null;
+  correct_answer_audio_url: string | null;
 }
 
-export interface TranslateSentenceWordBank {
+export interface ConstructSentenceWordBank {
   id: number;
   question_id: number;
   word: string;
   correct_position: number;
-}
-
-export interface ListeningWordBank {
-  id: number;
-  question_id: number;
-  word: string;
-  correct_position: number;
+  is_distractor: boolean;
 }
 
 export interface MatchPairData {
@@ -90,10 +85,10 @@ export interface MatchPairData {
   pair_number: number;
 }
 
-export interface PureTypingData {
+export interface TypingData {
   id: number;
   question_id: number;
-  dutch_text: string;
+  dutch_text: string | null;
   dutch_audio_url: string | null;
   correct_indonesian: string;
   correct_indonesian_audio_url: string | null;
@@ -107,15 +102,14 @@ export interface QuestionWithMcq extends Question {
   mcq_options: McqOption[];
 }
 
-export interface QuestionWithTranslate extends Question {
-  question_type: 'translate_sentence';
-  translate_sentence_data: TranslateSentenceData;
-  translate_sentence_word_bank: TranslateSentenceWordBank[];
+export interface QuestionWithFillInBlank extends Question {
+  question_type: 'fill_in_blank';
+  fill_in_blank_data: FillInBlankData;
 }
 
-export interface QuestionWithListening extends Question {
-  question_type: 'listening';
-  listening_word_bank: ListeningWordBank[];
+export interface QuestionWithConstructSentence extends Question {
+  question_type: 'construct_sentence';
+  construct_sentence_word_bank: ConstructSentenceWordBank[];
 }
 
 export interface QuestionWithMatchPairs extends Question {
@@ -123,17 +117,17 @@ export interface QuestionWithMatchPairs extends Question {
   match_pairs_data: MatchPairData[];
 }
 
-export interface QuestionWithPureTyping extends Question {
-  question_type: 'pure_typing';
-  pure_typing_data: PureTypingData;
+export interface QuestionWithTyping extends Question {
+  question_type: 'typing';
+  typing_data: TypingData;
 }
 
 export type QuestionWithData =
   | QuestionWithMcq
-  | QuestionWithTranslate
-  | QuestionWithListening
+  | QuestionWithFillInBlank
+  | QuestionWithConstructSentence
   | QuestionWithMatchPairs
-  | QuestionWithPureTyping;
+  | QuestionWithTyping;
 
 // ─── Users ──────────────────────────────────────────────────────
 
@@ -146,8 +140,45 @@ export interface User {
   current_streak: number;
   longest_streak: number;
   last_activity_date: string | null;
+  last_lesson_id: number | null;
+  whitelisted_email: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface AllowedEmail {
+  email: string;
+  student_name: string | null;
+  added_at: string;
+  added_by: string | null;
+}
+
+export interface UserLessonProgress {
+  user_id: string; // uuid
+  lesson_id: number;
+  xp_earned: number;
+  status: 'not_started' | 'in_progress' | 'completed';
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserQuestionAttempt {
+  id: number;
+  user_id: string;
+  question_id: number;
+  attempt_number: number;
+  is_correct: boolean;
+  xp_earned: number;
+  user_answer: string | null;
+  time_taken_seconds: number | null;
+  attempted_at: string;
+}
+
+export interface UserStreakHistory {
+  user_id: string;
+  activity_date: string;
+  xp_earned_that_day: number;
 }
 
 // ─── Create / Update DTOs ───────────────────────────────────────
@@ -170,9 +201,8 @@ export type UpdateQuestion = Partial<
 >;
 
 export type CreateMcqOption = Omit<McqOption, 'id'>;
-export type CreateTranslateSentenceData = Omit<TranslateSentenceData, 'id'>;
-export type CreateTranslateSentenceWordBank = Omit<TranslateSentenceWordBank, 'id'>;
-export type CreateListeningWordBank = Omit<ListeningWordBank, 'id'>;
+export type CreateFillInBlankData = Omit<FillInBlankData, 'id'>;
+export type CreateConstructSentenceWordBank = Omit<ConstructSentenceWordBank, 'id'>;
 export type CreateMatchPairData = Omit<MatchPairData, 'id'>;
-export type CreatePureTypingData = Omit<PureTypingData, 'id'>;
+export type CreateTypingData = Omit<TypingData, 'id'>;
 

@@ -4,28 +4,27 @@ import type { QuestionType, CreateMcqOption } from '@repo/shared';
 import {
   createQuestion,
   createMcqOptions,
-  createTranslateSentenceData,
-  createTranslateWordBank,
-  createListeningWordBank,
+  createFillInBlankData,
+  createConstructSentenceWordBank,
   createMatchPairs,
-  createPureTypingData,
+  createTypingData,
   getQuestions,
 } from '../../lib/api';
-import { FormField, Input, Select, Button } from '../../components/FormField';
+import { FormField, Input, Button } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { McqForm } from './forms/McqForm';
-import { TranslateSentenceForm } from './forms/TranslateSentenceForm';
-import { ListeningForm } from './forms/ListeningForm';
+import { FillInBlankForm } from './forms/FillInBlankForm';
+import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
 import { MatchPairsForm } from './forms/MatchPairsForm';
-import { PureTypingForm } from './forms/PureTypingForm';
+import { TypingForm } from './forms/TypingForm';
 import { CircleDot, Languages, Headphones, Link2, Keyboard } from 'lucide-react';
 
 const typeOptions: { value: QuestionType; label: string; icon: typeof CircleDot; color: string }[] = [
   { value: 'mcq', label: 'Multiple Choice', icon: CircleDot, color: '#3b82f6' },
-  { value: 'translate_sentence', label: 'Translate Sentence', icon: Languages, color: '#22c55e' },
-  { value: 'listening', label: 'Listening', icon: Headphones, color: '#a855f7' },
+  { value: 'fill_in_blank', label: 'Fill In Blank', icon: Languages, color: '#22c55e' },
+  { value: 'construct_sentence', label: 'Construct Sentence', icon: Headphones, color: '#a855f7' },
   { value: 'match_pairs', label: 'Match Pairs', icon: Link2, color: '#f97316' },
-  { value: 'pure_typing', label: 'Pure Typing', icon: Keyboard, color: '#ef4444' },
+  { value: 'typing', label: 'Typing', icon: Keyboard, color: '#ef4444' },
 ];
 
 export function QuestionCreatePage() {
@@ -65,31 +64,26 @@ export function QuestionCreatePage() {
     navigate(`/lessons/${lessonId}`);
   };
 
-  const handleTranslateSave = async (data: {
-    source_text: string;
-    source_audio_url: string | null;
+  const handleFillInBlankSave = async (data: {
+    sentence_template: string;
     correct_answer: string;
-    word_bank: { word: string; correct_position: number }[];
+    accepted_alternatives: string[];
+    correct_answer_audio_url: string | null;
   }) => {
-    const qId = createdQuestionId!;
-    await createTranslateSentenceData({
-      question_id: qId,
-      source_text: data.source_text,
-      source_audio_url: data.source_audio_url,
+    await createFillInBlankData({
+      question_id: createdQuestionId!,
+      sentence_template: data.sentence_template,
       correct_answer: data.correct_answer,
+      accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
+      correct_answer_audio_url: data.correct_answer_audio_url,
     });
-    if (data.word_bank.length > 0) {
-      await createTranslateWordBank(
-        data.word_bank.map((w) => ({ ...w, question_id: qId }))
-      );
-    }
     navigate(`/lessons/${lessonId}`);
   };
 
-  const handleListeningSave = async (data: {
-    word_bank: { word: string; correct_position: number }[];
+  const handleConstructSentenceSave = async (data: {
+    word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
   }) => {
-    await createListeningWordBank(
+    await createConstructSentenceWordBank(
       data.word_bank.map((w) => ({ ...w, question_id: createdQuestionId! }))
     );
     navigate(`/lessons/${lessonId}`);
@@ -108,14 +102,14 @@ export function QuestionCreatePage() {
     navigate(`/lessons/${lessonId}`);
   };
 
-  const handlePureTypingSave = async (data: {
-    dutch_text: string;
+  const handleTypingSave = async (data: {
+    dutch_text: string | null;
     dutch_audio_url: string | null;
     correct_indonesian: string;
     correct_indonesian_audio_url: string | null;
     accepted_alternatives: string[];
   }) => {
-    await createPureTypingData({
+    await createTypingData({
       question_id: createdQuestionId!,
       dutch_text: data.dutch_text,
       dutch_audio_url: data.dutch_audio_url,
@@ -210,17 +204,17 @@ export function QuestionCreatePage() {
           {selectedType === 'mcq' && (
             <McqForm questionId={createdQuestionId} onSave={handleMcqSave} />
           )}
-          {selectedType === 'translate_sentence' && (
-            <TranslateSentenceForm onSave={handleTranslateSave} />
+          {selectedType === 'fill_in_blank' && (
+            <FillInBlankForm onSave={handleFillInBlankSave} />
           )}
-          {selectedType === 'listening' && (
-            <ListeningForm onSave={handleListeningSave} />
+          {selectedType === 'construct_sentence' && (
+            <ConstructSentenceForm onSave={handleConstructSentenceSave} />
           )}
           {selectedType === 'match_pairs' && (
             <MatchPairsForm onSave={handleMatchPairsSave} />
           )}
-          {selectedType === 'pure_typing' && (
-            <PureTypingForm onSave={handlePureTypingSave} />
+          {selectedType === 'typing' && (
+            <TypingForm onSave={handleTypingSave} />
           )}
         </>
       )}

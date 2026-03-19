@@ -5,11 +5,10 @@ import type {
   Lesson, CreateLesson, UpdateLesson,
   Question, CreateQuestion, UpdateQuestion,
   McqOption, CreateMcqOption,
-  TranslateSentenceData, CreateTranslateSentenceData,
-  TranslateSentenceWordBank, CreateTranslateSentenceWordBank,
-  ListeningWordBank, CreateListeningWordBank,
+  FillInBlankData, CreateFillInBlankData,
+  ConstructSentenceWordBank, CreateConstructSentenceWordBank,
   MatchPairData, CreateMatchPairData,
-  PureTypingData, CreatePureTypingData,
+  TypingData, CreateTypingData,
   User,
 } from '@repo/shared';
 
@@ -137,18 +136,17 @@ export async function deleteQuestion(id: number): Promise<void> {
     case 'mcq':
       await supabase.from('mcq_options').delete().eq('question_id', id);
       break;
-    case 'translate_sentence':
-      await supabase.from('translate_sentence_word_bank').delete().eq('question_id', id);
-      await supabase.from('translate_sentence_data').delete().eq('question_id', id);
+    case 'fill_in_blank':
+      await supabase.from('fill_in_blank_data').delete().eq('question_id', id);
       break;
-    case 'listening':
-      await supabase.from('listening_word_bank').delete().eq('question_id', id);
+    case 'construct_sentence':
+      await supabase.from('construct_sentence_word_bank').delete().eq('question_id', id);
       break;
     case 'match_pairs':
       await supabase.from('match_pairs_data').delete().eq('question_id', id);
       break;
-    case 'pure_typing':
-      await supabase.from('pure_typing_data').delete().eq('question_id', id);
+    case 'typing':
+      await supabase.from('typing_data').delete().eq('question_id', id);
       break;
   }
   unwrap(await supabase.from('questions').delete().eq('id', id));
@@ -170,58 +168,40 @@ export async function deleteMcqOptions(questionId: number): Promise<void> {
   unwrap(await supabase.from('mcq_options').delete().eq('question_id', questionId));
 }
 
-// ─── Translate Sentence ─────────────────────────────────────────
+// ─── Fill In Blank ──────────────────────────────────────────────
 
-export async function getTranslateSentenceData(questionId: number): Promise<TranslateSentenceData> {
+export async function getFillInBlankData(questionId: number): Promise<FillInBlankData> {
   return unwrap(
-    await supabase.from('translate_sentence_data').select('*').eq('question_id', questionId).single()
+    await supabase.from('fill_in_blank_data').select('*').eq('question_id', questionId).single()
   );
 }
 
-export async function createTranslateSentenceData(data: CreateTranslateSentenceData): Promise<TranslateSentenceData> {
-  return unwrap(await supabase.from('translate_sentence_data').insert(data).select().single());
+export async function createFillInBlankData(data: CreateFillInBlankData): Promise<FillInBlankData> {
+  return unwrap(await supabase.from('fill_in_blank_data').insert(data).select().single());
 }
 
-export async function deleteTranslateSentenceData(questionId: number): Promise<void> {
-  unwrap(await supabase.from('translate_sentence_data').delete().eq('question_id', questionId));
+export async function deleteFillInBlankData(questionId: number): Promise<void> {
+  unwrap(await supabase.from('fill_in_blank_data').delete().eq('question_id', questionId));
 }
 
-export async function getTranslateWordBank(questionId: number): Promise<TranslateSentenceWordBank[]> {
+// ─── Construct Sentence ─────────────────────────────────────────
+
+export async function getConstructSentenceWordBank(questionId: number): Promise<ConstructSentenceWordBank[]> {
   return unwrap(
     await supabase
-      .from('translate_sentence_word_bank')
+      .from('construct_sentence_word_bank')
       .select('*')
       .eq('question_id', questionId)
       .order('correct_position')
   );
 }
 
-export async function createTranslateWordBank(words: CreateTranslateSentenceWordBank[]): Promise<TranslateSentenceWordBank[]> {
-  return unwrap(await supabase.from('translate_sentence_word_bank').insert(words).select());
+export async function createConstructSentenceWordBank(words: CreateConstructSentenceWordBank[]): Promise<ConstructSentenceWordBank[]> {
+  return unwrap(await supabase.from('construct_sentence_word_bank').insert(words).select());
 }
 
-export async function deleteTranslateWordBank(questionId: number): Promise<void> {
-  unwrap(await supabase.from('translate_sentence_word_bank').delete().eq('question_id', questionId));
-}
-
-// ─── Listening Word Bank ────────────────────────────────────────
-
-export async function getListeningWordBank(questionId: number): Promise<ListeningWordBank[]> {
-  return unwrap(
-    await supabase
-      .from('listening_word_bank')
-      .select('*')
-      .eq('question_id', questionId)
-      .order('correct_position')
-  );
-}
-
-export async function createListeningWordBank(words: CreateListeningWordBank[]): Promise<ListeningWordBank[]> {
-  return unwrap(await supabase.from('listening_word_bank').insert(words).select());
-}
-
-export async function deleteListeningWordBank(questionId: number): Promise<void> {
-  unwrap(await supabase.from('listening_word_bank').delete().eq('question_id', questionId));
+export async function deleteConstructSentenceWordBank(questionId: number): Promise<void> {
+  unwrap(await supabase.from('construct_sentence_word_bank').delete().eq('question_id', questionId));
 }
 
 // ─── Match Pairs ────────────────────────────────────────────────
@@ -244,20 +224,20 @@ export async function deleteMatchPairs(questionId: number): Promise<void> {
   unwrap(await supabase.from('match_pairs_data').delete().eq('question_id', questionId));
 }
 
-// ─── Pure Typing ────────────────────────────────────────────────
+// ─── Typing ─────────────────────────────────────────────────────
 
-export async function getPureTypingData(questionId: number): Promise<PureTypingData> {
+export async function getTypingData(questionId: number): Promise<TypingData> {
   return unwrap(
-    await supabase.from('pure_typing_data').select('*').eq('question_id', questionId).single()
+    await supabase.from('typing_data').select('*').eq('question_id', questionId).single()
   );
 }
 
-export async function createPureTypingData(data: CreatePureTypingData): Promise<PureTypingData> {
-  return unwrap(await supabase.from('pure_typing_data').insert(data).select().single());
+export async function createTypingData(data: CreateTypingData): Promise<TypingData> {
+  return unwrap(await supabase.from('typing_data').insert(data).select().single());
 }
 
-export async function deletePureTypingData(questionId: number): Promise<void> {
-  unwrap(await supabase.from('pure_typing_data').delete().eq('question_id', questionId));
+export async function deleteTypingData(questionId: number): Promise<void> {
+  unwrap(await supabase.from('typing_data').delete().eq('question_id', questionId));
 }
 
 // ─── Users ──────────────────────────────────────────────────────

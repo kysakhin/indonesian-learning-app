@@ -11,10 +11,10 @@ import { ArrowUpDown } from 'lucide-react';
 
 const TYPE_BADGES: Record<QuestionType, { label: string; color: string }> = {
   mcq: { label: 'MCQ', color: '#3b82f6' },
-  translate_sentence: { label: 'Translate', color: '#22c55e' },
-  listening: { label: 'Listening', color: '#a855f7' },
+  fill_in_blank: { label: 'Fill Blank', color: '#22c55e' },
+  construct_sentence: { label: 'Construct', color: '#a855f7' },
   match_pairs: { label: 'Match', color: '#f97316' },
-  pure_typing: { label: 'Typing', color: '#ef4444' },
+  typing: { label: 'Typing', color: '#ef4444' },
 };
 
 export function LessonDetailPage() {

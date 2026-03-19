@@ -3,20 +3,20 @@ import { FormField, Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
 
-interface PureTypingFormData {
-  dutch_text: string;
+interface TypingFormData {
+  dutch_text: string | null;
   dutch_audio_url: string | null;
   correct_indonesian: string;
   correct_indonesian_audio_url: string | null;
   accepted_alternatives: string[];
 }
 
-interface PureTypingFormProps {
-  onSave: (data: PureTypingFormData) => Promise<void>;
-  initial?: PureTypingFormData;
+interface TypingFormProps {
+  onSave: (data: TypingFormData) => Promise<void>;
+  initial?: TypingFormData;
 }
 
-export function PureTypingForm({ onSave, initial }: PureTypingFormProps) {
+export function TypingForm({ onSave, initial }: TypingFormProps) {
   const [dutchText, setDutchText] = useState(initial?.dutch_text ?? '');
   const [dutchAudio, setDutchAudio] = useState(initial?.dutch_audio_url ?? '');
   const [correctIndo, setCorrectIndo] = useState(initial?.correct_indonesian ?? '');
@@ -34,11 +34,11 @@ export function PureTypingForm({ onSave, initial }: PureTypingFormProps) {
     setSaving(true);
     try {
       await onSave({
-        dutch_text: dutchText,
+        dutch_text: dutchText.trim().length > 0 ? dutchText : null,
         dutch_audio_url: dutchAudio || null,
         correct_indonesian: correctIndo,
         correct_indonesian_audio_url: correctIndoAudio || null,
-        accepted_alternatives: alternatives.filter(Boolean),
+        accepted_alternatives: alternatives.map((a) => a.trim()).filter(Boolean),
       });
     } finally {
       setSaving(false);
@@ -47,10 +47,10 @@ export function PureTypingForm({ onSave, initial }: PureTypingFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Pure Typing</h3>
+      <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Typing</h3>
 
-      <FormField label="Dutch Text">
-        <Input value={dutchText} onChange={(e) => setDutchText(e.target.value)} placeholder="Dutch text to translate" required />
+      <FormField label="Dutch Text (optional)">
+        <Input value={dutchText} onChange={(e) => setDutchText(e.target.value)} placeholder="Dutch text prompt" />
       </FormField>
       <FormField label="Dutch Audio URL (optional)">
         <Input value={dutchAudio} onChange={(e) => setDutchAudio(e.target.value)} placeholder="https://..." />
@@ -64,7 +64,7 @@ export function PureTypingForm({ onSave, initial }: PureTypingFormProps) {
 
       <div>
         <h4 className="text-sm font-medium text-gray-700 mb-2">Accepted Alternatives</h4>
-        <p className="text-xs text-gray-400 mb-3">Other valid translations that should be accepted.</p>
+        <p className="text-xs text-gray-400 mb-3">Add more answers that should be accepted.</p>
         {alternatives.map((alt, i) => (
           <div key={i} className="flex items-center gap-2 mb-2">
             <Input
@@ -72,7 +72,7 @@ export function PureTypingForm({ onSave, initial }: PureTypingFormProps) {
               onChange={(e) => updateAlternative(i, e.target.value)}
               placeholder="Alternative answer"
             />
-            <button type="button" onClick={() => removeAlternative(i)} className="text-gray-400 hover:text-red-500 shrink-0">
+            <button type="button" onClick={() => removeAlternative(i)} className="text-gray-400 hover:text-red-500 shrink-0" aria-label="Remove alternative">
               <Trash2 className="h-4 w-4" />
             </button>
           </div>
