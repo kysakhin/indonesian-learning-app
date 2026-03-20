@@ -3,9 +3,9 @@ import type { CreateMcqOption } from '@repo/shared';
 import { FormField, Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
+import { generateTtsAudio } from '../../../lib/api';
 
 interface McqFormProps {
-  questionId: number;
   onSave: (options: Omit<CreateMcqOption, 'question_id'>[]) => Promise<void>;
   initialOptions?: Omit<CreateMcqOption, 'question_id'>[];
 }
@@ -42,7 +42,27 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
     e.preventDefault();
     setSaving(true);
     try {
-      await onSave(options);
+      const optionsWithAudio = await Promise.all(
+        options.map(async (option) => {
+          if (option.option_audio_url || !option.option_text.trim()) {
+            return option;
+          }
+
+          const result = await generateTtsAudio({
+            text: option.option_text,
+            languageCode: 'id-ID',
+            prefix: 'mcq-option',
+          });
+
+          return {
+            ...option,
+            option_audio_url: result.audioUrl,
+          };
+        })
+      );
+
+      setOptions(optionsWithAudio);
+      await onSave(optionsWithAudio);
     } finally {
       setSaving(false);
     }
@@ -89,7 +109,7 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
             <Input
               value={opt.option_audio_url ?? ''}
               onChange={(e) => updateOption(i, { option_audio_url: e.target.value || null })}
-              placeholder="https://..."
+              placeholder="Auto-generated on save if left empty"
             />
           </FormField>
         </div>
@@ -101,7 +121,7 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
 
       <div className="flex justify-end pt-2">
         <Button type="submit" disabled={saving}>
-          {saving ? 'Saving...' : 'Save Question'}
+          {saving ? 'Saving and generating audio...' : 'Save Question'}
         </Button>
       </div>
     </form>

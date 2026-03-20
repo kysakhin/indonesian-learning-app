@@ -20,7 +20,7 @@ import {
   deleteTypingData,
   createTypingData,
 } from '../../lib/api';
-import { FormField, Input, Button } from '../../components/FormField';
+import { FormField, Input } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { McqForm } from './forms/McqForm';
 import { FillInBlankForm } from './forms/FillInBlankForm';
@@ -45,7 +45,6 @@ export function QuestionEditPage() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [loading, setLoading] = useState(true);
   const [questionText, setQuestionText] = useState('');
-  const [questionAudio, setQuestionAudio] = useState('');
   const [points, setPoints] = useState(10);
 
   // Type-specific initial data
@@ -76,7 +75,6 @@ export function QuestionEditPage() {
         const q = await getQuestion(questionId);
         setQuestion(q);
         setQuestionText(q.question_text ?? '');
-        setQuestionAudio(q.question_audio_url ?? '');
         setPoints(q.points_full);
 
         // Load type-specific data
@@ -131,16 +129,15 @@ export function QuestionEditPage() {
     load();
   }, [questionId]);
 
-  const handleBaseUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const updateBaseFields = async () => {
     await updateQuestion(questionId, {
       question_text: questionText || null,
-      question_audio_url: questionAudio || null,
       points_full: points,
     });
   };
 
   const handleMcqSave = async (options: Omit<CreateMcqOption, 'question_id'>[]) => {
+    await updateBaseFields();
     await deleteMcqOptions(questionId);
     await createMcqOptions(options.map((o) => ({ ...o, question_id: questionId })));
     navigate(`/lessons/${question!.lesson_id}`);
@@ -152,6 +149,7 @@ export function QuestionEditPage() {
     accepted_alternatives: string[];
     correct_answer_audio_url: string | null;
   }) => {
+    await updateBaseFields();
     await deleteFillInBlankData(questionId);
     await createFillInBlankData({
       question_id: questionId,
@@ -164,6 +162,7 @@ export function QuestionEditPage() {
   };
 
   const handleConstructSentenceSave = async (data: { word_bank: { word: string; correct_position: number; is_distractor: boolean }[] }) => {
+    await updateBaseFields();
     await deleteConstructSentenceWordBank(questionId);
     await createConstructSentenceWordBank(data.word_bank.map((w) => ({ ...w, question_id: questionId })));
     navigate(`/lessons/${question!.lesson_id}`);
@@ -173,6 +172,7 @@ export function QuestionEditPage() {
     dutch_word: string; dutch_audio_url: string | null;
     indonesian_word: string; indonesian_audio_url: string | null; pair_number: number;
   }[]) => {
+    await updateBaseFields();
     await deleteMatchPairs(questionId);
     await createMatchPairs(pairs.map((p) => ({ ...p, question_id: questionId })));
     navigate(`/lessons/${question!.lesson_id}`);
@@ -183,6 +183,7 @@ export function QuestionEditPage() {
     correct_indonesian: string; correct_indonesian_audio_url: string | null;
     accepted_alternatives: string[];
   }) => {
+    await updateBaseFields();
     await deleteTypingData(questionId);
     await createTypingData({
       question_id: questionId, dutch_text: data.dutch_text,
@@ -208,8 +209,7 @@ export function QuestionEditPage() {
       <h1 className="mt-2 text-2xl font-bold text-gray-800 mb-1">Edit Question</h1>
       <p className="text-sm text-gray-500 mb-6">{TYPE_LABELS[question.question_type]}</p>
 
-      {/* Base fields */}
-      <form onSubmit={handleBaseUpdate} className="space-y-4 mb-8">
+      <div className="space-y-4 mb-8 rounded-lg border border-gray-200 p-4">
         <FormField label="Question Text">
           <Input
             value={questionText}
@@ -217,28 +217,16 @@ export function QuestionEditPage() {
             placeholder="Question text"
           />
         </FormField>
-        <FormField label="Question Audio URL (optional)">
-          <Input
-            value={questionAudio}
-            onChange={(e) => setQuestionAudio(e.target.value)}
-            placeholder="https://..."
-          />
-        </FormField>
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Points">
             <Input type="number" min={1} value={points} onChange={(e) => setPoints(Number(e.target.value))} required />
           </FormField>
         </div>
-        <div className="flex justify-end">
-          <Button type="submit" variant="secondary">Update Base Fields</Button>
-        </div>
-      </form>
-
-      <hr className="mb-6 border-gray-200" />
+      </div>
 
       {/* Type-specific form */}
       {question.question_type === 'mcq' && mcqInitial && (
-        <McqForm questionId={questionId} onSave={handleMcqSave} initialOptions={mcqInitial} />
+        <McqForm onSave={handleMcqSave} initialOptions={mcqInitial} />
       )}
       {question.question_type === 'fill_in_blank' && fillInBlankInitial && (
         <FillInBlankForm onSave={handleFillInBlankSave} initial={fillInBlankInitial} />

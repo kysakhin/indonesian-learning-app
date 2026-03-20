@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FormField, Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
+import { generateTtsAudio } from '../../../lib/api';
 
 interface Pair {
   dutch_word: string;
@@ -29,6 +30,7 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
     initial ?? Array.from({ length: 5 }, (_, i) => emptyPair(i + 1))
   );
   const [saving, setSaving] = useState(false);
+  const [generatingIndex, setGeneratingIndex] = useState<number | null>(null);
 
   const updatePair = (index: number, patch: Partial<Pair>) => {
     setPairs((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
@@ -51,6 +53,23 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
       await onSave(pairs);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleGenerateIndonesianAudio = async (index: number) => {
+    const text = pairs[index]?.indonesian_word.trim();
+    if (!text) return;
+
+    setGeneratingIndex(index);
+    try {
+      const result = await generateTtsAudio({
+        text,
+        languageCode: 'id-ID',
+        prefix: 'match-pair-indo',
+      });
+      updatePair(index, { indonesian_audio_url: result.audioUrl });
+    } finally {
+      setGeneratingIndex(null);
     }
   };
 
@@ -92,11 +111,21 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
               />
             </FormField>
             <FormField label="Indonesian Audio URL">
-              <Input
-                value={pair.indonesian_audio_url ?? ''}
-                onChange={(e) => updatePair(i, { indonesian_audio_url: e.target.value || null })}
-                placeholder="https://..."
-              />
+              <div className="flex gap-2">
+                <Input
+                  value={pair.indonesian_audio_url ?? ''}
+                  onChange={(e) => updatePair(i, { indonesian_audio_url: e.target.value || null })}
+                  placeholder="https://..."
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => handleGenerateIndonesianAudio(i)}
+                  disabled={generatingIndex === i || !pair.indonesian_word.trim()}
+                >
+                  {generatingIndex === i ? 'Generating...' : 'Generate TTS'}
+                </Button>
+              </div>
             </FormField>
           </div>
         </div>

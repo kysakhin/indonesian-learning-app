@@ -32,35 +32,31 @@ export function QuestionCreatePage() {
   const navigate = useNavigate();
   const lessonId = Number(searchParams.get('lessonId'));
 
-  const [step, setStep] = useState<'type' | 'base' | 'data'>('type');
+  const [step, setStep] = useState<'type' | 'data'>('type');
   const [selectedType, setSelectedType] = useState<QuestionType | null>(null);
   const [questionText, setQuestionText] = useState('');
-  const [questionAudio, setQuestionAudio] = useState('');
   const [points, setPoints] = useState(10);
-  const [createdQuestionId, setCreatedQuestionId] = useState<number | null>(null);
 
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
-    setStep('base');
-  };
-
-  const handleBaseSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const existing = await getQuestions(lessonId);
-    const question = await createQuestion({
-      lesson_id: lessonId,
-      question_type: selectedType!,
-      question_text: questionText || null,
-      question_audio_url: questionAudio || null,
-      order_number: existing.length + 1,
-      points_full: points,
-    });
-    setCreatedQuestionId(question.id);
     setStep('data');
   };
 
+  const createBaseQuestion = async () => {
+    const existing = await getQuestions(lessonId);
+    return createQuestion({
+      lesson_id: lessonId,
+      question_type: selectedType!,
+      question_text: questionText || null,
+      question_audio_url: null,
+      order_number: existing.length + 1,
+      points_full: points,
+    });
+  };
+
   const handleMcqSave = async (options: Omit<CreateMcqOption, 'question_id'>[]) => {
-    await createMcqOptions(options.map((o) => ({ ...o, question_id: createdQuestionId! })));
+    const question = await createBaseQuestion();
+    await createMcqOptions(options.map((o) => ({ ...o, question_id: question.id })));
     navigate(`/lessons/${lessonId}`);
   };
 
@@ -70,8 +66,9 @@ export function QuestionCreatePage() {
     accepted_alternatives: string[];
     correct_answer_audio_url: string | null;
   }) => {
+    const question = await createBaseQuestion();
     await createFillInBlankData({
-      question_id: createdQuestionId!,
+      question_id: question.id,
       sentence_template: data.sentence_template,
       correct_answer: data.correct_answer,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
@@ -83,8 +80,9 @@ export function QuestionCreatePage() {
   const handleConstructSentenceSave = async (data: {
     word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
   }) => {
+    const question = await createBaseQuestion();
     await createConstructSentenceWordBank(
-      data.word_bank.map((w) => ({ ...w, question_id: createdQuestionId! }))
+      data.word_bank.map((w) => ({ ...w, question_id: question.id }))
     );
     navigate(`/lessons/${lessonId}`);
   };
@@ -98,7 +96,8 @@ export function QuestionCreatePage() {
       pair_number: number;
     }[]
   ) => {
-    await createMatchPairs(pairs.map((p) => ({ ...p, question_id: createdQuestionId! })));
+    const question = await createBaseQuestion();
+    await createMatchPairs(pairs.map((p) => ({ ...p, question_id: question.id })));
     navigate(`/lessons/${lessonId}`);
   };
 
@@ -109,8 +108,9 @@ export function QuestionCreatePage() {
     correct_indonesian_audio_url: string | null;
     accepted_alternatives: string[];
   }) => {
+    const question = await createBaseQuestion();
     await createTypingData({
-      question_id: createdQuestionId!,
+      question_id: question.id,
       dutch_text: data.dutch_text,
       dutch_audio_url: data.dutch_audio_url,
       correct_indonesian: data.correct_indonesian,
@@ -152,9 +152,9 @@ export function QuestionCreatePage() {
         </div>
       )}
 
-      {/* Step 2: Base question fields */}
-      {step === 'base' && (
-        <form onSubmit={handleBaseSubmit} className="space-y-4">
+      {/* Step 2: Base + type-specific data */}
+      {step === 'data' && selectedType && (
+        <div className="space-y-6">
           <div className="mb-4 inline-flex items-center rounded-full px-3 py-1 text-sm font-medium"
             style={{
               backgroundColor: typeOptions.find((t) => t.value === selectedType)!.color + '15',
@@ -164,45 +164,35 @@ export function QuestionCreatePage() {
             {typeOptions.find((t) => t.value === selectedType)!.label}
           </div>
 
-          <FormField label="Question Text">
-            <Input
-              value={questionText}
-              onChange={(e) => setQuestionText(e.target.value)}
-              placeholder="Enter question text (or leave empty for audio-only)"
-            />
-          </FormField>
-          <FormField label="Question Audio URL (optional)">
-            <Input
-              value={questionAudio}
-              onChange={(e) => setQuestionAudio(e.target.value)}
-              placeholder="https://..."
-            />
-          </FormField>
-          <div className="grid grid-cols-2 gap-4">
-            <FormField label="Points">
+          <div className="space-y-4 rounded-lg border border-gray-200 p-4">
+            <FormField label="Question Text">
               <Input
-                type="number"
-                min={1}
-                value={points}
-                onChange={(e) => setPoints(Number(e.target.value))}
-                required
+                value={questionText}
+                onChange={(e) => setQuestionText(e.target.value)}
+                placeholder="Enter question text (or leave empty if not needed)"
               />
             </FormField>
+            <div className="grid grid-cols-2 gap-4">
+              <FormField label="Points">
+                <Input
+                  type="number"
+                  min={1}
+                  value={points}
+                  onChange={(e) => setPoints(Number(e.target.value))}
+                  required
+                />
+              </FormField>
+            </div>
           </div>
-          <div className="flex justify-between pt-2">
+
+          <div className="flex justify-start">
             <Button variant="secondary" type="button" onClick={() => setStep('type')}>
               Back
             </Button>
-            <Button type="submit">Next →</Button>
           </div>
-        </form>
-      )}
 
-      {/* Step 3: Type-specific data */}
-      {step === 'data' && createdQuestionId && (
-        <>
           {selectedType === 'mcq' && (
-            <McqForm questionId={createdQuestionId} onSave={handleMcqSave} />
+            <McqForm onSave={handleMcqSave} />
           )}
           {selectedType === 'fill_in_blank' && (
             <FillInBlankForm onSave={handleFillInBlankSave} />
@@ -216,7 +206,7 @@ export function QuestionCreatePage() {
           {selectedType === 'typing' && (
             <TypingForm onSave={handleTypingSave} />
           )}
-        </>
+        </div>
       )}
     </div>
   );

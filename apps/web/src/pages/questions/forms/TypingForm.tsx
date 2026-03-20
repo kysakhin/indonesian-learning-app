@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FormField, Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
+import { generateTtsAudio } from '../../../lib/api';
 
 interface TypingFormData {
   dutch_text: string | null;
@@ -23,6 +24,7 @@ export function TypingForm({ onSave, initial }: TypingFormProps) {
   const [correctIndoAudio, setCorrectIndoAudio] = useState(initial?.correct_indonesian_audio_url ?? '');
   const [alternatives, setAlternatives] = useState<string[]>(initial?.accepted_alternatives ?? []);
   const [saving, setSaving] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   const addAlternative = () => setAlternatives((prev) => [...prev, '']);
   const removeAlternative = (i: number) => setAlternatives((prev) => prev.filter((_, idx) => idx !== i));
@@ -45,6 +47,23 @@ export function TypingForm({ onSave, initial }: TypingFormProps) {
     }
   };
 
+  const handleGenerateAudio = async () => {
+    const text = correctIndo.trim();
+    if (!text) return;
+
+    setGenerating(true);
+    try {
+      const result = await generateTtsAudio({
+        text,
+        languageCode: 'id-ID',
+        prefix: 'typing-answer',
+      });
+      setCorrectIndoAudio(result.audioUrl);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Typing</h3>
@@ -59,7 +78,17 @@ export function TypingForm({ onSave, initial }: TypingFormProps) {
         <Input value={correctIndo} onChange={(e) => setCorrectIndo(e.target.value)} placeholder="Correct answer" required />
       </FormField>
       <FormField label="Correct Indonesian Audio URL (optional)">
-        <Input value={correctIndoAudio} onChange={(e) => setCorrectIndoAudio(e.target.value)} placeholder="https://..." />
+        <div className="flex gap-2">
+          <Input value={correctIndoAudio} onChange={(e) => setCorrectIndoAudio(e.target.value)} placeholder="https://..." />
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleGenerateAudio}
+            disabled={generating || !correctIndo.trim()}
+          >
+            {generating ? 'Generating...' : 'Generate TTS'}
+          </Button>
+        </div>
       </FormField>
 
       <div>

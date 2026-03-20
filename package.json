@@ -6,7 +6,9 @@
   "main": "index.js",
   "scripts": {
     "dev": "turbo run dev",
+    "dev:tts": "pnpm --filter @repo/tts-api dev",
     "build": "turbo run build",
+    "build:tts": "pnpm --filter @repo/tts-api build",
     "lint": "turbo run lint"
   },
   "devDependencies": {

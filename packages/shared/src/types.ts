@@ -203,7 +203,23 @@ export type UpdateQuestion = Partial<
 
 export type CreateMcqOption = Omit<McqOption, 'id'>;
 export type CreateFillInBlankData = Omit<FillInBlankData, 'id'>;
-export type CreateConstructSentenceWordBank = Omit<ConstructSentenceWordBank, 'id'>;
+export type CreateConstructSentenceWordBank = Omit<ConstructSentenceWordBank, 'id' | 'word_audio_url'> & {
+  word_audio_url?: string | null;
+};
 export type CreateMatchPairData = Omit<MatchPairData, 'id'>;
 export type CreateTypingData = Omit<TypingData, 'id'>;
+
+// ─── TTS Contracts ─────────────────────────────────────────────
+
+export interface GenerateTtsRequest {
+  text: string;
+  languageCode?: string;
+  speakingRate?: number;
+  prefix?: string;
+}
+
+export interface GenerateTtsResponse {
+  audioUrl: string;
+  path: string;
+}
 

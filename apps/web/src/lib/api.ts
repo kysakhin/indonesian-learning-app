@@ -10,6 +10,8 @@ import type {
   MatchPairData, CreateMatchPairData,
   TypingData, CreateTypingData,
   User,
+  GenerateTtsRequest,
+  GenerateTtsResponse,
 } from '@repo/shared';
 
 // ─── Helper ─────────────────────────────────────────────────────
@@ -246,5 +248,42 @@ export async function getCurrentUser(): Promise<User | null> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const { data } = await supabase.from('users').select('*').eq('id', user.id).single();
+  return data;
+}
+
+// ─── TTS ───────────────────────────────────────────────────────
+
+export async function generateTtsAudio(payload: GenerateTtsRequest): Promise<GenerateTtsResponse> {
+  const baseUrl = import.meta.env.VITE_TTS_API_URL as string | undefined;
+  if (!baseUrl) {
+    throw new Error('Missing VITE_TTS_API_URL in web environment');
+  }
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (!session?.access_token) {
+    throw new Error('You must be signed in to generate TTS');
+  }
+
+  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/tts/generate`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = (await response.json()) as GenerateTtsResponse | { error: string };
+  if (!response.ok) {
+    throw new Error('error' in data ? data.error : 'Failed to generate audio');
+  }
+
+  if (!('audioUrl' in data)) {
+    throw new Error('Invalid TTS API response payload');
+  }
+
   return data;
 }

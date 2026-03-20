@@ -1,5 +1,15 @@
 # React + TypeScript + Vite
 
+## TTS Service Integration
+
+Set this environment variable for the admin web app so it can call the monorepo TTS API:
+
+```bash
+VITE_TTS_API_URL=http://localhost:8787
+```
+
+The web client sends the logged-in Supabase bearer token to the TTS API, which then validates admin access server-side before generating audio.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
