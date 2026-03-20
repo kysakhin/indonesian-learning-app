@@ -73,6 +73,7 @@ export interface ConstructSentenceWordBank {
   word: string;
   correct_position: number;
   is_distractor: boolean;
+  word_audio_url: string | null;
 }
 
 export interface MatchPairData {

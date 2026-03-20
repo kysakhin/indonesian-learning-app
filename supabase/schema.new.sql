@@ -15,6 +15,7 @@ CREATE TABLE public.construct_sentence_word_bank (
   word text NOT NULL,
   correct_position integer NOT NULL,
   is_distractor boolean DEFAULT false,
+  word_audio_url text,
   CONSTRAINT construct_sentence_word_bank_pkey PRIMARY KEY (id),
   CONSTRAINT construct_sentence_word_bank_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id)
 );
