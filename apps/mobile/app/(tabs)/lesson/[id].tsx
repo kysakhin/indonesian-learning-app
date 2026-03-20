@@ -1,0 +1,250 @@
+import { View, Text, ActivityIndicator, TouchableOpacity, Alert } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useState, useEffect } from "react";
+import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import { supabase } from "@/lib/supabase";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useAuth } from "@/context/AuthContext";
+import type { QuestionWithData } from "@repo/shared";
+import { Audio } from "expo-av";
+
+import { McqQuestion } from "@/components/practice/McqQuestion";
+import { FillInBlankQuestion } from "@/components/practice/FillInBlankQuestion";
+import { ConstructSentenceQuestion } from "@/components/practice/ConstructSentenceQuestion";
+import { TypingQuestion } from "@/components/practice/TypingQuestion";
+import { MatchPairsQuestion } from "@/components/practice/MatchPairsQuestion";
+
+export default function LessonPracticeSession() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const colorScheme = useColorScheme() ?? "light";
+  const { session } = useAuth();
+  const userId = session?.user?.id;
+
+  const mutedColor = colorScheme === "dark" ? "#6B7280" : "#9CA3AF";
+
+  const [loading, setLoading] = useState(true);
+  const [questions, setQuestions] = useState<QuestionWithData[]>([]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [xp, setXp] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+
+    const fetchQuestions = async () => {
+      setLoading(true);
+      // Fetch questions with all possible data relationships
+      const { data, error } = await supabase
+        .from("questions")
+        .select(`
+          *,
+          mcq_options(*),
+          fill_in_blank_data(*),
+          construct_sentence_word_bank(*),
+          typing_data(*),
+          match_pairs_data(*)
+        `)
+        .eq("lesson_id", Number(id))
+        .order("order_number");
+
+      if (error) {
+        console.error("Error fetching questions:", error);
+        Alert.alert("Error", "Could not load lesson questions");
+      } else if (data) {
+        // Data casting can be tricky here, since Supabase returns arrays for one-to-one sometimes
+        // But the shared types expect objects for one-to-one (fill_in_blank_data, typing_data). 
+        // We'll normalize the data format
+        const normalized: QuestionWithData[] = data.map((q: any) => {
+          const base = { ...q };
+          if (q.question_type === 'fill_in_blank' && Array.isArray(q.fill_in_blank_data)) {
+            base.fill_in_blank_data = q.fill_in_blank_data[0];
+          }
+          if (q.question_type === 'typing' && Array.isArray(q.typing_data)) {
+            base.typing_data = q.typing_data[0];
+          }
+          // Also handle other one-to-one if needed, but in schema mostly others are one-to-many
+          return base as QuestionWithData;
+        });
+
+        setQuestions(normalized);
+      }
+      setLoading(false);
+    };
+
+    fetchQuestions();
+
+    // Configure Audio
+    const setupAudio = async () => {
+      try {
+        await Audio.setAudioModeAsync({
+          playsInSilentModeIOS: true,
+          allowsRecordingIOS: false,
+          staysActiveInBackground: false,
+        });
+      } catch (e) {
+        console.log("Audio mode setup failed", e);
+      }
+    };
+    setupAudio();
+
+    return () => {
+      // Any cleanup needed?
+    };
+  }, [id]);
+
+  const handleCorrectAnswer = () => {
+    setXp((prev) => prev + 10); // Flatrate 10 XP
+  };
+
+  const nextQuestion = () => {
+    if (currentIdx < questions.length - 1) {
+      setCurrentIdx((prev) => prev + 1);
+    } else {
+      finishLesson();
+    }
+  };
+
+  const finishLesson = async () => {
+    setIsFinished(true);
+    if (!userId) return;
+
+    setSaving(true);
+    try {
+      // Upsert progress
+      const { data: existingProgress, error: selectError } = await supabase
+        .from("user_lesson_progress")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("lesson_id", Number(id))
+        .single();
+
+      if (selectError && selectError.code !== "PGRST116") {
+        throw selectError;
+      }
+
+      await supabase
+        .from("user_lesson_progress")
+        .upsert({
+          user_id: userId,
+          lesson_id: Number(id),
+          status: "completed",
+          xp_earned: Math.max(xp, existingProgress?.xp_earned || 0), // keep highest score
+          completed_at: new Date().toISOString(),
+        });
+
+      // Also update total XP in user profile. For now, we'll let existing triggers or logic handle total XP if needed.
+    } catch (e) {
+      console.error("Error saving progress:", e);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderQuestion = () => {
+    const question = questions[currentIdx];
+    if (!question) return null;
+
+    const onContinue = () => {
+      handleCorrectAnswer();
+      nextQuestion();
+    };
+
+    switch (question.question_type) {
+      case "mcq":
+        return <McqQuestion question={question as any} onContinue={onContinue} />;
+      case "fill_in_blank":
+        return <FillInBlankQuestion question={question as any} onContinue={onContinue} />;
+      case "construct_sentence":
+        return <ConstructSentenceQuestion question={question as any} onContinue={onContinue} />;
+      case "typing":
+        return <TypingQuestion question={question as any} onContinue={onContinue} />;
+      case "match_pairs":
+        return <MatchPairsQuestion question={question as any} onContinue={onContinue} />;
+      default:
+        return (
+          <View className="flex-1 mt-4">
+            <Text className="text-text-primary text-xl font-bold mb-4">Unsupported Question Type</Text>
+            <TouchableOpacity
+              className="bg-primary rounded-xl py-4 items-center mt-auto mb-6"
+              onPress={onContinue}
+            >
+              <Text className="text-white font-bold text-base">Skip / Next</Text>
+            </TouchableOpacity>
+          </View>
+        );
+    }
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView className="flex-1 bg-bg items-center justify-center">
+        <ActivityIndicator size="large" />
+      </SafeAreaView>
+    );
+  }
+
+  if (questions.length === 0) {
+    return (
+      <SafeAreaView className="flex-1 bg-bg items-center justify-center p-6">
+        <Text className="text-text-primary text-center mb-4">No questions found for this lesson.</Text>
+        <TouchableOpacity
+          className="bg-primary rounded-xl py-3 px-6"
+          onPress={() => router.back()}
+        >
+          <Text className="text-white font-bold">Go Back</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  if (isFinished) {
+    return (
+      <SafeAreaView className="flex-1 bg-bg p-6 items-center justify-center">
+        <View className="mb-8 items-center">
+          <IconSymbol name="checkmark.seal.fill" size={80} color="#10B981" />
+          <Text className="heading-1 mt-4 text-center">Lesson Complete!</Text>
+          <Text className="text-text-muted mt-2 text-center text-lg">You earned {xp} XP</Text>
+        </View>
+
+        {saving ? (
+          <ActivityIndicator size="large" />
+        ) : (
+          <TouchableOpacity
+            className="bg-primary rounded-xl w-full py-4 items-center"
+            onPress={() => router.back()}
+          >
+            <Text className="text-white font-bold text-lg">Continue</Text>
+          </TouchableOpacity>
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  const progressPercent = questions.length > 0 ? ((currentIdx) / questions.length) * 100 : 0;
+
+  return (
+    <SafeAreaView className="flex-1 bg-bg">
+      <Stack.Screen options={{ headerShown: false }} />
+      <View className="px-4 py-2 flex-row items-center">
+        <TouchableOpacity onPress={() => router.back()} className="mr-4">
+          <IconSymbol name="chevron.left" size={24} color={mutedColor} />
+        </TouchableOpacity>
+
+        {/* Progress Bar */}
+        <View className="flex-1 h-3 bg-surface border border-border rounded-full overflow-hidden">
+          <View
+            className="h-full bg-primary"
+            style={{ width: `${progressPercent}%` }}
+          />
+        </View>
+      </View>
+
+      <View className="flex-1 px-4 mt-2">
+        {renderQuestion()}
+      </View>
+    </SafeAreaView>
+  );
+}

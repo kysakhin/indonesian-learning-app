@@ -63,6 +63,13 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
+        name="lesson/[id]"
+        options={{
+          href: null, // hide from tab bar — full-screen lesson session
+        }}
+      />
+
+      <Tabs.Screen
         name="grammar/index"
         options={{
           title: 'Grammar',

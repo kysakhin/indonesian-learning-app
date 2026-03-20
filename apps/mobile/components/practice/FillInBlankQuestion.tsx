@@ -1,0 +1,155 @@
+import React, { useState, useEffect } from "react";
+import { View, Text, TouchableOpacity, TextInput } from "react-native";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import type { QuestionWithFillInBlank } from "@repo/shared";
+import { Audio } from "expo-av";
+import { fuzzyTextMatch } from "@/utils/text";
+
+interface Props {
+  question: QuestionWithFillInBlank;
+  onContinue: () => void;
+}
+
+export function FillInBlankQuestion({ question, onContinue }: Props) {
+  const [answer, setAnswer] = useState("");
+  const [isChecking, setIsChecking] = useState(false);
+  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const [sound, setSound] = useState<Audio.Sound | null>(null);
+
+  const data = question.fill_in_blank_data;
+  const sentenceTemplate = data?.sentence_template || "___";
+
+  // Split on any run of 2+ underscores so both "___" and "____" work
+  const parts = sentenceTemplate.split(/_{2,}/);
+
+  useEffect(() => {
+    return sound ? () => { sound.unloadAsync(); } : undefined;
+  }, [sound]);
+
+  const playAudio = async (url: string | null) => {
+    if (!url) return;
+    try {
+      const { sound: newSound } = await Audio.Sound.createAsync({ uri: url });
+      setSound(newSound);
+      await newSound.playAsync();
+    } catch (e) {
+      console.log("Error playing audio", e);
+    }
+  };
+
+  const handleCheck = () => {
+    if (!answer.trim()) return;
+
+    if (isChecking) {
+      if (isCorrect) {
+        onContinue();
+      } else {
+        setIsChecking(false);
+        setIsCorrect(null);
+        setAnswer("");
+      }
+      return;
+    }
+
+    setIsChecking(true);
+    const isAnsCorrect = fuzzyTextMatch(answer, data.correct_answer, data.accepted_alternatives || []);
+    setIsCorrect(isAnsCorrect);
+
+    if (isAnsCorrect && question.question_audio_url) {
+      playAudio(question.question_audio_url);
+    }
+  };
+
+  return (
+    <View className="flex-1 justify-between flex-col">
+      <View>
+        <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
+          Fill in the blank
+        </Text>
+
+        {question.question_audio_url && (
+          <TouchableOpacity
+            className="self-start mb-4 rounded-full bg-primary-soft p-3"
+            onPress={() => playAudio(question.question_audio_url)}
+          >
+            <IconSymbol name="speaker.wave.2.fill" size={24} color="#0D9488" />
+          </TouchableOpacity>
+        )}
+
+        <View className="bg-surface border border-border rounded-2xl p-6">
+          <View className="flex-row flex-wrap items-center gap-x-1 gap-y-3">
+            {parts.map((part, index) => (
+              <React.Fragment key={index}>
+                {part.length > 0 && (
+                  <Text className="text-text-primary text-xl leading-8">{part}</Text>
+                )}
+                {/* Render input after every part except the last */}
+                {index < parts.length - 1 && (
+                  <TextInput
+                    value={answer}
+                    onChangeText={(text) => {
+                      if (!isChecking) setAnswer(text);
+                    }}
+                    placeholder="..."
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="none"
+                    editable={!isChecking}
+                    style={{ minWidth: 100 }}
+                    className={`text-xl leading-8 border-b-2 text-center px-2 py-1 ${
+                      isChecking
+                        ? isCorrect
+                          ? "border-success text-success font-bold"
+                          : "border-error text-error font-bold line-through"
+                        : "border-primary text-primary font-bold"
+                    }`}
+                  />
+                )}
+              </React.Fragment>
+            ))}
+          </View>
+        </View>
+
+        {isChecking && !isCorrect && (
+          <View className="mt-4 bg-surface p-4 rounded-xl border border-border">
+            <Text className="text-text-muted text-sm mb-1">Correct Answer:</Text>
+            <View className="flex-row items-center">
+              <Text className="text-success text-lg font-bold flex-1">
+                {sentenceTemplate.replace(/_{2,}/, data.correct_answer)}
+              </Text>
+              {data.correct_answer_audio_url && (
+                <TouchableOpacity onPress={() => playAudio(data.correct_answer_audio_url)}>
+                  <IconSymbol name="speaker.wave.2.fill" size={20} color="#0D9488" />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        )}
+      </View>
+
+      <View className="mt-8 mb-6">
+        {isChecking && (
+          <View className={`rounded-xl p-4 mb-4 flex-row items-center ${isCorrect ? "bg-success/10" : "bg-error/10"}`}>
+            <IconSymbol
+              name={isCorrect ? "checkmark.circle.fill" : "xmark.circle.fill"}
+              size={24}
+              color={isCorrect ? "#10B981" : "#EF4444"}
+            />
+            <Text className={`ml-3 font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
+              {isCorrect ? "Correct!" : "Try again"}
+            </Text>
+          </View>
+        )}
+
+        <TouchableOpacity
+          className={`rounded-xl py-4 items-center ${answer.trim() !== "" ? "bg-primary" : "bg-surface border border-border"}`}
+          disabled={answer.trim() === ""}
+          onPress={handleCheck}
+        >
+          <Text className={`font-bold text-lg ${answer.trim() !== "" ? "text-white" : "text-text-muted"}`}>
+            {isChecking ? (isCorrect ? "Continue" : "Got it") : "Check Answer"}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}

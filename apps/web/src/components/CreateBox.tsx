@@ -8,6 +8,7 @@ interface CreateBoxProps {
 export function CreateBox({ label, onClick }: CreateBoxProps) {
   return (
     <button
+      type='button'
       onClick={onClick}
       className="flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 bg-white transition hover:border-blue-400 hover:bg-blue-50"
     >

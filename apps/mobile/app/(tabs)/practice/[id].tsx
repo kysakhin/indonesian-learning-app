@@ -127,7 +127,8 @@ export default function LevelPracticeScreen() {
                     className="bg-surface border border-border rounded-xl px-4 py-3.5 mb-2.5 flex-row items-center"
                     activeOpacity={0.7}
                     onPress={() => {
-                      // TODO: navigate to lesson practice session
+                      // @ts-ignore: expo-router typed routes re-generated on next bundler restart
+                      router.push(`/(tabs)/lesson/${lesson.id}`);
                     }}
                   >
                     <View className="bg-primary-soft rounded-lg h-9 w-9 items-center justify-center mr-3">

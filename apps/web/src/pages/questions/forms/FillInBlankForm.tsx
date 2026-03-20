@@ -80,9 +80,6 @@ export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
 
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
         <h4 className="text-sm font-medium text-gray-700 mb-1">Accepted Alternatives</h4>
-        <p className="text-xs text-gray-500 mb-3">
-          Add each accepted answer separately. This is easier than comma-separated text.
-        </p>
 
         {alternatives.length === 0 && (
           <p className="mb-2 text-xs text-gray-400">No alternatives yet. Add one if needed.</p>
