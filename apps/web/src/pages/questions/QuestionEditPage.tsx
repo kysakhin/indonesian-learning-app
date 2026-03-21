@@ -19,6 +19,10 @@ import {
   getTypingData,
   deleteTypingData,
   createTypingData,
+  generateTtsAudio,
+  updateFillInBlankAudioUrl,
+  updateMatchPairAudioUrls,
+  updateTypingDataAudioUrl,
 } from '../../lib/api';
 import { FormField, Input } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
@@ -37,6 +41,22 @@ const TYPE_LABELS: Record<QuestionType, string> = {
   typing: 'Typing',
 };
 
+/** Generate TTS only when there is no existing URL. */
+async function generateTtsIfNeeded(
+  text: string | null | undefined,
+  languageCode: 'id-ID' | 'nl-NL',
+  prefix: string
+): Promise<string | null> {
+  if (!text?.trim()) return null;
+  try {
+    const result = await generateTtsAudio({ text: text.trim(), languageCode, prefix });
+    return result.audioUrl;
+  } catch (err) {
+    console.error(`TTS generation failed for "${text}":`, err);
+    return null;
+  }
+}
+
 export function QuestionEditPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -53,20 +73,22 @@ export function QuestionEditPage() {
     sentence_template: string;
     correct_answer: string;
     accepted_alternatives: string[];
-    correct_answer_audio_url: string | null;
   } | undefined>();
+  const [existingFillInBlankAudioUrl, setExistingFillInBlankAudioUrl] = useState<string | null>(null);
   const [constructSentenceInitial, setConstructSentenceInitial] = useState<{
     word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
   } | undefined>();
   const [matchInitial, setMatchInitial] = useState<{
-    dutch_word: string; dutch_audio_url: string | null;
-    indonesian_word: string; indonesian_audio_url: string | null; pair_number: number;
+    dutch_word: string;
+    indonesian_word: string;
+    pair_number: number;
   }[] | undefined>();
+  const [existingMatchAudioUrls, setExistingMatchAudioUrls] = useState<Map<number, { indonesian_audio_url: string | null }>>(new Map());
   const [typingInitial, setTypingInitial] = useState<{
-    dutch_text: string | null; dutch_audio_url: string | null;
-    correct_indonesian: string; correct_indonesian_audio_url: string | null;
+    correct_indonesian: string;
     accepted_alternatives: string[];
   } | undefined>();
+  const [existingTypingAudioUrl, setExistingTypingAudioUrl] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -92,8 +114,8 @@ export function QuestionEditPage() {
               sentence_template: data.sentence_template,
               correct_answer: data.correct_answer,
               accepted_alternatives: (data.accepted_alternatives as string[]) ?? [],
-              correct_answer_audio_url: data.correct_answer_audio_url,
             });
+            setExistingFillInBlankAudioUrl(data.correct_answer_audio_url);
             break;
           }
           case 'construct_sentence': {
@@ -105,20 +127,24 @@ export function QuestionEditPage() {
           }
           case 'match_pairs': {
             const pairs = await getMatchPairs(questionId);
-            setMatchInitial(pairs.map(({ dutch_word, dutch_audio_url, indonesian_word, indonesian_audio_url, pair_number }) => ({
-              dutch_word, dutch_audio_url, indonesian_word, indonesian_audio_url, pair_number,
+            setMatchInitial(pairs.map(({ dutch_word, indonesian_word, pair_number }) => ({
+              dutch_word, indonesian_word, pair_number,
             })));
+            // Track existing audio URLs by pair_number to avoid re-generating
+            const audioMap = new Map<number, { indonesian_audio_url: string | null }>();
+            for (const p of pairs) {
+              audioMap.set(p.pair_number, { indonesian_audio_url: p.indonesian_audio_url });
+            }
+            setExistingMatchAudioUrls(audioMap);
             break;
           }
           case 'typing': {
             const data = await getTypingData(questionId);
             setTypingInitial({
-              dutch_text: data.dutch_text,
-              dutch_audio_url: data.dutch_audio_url,
               correct_indonesian: data.correct_indonesian,
-              correct_indonesian_audio_url: data.correct_indonesian_audio_url,
               accepted_alternatives: (data.accepted_alternatives as string[]) ?? [],
             });
+            setExistingTypingAudioUrl(data.correct_indonesian_audio_url);
             break;
           }
         }
@@ -147,7 +173,6 @@ export function QuestionEditPage() {
     sentence_template: string;
     correct_answer: string;
     accepted_alternatives: string[];
-    correct_answer_audio_url: string | null;
   }) => {
     await updateBaseFields();
     await deleteFillInBlankData(questionId);
@@ -156,8 +181,17 @@ export function QuestionEditPage() {
       sentence_template: data.sentence_template,
       correct_answer: data.correct_answer,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
-      correct_answer_audio_url: data.correct_answer_audio_url,
+      correct_answer_audio_url: existingFillInBlankAudioUrl,
     });
+
+    // Generate TTS only if no existing audio URL
+    if (!existingFillInBlankAudioUrl) {
+      const audioUrl = await generateTtsIfNeeded(data.correct_answer, 'id-ID', 'fill-blank-answer');
+      if (audioUrl) {
+        await updateFillInBlankAudioUrl(questionId, audioUrl);
+      }
+    }
+
     navigate(`/lessons/${question!.lesson_id}`);
   };
 
@@ -169,28 +203,59 @@ export function QuestionEditPage() {
   };
 
   const handleMatchSave = async (pairs: {
-    dutch_word: string; dutch_audio_url: string | null;
-    indonesian_word: string; indonesian_audio_url: string | null; pair_number: number;
+    dutch_word: string;
+    indonesian_word: string;
+    pair_number: number;
   }[]) => {
     await updateBaseFields();
     await deleteMatchPairs(questionId);
-    await createMatchPairs(pairs.map((p) => ({ ...p, question_id: questionId })));
+    const savedPairs = await createMatchPairs(
+      pairs.map((p) => ({
+        ...p,
+        question_id: questionId,
+        dutch_audio_url: null,
+        indonesian_audio_url: existingMatchAudioUrls.get(p.pair_number)?.indonesian_audio_url ?? null,
+      }))
+    );
+
+    // Generate TTS for pairs that don't have audio yet
+    await Promise.all(
+      savedPairs.map(async (pair) => {
+        if (!pair.indonesian_audio_url) {
+          const audioUrl = await generateTtsIfNeeded(pair.indonesian_word, 'id-ID', 'match-pair-indo');
+          if (audioUrl) {
+            await updateMatchPairAudioUrls(pair.id, { indonesian_audio_url: audioUrl });
+          }
+        }
+      })
+    );
+
     navigate(`/lessons/${question!.lesson_id}`);
   };
 
   const handleTypingSave = async (data: {
-    dutch_text: string | null; dutch_audio_url: string | null;
-    correct_indonesian: string; correct_indonesian_audio_url: string | null;
+    correct_indonesian: string;
     accepted_alternatives: string[];
   }) => {
     await updateBaseFields();
     await deleteTypingData(questionId);
     await createTypingData({
-      question_id: questionId, dutch_text: data.dutch_text,
-      dutch_audio_url: data.dutch_audio_url, correct_indonesian: data.correct_indonesian,
-      correct_indonesian_audio_url: data.correct_indonesian_audio_url,
+      question_id: questionId,
+      dutch_text: null,
+      dutch_audio_url: null,
+      correct_indonesian: data.correct_indonesian,
+      correct_indonesian_audio_url: existingTypingAudioUrl,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
     });
+
+    // Generate TTS only if no existing audio URL
+    if (!existingTypingAudioUrl) {
+      const audioUrl = await generateTtsIfNeeded(data.correct_indonesian, 'id-ID', 'typing-answer');
+      if (audioUrl) {
+        await updateTypingDataAudioUrl(questionId, audioUrl);
+      }
+    }
+
     navigate(`/lessons/${question!.lesson_id}`);
   };
 

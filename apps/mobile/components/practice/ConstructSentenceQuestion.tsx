@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import type { QuestionWithConstructSentence, ConstructSentenceWordBank } from "@repo/shared";
-import { Audio } from "expo-av";
+import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 
 interface Props {
   question: QuestionWithConstructSentence;
@@ -24,22 +24,14 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
   const [selectedWords, setSelectedWords] = useState<ConstructSentenceWordBank[]>([]);
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
 
   useEffect(() => {
-    return sound ? () => { sound.unloadAsync(); } : undefined;
-  }, [sound]);
-
-  const playAudio = async (url: string | null) => {
-    if (!url) return;
-    try {
-      const { sound: newSound } = await Audio.Sound.createAsync({ uri: url });
-      setSound(newSound);
-      await newSound.playAsync();
-    } catch (e) {
-      console.log("Error playing audio", e);
-    }
-  };
+    // Buffer audio for the sentence prompt + each word in the bank.
+    const urls: (string | null | undefined)[] = [];
+    urls.push(question.question_audio_url);
+    for (const w of question.construct_sentence_word_bank) urls.push(w.word_audio_url);
+    void preloadAudioUrls(urls);
+  }, [question]);
 
   // Tap a word from the bank → add to sentence (only if not already selected)
   const handleSelectWord = (word: ConstructSentenceWordBank) => {
@@ -92,7 +84,7 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
 
     setIsCorrect(correct);
     if (correct && question.question_audio_url) {
-      playAudio(question.question_audio_url);
+      void playAudioUrl(question.question_audio_url);
     }
   };
 
@@ -106,7 +98,7 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
         {question.question_audio_url && (
           <TouchableOpacity
             className="self-start mb-6 rounded-full bg-primary-soft p-3"
-            onPress={() => playAudio(question.question_audio_url)}
+            onPress={() => void playAudioUrl(question.question_audio_url)}
           >
             <IconSymbol name="speaker.wave.2.fill" size={24} color="#0D9488" />
           </TouchableOpacity>
@@ -128,7 +120,10 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
             selectedWords.map((word, index) => (
               <TouchableOpacity
                 key={`selected-${word.id}-${index}`}
-                onPress={() => handleDeselectWord(index)}
+                onPress={() => {
+                  void playAudioUrl(word.word_audio_url);
+                  handleDeselectWord(index);
+                }}
                 disabled={isChecking}
                 className="bg-primary px-4 py-2 rounded-xl"
                 activeOpacity={0.7}
@@ -146,7 +141,10 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
             return (
               <TouchableOpacity
                 key={word.id}
-                onPress={() => handleSelectWord(word)}
+                onPress={() => {
+                  void playAudioUrl(word.word_audio_url);
+                  handleSelectWord(word);
+                }}
                 disabled={isChecking || isSelected}
                 activeOpacity={isSelected ? 1 : 0.6}
                 className={`px-4 py-2 rounded-xl border ${

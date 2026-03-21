@@ -2,13 +2,11 @@ import { useState } from 'react';
 import { FormField, Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
-import { generateTtsAudio } from '../../../lib/api';
 
 interface FillInBlankFormData {
   sentence_template: string;
   correct_answer: string;
   accepted_alternatives: string[];
-  correct_answer_audio_url: string | null;
 }
 
 interface FillInBlankFormProps {
@@ -19,10 +17,8 @@ interface FillInBlankFormProps {
 export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
   const [sentenceTemplate, setSentenceTemplate] = useState(initial?.sentence_template ?? '');
   const [correctAnswer, setCorrectAnswer] = useState(initial?.correct_answer ?? '');
-  const [correctAnswerAudioUrl, setCorrectAnswerAudioUrl] = useState(initial?.correct_answer_audio_url ?? '');
   const [alternatives, setAlternatives] = useState<string[]>(initial?.accepted_alternatives ?? []);
   const [saving, setSaving] = useState(false);
-  const [generating, setGenerating] = useState(false);
 
   const addAlternative = () => setAlternatives((prev) => [...prev, '']);
   const removeAlternative = (index: number) => {
@@ -40,27 +36,9 @@ export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
         sentence_template: sentenceTemplate,
         correct_answer: correctAnswer,
         accepted_alternatives: alternatives.map((a) => a.trim()).filter(Boolean),
-        correct_answer_audio_url: correctAnswerAudioUrl || null,
       });
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleGenerateAudio = async () => {
-    const text = correctAnswer.trim();
-    if (!text) return;
-
-    setGenerating(true);
-    try {
-      const result = await generateTtsAudio({
-        text,
-        languageCode: 'id-ID',
-        prefix: 'fill-blank-answer',
-      });
-      setCorrectAnswerAudioUrl(result.audioUrl);
-    } finally {
-      setGenerating(false);
     }
   };
 
@@ -68,7 +46,7 @@ export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Fill In Blank</h3>
       <p className="text-xs text-gray-400">
-        Use ___ in the sentence where the missing word should appear.
+        Use ___ in the sentence where the missing word should appear. Audio will be generated automatically on save.
       </p>
 
       <FormField label="Sentence Template">
@@ -87,24 +65,6 @@ export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
           placeholder="makan"
           required
         />
-      </FormField>
-
-      <FormField label="Correct Answer Audio URL (optional)">
-        <div className="flex gap-2">
-          <Input
-            value={correctAnswerAudioUrl}
-            onChange={(e) => setCorrectAnswerAudioUrl(e.target.value)}
-            placeholder="https://..."
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleGenerateAudio}
-            disabled={generating || !correctAnswer.trim()}
-          >
-            {generating ? 'Generating...' : 'Generate TTS'}
-          </Button>
-        </div>
       </FormField>
 
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">

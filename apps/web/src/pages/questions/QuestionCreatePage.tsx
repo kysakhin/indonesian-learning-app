@@ -9,6 +9,10 @@ import {
   createMatchPairs,
   createTypingData,
   getQuestions,
+  generateTtsAudio,
+  updateFillInBlankAudioUrl,
+  updateMatchPairAudioUrls,
+  updateTypingDataAudioUrl,
 } from '../../lib/api';
 import { FormField, Input, Button } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
@@ -26,6 +30,22 @@ const typeOptions: { value: QuestionType; label: string; icon: typeof CircleDot;
   { value: 'match_pairs', label: 'Match Pairs', icon: Link2, color: '#f97316' },
   { value: 'typing', label: 'Typing', icon: Keyboard, color: '#ef4444' },
 ];
+
+/** Generate TTS only when there is no existing URL. Returns the new URL or null. */
+async function generateTtsIfNeeded(
+  text: string | null | undefined,
+  languageCode: 'id-ID' | 'nl-NL',
+  prefix: string
+): Promise<string | null> {
+  if (!text?.trim()) return null;
+  try {
+    const result = await generateTtsAudio({ text: text.trim(), languageCode, prefix });
+    return result.audioUrl;
+  } catch (err) {
+    console.error(`TTS generation failed for "${text}":`, err);
+    return null;
+  }
+}
 
 export function QuestionCreatePage() {
   const [searchParams] = useSearchParams();
@@ -64,7 +84,6 @@ export function QuestionCreatePage() {
     sentence_template: string;
     correct_answer: string;
     accepted_alternatives: string[];
-    correct_answer_audio_url: string | null;
   }) => {
     const question = await createBaseQuestion();
     await createFillInBlankData({
@@ -72,8 +91,15 @@ export function QuestionCreatePage() {
       sentence_template: data.sentence_template,
       correct_answer: data.correct_answer,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
-      correct_answer_audio_url: data.correct_answer_audio_url,
+      correct_answer_audio_url: null,
     });
+
+    // Auto-generate TTS for the correct answer (Indonesian)
+    const audioUrl = await generateTtsIfNeeded(data.correct_answer, 'id-ID', 'fill-blank-answer');
+    if (audioUrl) {
+      await updateFillInBlankAudioUrl(question.id, audioUrl);
+    }
+
     navigate(`/lessons/${lessonId}`);
   };
 
@@ -90,33 +116,53 @@ export function QuestionCreatePage() {
   const handleMatchPairsSave = async (
     pairs: {
       dutch_word: string;
-      dutch_audio_url: string | null;
       indonesian_word: string;
-      indonesian_audio_url: string | null;
       pair_number: number;
     }[]
   ) => {
     const question = await createBaseQuestion();
-    await createMatchPairs(pairs.map((p) => ({ ...p, question_id: question.id })));
+    const savedPairs = await createMatchPairs(
+      pairs.map((p) => ({
+        ...p,
+        question_id: question.id,
+        dutch_audio_url: null,
+        indonesian_audio_url: null,
+      }))
+    );
+
+    // Auto-generate TTS for each pair (Indonesian words only)
+    await Promise.all(
+      savedPairs.map(async (pair) => {
+        const audioUrl = await generateTtsIfNeeded(pair.indonesian_word, 'id-ID', 'match-pair-indo');
+        if (audioUrl) {
+          await updateMatchPairAudioUrls(pair.id, { indonesian_audio_url: audioUrl });
+        }
+      })
+    );
+
     navigate(`/lessons/${lessonId}`);
   };
 
   const handleTypingSave = async (data: {
-    dutch_text: string | null;
-    dutch_audio_url: string | null;
     correct_indonesian: string;
-    correct_indonesian_audio_url: string | null;
     accepted_alternatives: string[];
   }) => {
     const question = await createBaseQuestion();
     await createTypingData({
       question_id: question.id,
-      dutch_text: data.dutch_text,
-      dutch_audio_url: data.dutch_audio_url,
+      dutch_text: null,
+      dutch_audio_url: null,
       correct_indonesian: data.correct_indonesian,
-      correct_indonesian_audio_url: data.correct_indonesian_audio_url,
+      correct_indonesian_audio_url: null,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
     });
+
+    // Auto-generate TTS for the Indonesian text (this is what students hear)
+    const audioUrl = await generateTtsIfNeeded(data.correct_indonesian, 'id-ID', 'typing-answer');
+    if (audioUrl) {
+      await updateTypingDataAudioUrl(question.id, audioUrl);
+    }
+
     navigate(`/lessons/${lessonId}`);
   };
 

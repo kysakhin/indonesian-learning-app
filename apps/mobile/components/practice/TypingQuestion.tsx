@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, TextInput } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import type { QuestionWithTyping } from "@repo/shared";
-import { Audio } from "expo-av";
+import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 import { fuzzyTextMatch } from "@/utils/text";
 
 interface Props {
@@ -14,24 +14,25 @@ export function TypingQuestion({ question, onContinue }: Props) {
   const [answer, setAnswer] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
 
   const data = question.typing_data;
 
-  useEffect(() => {
-    return sound ? () => { sound.unloadAsync(); } : undefined;
-  }, [sound]);
+  // The audio the student needs to listen to and type out.
+  const listeningAudioUrl = data.correct_indonesian_audio_url || question.question_audio_url;
 
-  const playAudio = async (url: string | null) => {
-    if (!url) return;
-    try {
-      const { sound: newSound } = await Audio.Sound.createAsync({ uri: url });
-      setSound(newSound);
-      await newSound.playAsync();
-    } catch (e) {
-      console.log("Error playing audio", e);
+  useEffect(() => {
+    const urls: (string | null | undefined)[] = [listeningAudioUrl];
+    void preloadAudioUrls(urls);
+  }, [listeningAudioUrl]);
+
+  // Auto-play the audio when the question first appears.
+  useEffect(() => {
+    if (listeningAudioUrl) {
+      // Small delay so the screen renders before audio plays.
+      const timer = setTimeout(() => void playAudioUrl(listeningAudioUrl), 400);
+      return () => clearTimeout(timer);
     }
-  };
+  }, [listeningAudioUrl]);
 
   const handleCheck = () => {
     if (!answer.trim()) return;
@@ -51,8 +52,8 @@ export function TypingQuestion({ question, onContinue }: Props) {
     const isAnsCorrect = fuzzyTextMatch(answer, data.correct_indonesian, data.accepted_alternatives || []);
     setIsCorrect(isAnsCorrect);
 
-    if (isAnsCorrect && (data.correct_indonesian_audio_url || question.question_audio_url)) {
-      playAudio(data.correct_indonesian_audio_url || question.question_audio_url);
+    if (isAnsCorrect && listeningAudioUrl) {
+      void playAudioUrl(listeningAudioUrl);
     }
   };
 
@@ -60,26 +61,19 @@ export function TypingQuestion({ question, onContinue }: Props) {
     <View className="flex-1 justify-between flex-col">
       <View>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-          {question.question_text || "Translate to Indonesian"}
+          {question.question_text || "Type what you hear"}
         </Text>
 
-        {data.dutch_text ? (
-          <View className="mb-6 p-4 bg-surface rounded-xl border border-border items-center">
-            <Text className="text-2xl font-medium text-text-primary text-center">
-              {data.dutch_text}
-            </Text>
-          </View>
-        ) : null}
-
-        {data.dutch_audio_url && !data.dutch_text && (
+        {/* Large audio play button */}
+        {listeningAudioUrl && (
           <View className="items-center mb-8">
             <TouchableOpacity
               className="rounded-full bg-primary p-6 shadow-sm"
-              onPress={() => playAudio(data.dutch_audio_url)}
+              onPress={() => void playAudioUrl(listeningAudioUrl)}
             >
               <IconSymbol name="speaker.wave.3.fill" size={48} color="white" />
             </TouchableOpacity>
-            <Text className="mt-4 text-text-muted">Tap to listen</Text>
+            <Text className="mt-4 text-text-muted">Tap to replay</Text>
           </View>
         )}
 
@@ -107,8 +101,8 @@ export function TypingQuestion({ question, onContinue }: Props) {
               <Text className="text-success text-xl font-bold flex-1">
                 {data.correct_indonesian}
               </Text>
-              {(data.correct_indonesian_audio_url || question.question_audio_url) && (
-                <TouchableOpacity onPress={() => playAudio(data.correct_indonesian_audio_url || question.question_audio_url)}>
+              {listeningAudioUrl && (
+                <TouchableOpacity onPress={() => void playAudioUrl(listeningAudioUrl)}>
                   <IconSymbol name="speaker.wave.2.fill" size={24} color="#0D9488" />
                 </TouchableOpacity>
               )}

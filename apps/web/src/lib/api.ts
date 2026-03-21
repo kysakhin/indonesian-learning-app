@@ -242,6 +242,33 @@ export async function deleteTypingData(questionId: number): Promise<void> {
   unwrap(await supabase.from('typing_data').delete().eq('question_id', questionId));
 }
 
+// ─── Audio URL Updates (after TTS generation) ──────────────────
+
+export async function updateFillInBlankAudioUrl(questionId: number, audioUrl: string): Promise<void> {
+  unwrap(
+    await supabase
+      .from('fill_in_blank_data')
+      .update({ correct_answer_audio_url: audioUrl })
+      .eq('question_id', questionId)
+  );
+}
+
+export async function updateMatchPairAudioUrls(
+  pairId: number,
+  urls: { indonesian_audio_url?: string; dutch_audio_url?: string }
+): Promise<void> {
+  unwrap(await supabase.from('match_pairs_data').update(urls).eq('id', pairId));
+}
+
+export async function updateTypingDataAudioUrl(questionId: number, audioUrl: string): Promise<void> {
+  unwrap(
+    await supabase
+      .from('typing_data')
+      .update({ correct_indonesian_audio_url: audioUrl })
+      .eq('question_id', questionId)
+  );
+}
+
 // ─── Users ──────────────────────────────────────────────────────
 
 export async function getCurrentUser(): Promise<User | null> {

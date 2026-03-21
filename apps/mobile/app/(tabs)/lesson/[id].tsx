@@ -7,7 +7,7 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuth } from "@/context/AuthContext";
 import type { QuestionWithData } from "@repo/shared";
-import { Audio } from "expo-av";
+import { cleanupAudioCache, configureAudioUrls } from "@/lib/audio";
 
 import { McqQuestion } from "@/components/practice/McqQuestion";
 import { FillInBlankQuestion } from "@/components/practice/FillInBlankQuestion";
@@ -76,22 +76,13 @@ export default function LessonPracticeSession() {
 
     fetchQuestions();
 
-    // Configure Audio
-    const setupAudio = async () => {
-      try {
-        await Audio.setAudioModeAsync({
-          playsInSilentModeIOS: true,
-          allowsRecordingIOS: false,
-          staysActiveInBackground: false,
-        });
-      } catch (e) {
-        console.log("Audio mode setup failed", e);
-      }
-    };
-    setupAudio();
+    // Configure audio behavior once for this session.
+    // (Short clips, Duolingo-like instant replays.)
+    // We import from the shared audio helper so it stays consistent.
+    void configureAudioUrls();
 
     return () => {
-      // Any cleanup needed?
+      void cleanupAudioCache();
     };
   }, [id]);
 

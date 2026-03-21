@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import type { QuestionWithMcq } from "@repo/shared";
-import { Audio } from "expo-av";
+import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 
 interface Props {
   question: QuestionWithMcq;
@@ -13,22 +13,16 @@ export function McqQuestion({ question, onContinue }: Props) {
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
 
   useEffect(() => {
-    return sound ? () => { sound.unloadAsync(); } : undefined;
-  }, [sound]);
+    // Buffer the small set of audio clips used by this question.
+    const urls: (string | null | undefined)[] = [];
+    urls.push(question.question_audio_url);
+    for (const option of question.mcq_options) urls.push(option.option_audio_url);
 
-  const playAudio = async (url: string | null) => {
-    if (!url) return;
-    try {
-      const { sound: newSound } = await Audio.Sound.createAsync({ uri: url });
-      setSound(newSound);
-      await newSound.playAsync();
-    } catch (e) {
-      console.log("Error playing audio", e);
-    }
-  };
+    // Don't block UI; just start buffering early.
+    void preloadAudioUrls(urls);
+  }, [question]);
 
   const handleCheck = () => {
     if (selectedOptionId === null) return;
@@ -60,7 +54,7 @@ export function McqQuestion({ question, onContinue }: Props) {
         {question.question_audio_url && (
           <TouchableOpacity
             className="self-start mb-6 rounded-full bg-primary-soft p-3"
-            onPress={() => playAudio(question.question_audio_url)}
+            onPress={() => void playAudioUrl(question.question_audio_url)}
           >
             <IconSymbol name="speaker.wave.2.fill" size={24} color="#0D9488" />
           </TouchableOpacity>
@@ -96,7 +90,7 @@ export function McqQuestion({ question, onContinue }: Props) {
                 className={`flex-row items-center justify-between border-2 rounded-xl p-4 ${borderClass} ${bgClass}`}
                 onPress={() => {
                   if (!isChecking) setSelectedOptionId(option.id);
-                  if (option.option_audio_url && !isChecking) playAudio(option.option_audio_url);
+                  if (option.option_audio_url && !isChecking) void playAudioUrl(option.option_audio_url);
                 }}
                 activeOpacity={0.7}
               >

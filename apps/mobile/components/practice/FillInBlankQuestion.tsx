@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, TextInput } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import type { QuestionWithFillInBlank } from "@repo/shared";
-import { Audio } from "expo-av";
+import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 import { fuzzyTextMatch } from "@/utils/text";
 
 interface Props {
@@ -14,7 +14,6 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
   const [answer, setAnswer] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
 
   const data = question.fill_in_blank_data;
   const sentenceTemplate = data?.sentence_template || "___";
@@ -23,19 +22,11 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
   const parts = sentenceTemplate.split(/_{2,}/);
 
   useEffect(() => {
-    return sound ? () => { sound.unloadAsync(); } : undefined;
-  }, [sound]);
-
-  const playAudio = async (url: string | null) => {
-    if (!url) return;
-    try {
-      const { sound: newSound } = await Audio.Sound.createAsync({ uri: url });
-      setSound(newSound);
-      await newSound.playAsync();
-    } catch (e) {
-      console.log("Error playing audio", e);
-    }
-  };
+    const urls: (string | null | undefined)[] = [];
+    urls.push(question.question_audio_url);
+    urls.push(data?.correct_answer_audio_url);
+    void preloadAudioUrls(urls);
+  }, [question, data?.correct_answer_audio_url]);
 
   const handleCheck = () => {
     if (!answer.trim()) return;
@@ -56,7 +47,7 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
     setIsCorrect(isAnsCorrect);
 
     if (isAnsCorrect && question.question_audio_url) {
-      playAudio(question.question_audio_url);
+      void playAudioUrl(question.question_audio_url);
     }
   };
 
@@ -70,7 +61,7 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
         {question.question_audio_url && (
           <TouchableOpacity
             className="self-start mb-4 rounded-full bg-primary-soft p-3"
-            onPress={() => playAudio(question.question_audio_url)}
+            onPress={() => void playAudioUrl(question.question_audio_url)}
           >
             <IconSymbol name="speaker.wave.2.fill" size={24} color="#0D9488" />
           </TouchableOpacity>
@@ -117,7 +108,7 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
                 {sentenceTemplate.replace(/_{2,}/, data.correct_answer)}
               </Text>
               {data.correct_answer_audio_url && (
-                <TouchableOpacity onPress={() => playAudio(data.correct_answer_audio_url)}>
+                <TouchableOpacity onPress={() => void playAudioUrl(data.correct_answer_audio_url)}>
                   <IconSymbol name="speaker.wave.2.fill" size={20} color="#0D9488" />
                 </TouchableOpacity>
               )}

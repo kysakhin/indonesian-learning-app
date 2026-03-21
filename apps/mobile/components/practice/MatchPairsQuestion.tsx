@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import type { QuestionWithMatchPairs } from "@repo/shared";
-import { Audio } from "expo-av";
+import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 
 interface Props {
   question: QuestionWithMatchPairs;
@@ -22,22 +22,15 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
   const [selectedRight, setSelectedRight] = useState<number | null>(null);
   const [matchedPairs, setMatchedPairs] = useState<number[]>([]);
   const [wrongMatch, setWrongMatch] = useState<{ left: number; right: number } | null>(null);
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
 
   useEffect(() => {
-    return sound ? () => { sound.unloadAsync(); } : undefined;
-  }, [sound]);
-
-  const playAudio = async (url: string | null) => {
-    if (!url) return;
-    try {
-      const { sound: newSound } = await Audio.Sound.createAsync({ uri: url });
-      setSound(newSound);
-      await newSound.playAsync();
-    } catch (e) {
-      console.log("Error playing audio", e);
+    const urls: (string | null | undefined)[] = [];
+    for (const p of question.match_pairs_data) {
+      urls.push(p.dutch_audio_url);
+      urls.push(p.indonesian_audio_url);
     }
-  };
+    void preloadAudioUrls(urls);
+  }, [question]);
 
   useEffect(() => {
     if (selectedLeft !== null && selectedRight !== null) {
@@ -46,7 +39,7 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
 
       if (leftItem.pair_number === rightItem.pair_number) {
         setMatchedPairs((prev) => [...prev, leftItem.pair_number]);
-        if (rightItem.indonesian_audio_url) playAudio(rightItem.indonesian_audio_url);
+        if (rightItem.indonesian_audio_url) void playAudioUrl(rightItem.indonesian_audio_url);
         setSelectedLeft(null);
         setSelectedRight(null);
       } else {
@@ -86,7 +79,10 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
               return (
                 <TouchableOpacity
                   key={index}
-                  onPress={() => setSelectedLeft(index)}
+                  onPress={() => {
+                    void playAudioUrl(item.dutch_audio_url);
+                    setSelectedLeft(index);
+                  }}
                   className={`border-2 p-4 rounded-xl items-center min-h-[60px] justify-center shadow-sm ${
                     isWrong
                       ? "border-error bg-error/10"
@@ -122,7 +118,10 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
               return (
                 <TouchableOpacity
                   key={index}
-                  onPress={() => setSelectedRight(index)}
+                  onPress={() => {
+                    void playAudioUrl(item.indonesian_audio_url);
+                    setSelectedRight(index);
+                  }}
                   className={`border-2 p-4 rounded-xl items-center min-h-[60px] justify-center shadow-sm ${
                     isWrong
                       ? "border-error bg-error/10"
