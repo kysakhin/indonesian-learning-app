@@ -4,6 +4,9 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { StatsPage } from './pages/StatsPage';
+import { GrammarPage } from './pages/grammar/GrammarPage';
+import { PracticePage } from './pages/practice/PracticePage';
 import { LevelsPage } from './pages/levels/LevelsPage';
 import { LevelDetailPage } from './pages/levels/LevelDetailPage';
 import { SectionDetailPage } from './pages/sections/SectionDetailPage';
@@ -25,6 +28,9 @@ function App() {
             }
           >
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/stats" element={<StatsPage />} />
+            <Route path="/grammar" element={<GrammarPage />} />
+            <Route path="/practice" element={<PracticePage />} />
             <Route path="/levels" element={<LevelsPage />} />
             <Route path="/levels/:id" element={<LevelDetailPage />} />
             <Route path="/levels/:id/sections/:sectionId" element={<SectionDetailPage />} />

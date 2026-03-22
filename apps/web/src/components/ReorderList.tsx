@@ -55,11 +55,11 @@ export function ReorderList({ items: initialItems, onSave, onCancel }: ReorderLi
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col justify-center gap-2">
                 <span className="truncate font-medium text-gray-800">{item.title}</span>
                 {item.badge && (
                   <span
-                    className="rounded-full px-2 py-0.5 text-xs font-medium"
+                    className="rounded-full px-2 py-0.5 text-xs font-medium w-fit"
                     style={{ backgroundColor: item.badge.color + '20', color: item.badge.color }}
                   >
                     {item.badge.label}
