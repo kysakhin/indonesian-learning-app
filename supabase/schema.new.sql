@@ -22,7 +22,6 @@ CREATE TABLE public.construct_sentence_word_bank (
 CREATE TABLE public.fill_in_blank_data (
   id integer NOT NULL DEFAULT nextval('fill_in_blank_data_id_seq'::regclass),
   question_id integer NOT NULL UNIQUE,
-  sentence_template text NOT NULL,
   correct_answer text NOT NULL,
   accepted_alternatives jsonb,
   correct_answer_audio_url text,

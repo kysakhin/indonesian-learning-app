@@ -16,7 +16,7 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
 
   const data = question.fill_in_blank_data;
-  const sentenceTemplate = data?.sentence_template || "___";
+  const sentenceTemplate = question.question_text?.trim() || "___";
 
   // Split on any run of 2+ underscores so both "___" and "____" work
   const parts = sentenceTemplate.split(/_{2,}/);
@@ -26,7 +26,7 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
     urls.push(question.question_audio_url);
     urls.push(data?.correct_answer_audio_url);
     void preloadAudioUrls(urls);
-  }, [question, data?.correct_answer_audio_url]);
+  }, [question.question_audio_url, question.question_text, data?.correct_answer_audio_url]);
 
   const handleCheck = () => {
     if (!answer.trim()) return;

@@ -70,7 +70,6 @@ export function QuestionEditPage() {
   // Type-specific initial data
   const [mcqInitial, setMcqInitial] = useState<Omit<CreateMcqOption, 'question_id'>[] | undefined>();
   const [fillInBlankInitial, setFillInBlankInitial] = useState<{
-    sentence_template: string;
     correct_answer: string;
     accepted_alternatives: string[];
   } | undefined>();
@@ -111,7 +110,6 @@ export function QuestionEditPage() {
           case 'fill_in_blank': {
             const data = await getFillInBlankData(questionId);
             setFillInBlankInitial({
-              sentence_template: data.sentence_template,
               correct_answer: data.correct_answer,
               accepted_alternatives: (data.accepted_alternatives as string[]) ?? [],
             });
@@ -170,7 +168,6 @@ export function QuestionEditPage() {
   };
 
   const handleFillInBlankSave = async (data: {
-    sentence_template: string;
     correct_answer: string;
     accepted_alternatives: string[];
   }) => {
@@ -178,7 +175,6 @@ export function QuestionEditPage() {
     await deleteFillInBlankData(questionId);
     await createFillInBlankData({
       question_id: questionId,
-      sentence_template: data.sentence_template,
       correct_answer: data.correct_answer,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
       correct_answer_audio_url: existingFillInBlankAudioUrl,
@@ -275,11 +271,16 @@ export function QuestionEditPage() {
       <p className="text-sm text-gray-500 mb-6">{TYPE_LABELS[question.question_type]}</p>
 
       <div className="space-y-4 mb-8 rounded-lg border border-gray-200 p-4">
-        <FormField label="Question Text">
+        <FormField
+          label={question.question_type === 'fill_in_blank' ? 'Sentence (use ___ for the blank)' : 'Question Text'}
+        >
           <Input
             value={questionText}
             onChange={(e) => setQuestionText(e.target.value)}
-            placeholder="Question text"
+            placeholder={
+              question.question_type === 'fill_in_blank' ? '_____ berwarna merah.' : 'Question text'
+            }
+            required={question.question_type === 'fill_in_blank'}
           />
         </FormField>
         <div className="grid grid-cols-2 gap-4">
