@@ -61,7 +61,6 @@ export interface McqOption {
 export interface FillInBlankData {
   id: number;
   question_id: number;
-  sentence_template: string;
   correct_answer: string;
   accepted_alternatives: string[] | null;
   correct_answer_audio_url: string | null;

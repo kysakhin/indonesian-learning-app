@@ -56,6 +56,7 @@ export function QuestionCreatePage() {
   const [selectedType, setSelectedType] = useState<QuestionType | null>(null);
   const [questionText, setQuestionText] = useState('');
   const [points, setPoints] = useState(10);
+  const [fillBlankSentenceError, setFillBlankSentenceError] = useState('');
 
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
@@ -81,14 +82,17 @@ export function QuestionCreatePage() {
   };
 
   const handleFillInBlankSave = async (data: {
-    sentence_template: string;
     correct_answer: string;
     accepted_alternatives: string[];
   }) => {
+    if (!questionText.trim()) {
+      setFillBlankSentenceError('Enter the sentence with ___ where the blank goes.');
+      return;
+    }
+    setFillBlankSentenceError('');
     const question = await createBaseQuestion();
     await createFillInBlankData({
       question_id: question.id,
-      sentence_template: data.sentence_template,
       correct_answer: data.correct_answer,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
       correct_answer_audio_url: null,
@@ -214,9 +218,20 @@ export function QuestionCreatePage() {
             <FormField label="Question Text">
               <Input
                 value={questionText}
-                onChange={(e) => setQuestionText(e.target.value)}
-                placeholder="Enter question text (or leave empty if not needed)"
+                onChange={(e) => {
+                  setQuestionText(e.target.value);
+                  if (fillBlankSentenceError) setFillBlankSentenceError('');
+                }}
+                placeholder={
+                  selectedType === 'fill_in_blank'
+                    ? 'Sentence with blank, e.g. Saya ___ nasi goreng'
+                    : 'Enter question text (or leave empty if not needed)'
+                }
+                required={selectedType === 'fill_in_blank'}
               />
+              {selectedType === 'fill_in_blank' && fillBlankSentenceError && (
+                <p className="mt-1 text-sm text-red-600">{fillBlankSentenceError}</p>
+              )}
             </FormField>
             <div className="grid grid-cols-2 gap-4">
               <FormField label="Points">

@@ -4,7 +4,6 @@ import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
 
 interface FillInBlankFormData {
-  sentence_template: string;
   correct_answer: string;
   accepted_alternatives: string[];
 }
@@ -15,7 +14,6 @@ interface FillInBlankFormProps {
 }
 
 export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
-  const [sentenceTemplate, setSentenceTemplate] = useState(initial?.sentence_template ?? '');
   const [correctAnswer, setCorrectAnswer] = useState(initial?.correct_answer ?? '');
   const [alternatives, setAlternatives] = useState<string[]>(initial?.accepted_alternatives ?? []);
   const [saving, setSaving] = useState(false);
@@ -33,7 +31,6 @@ export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
     setSaving(true);
     try {
       await onSave({
-        sentence_template: sentenceTemplate,
         correct_answer: correctAnswer,
         accepted_alternatives: alternatives.map((a) => a.trim()).filter(Boolean),
       });
@@ -46,17 +43,9 @@ export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Fill In Blank</h3>
       <p className="text-xs text-gray-400">
-        Use ___ in the sentence where the missing word should appear. Audio will be generated automatically on save.
+        Put the sentence (with ___ for the blank) in <span className="font-medium text-gray-600">Question Text</span>{' '}
+        above. Audio for the correct answer is generated on save.
       </p>
-
-      <FormField label="Sentence Template">
-        <Input
-          value={sentenceTemplate}
-          onChange={(e) => setSentenceTemplate(e.target.value)}
-          placeholder="Saya ___ nasi goreng"
-          required
-        />
-      </FormField>
 
       <FormField label="Correct Answer">
         <Input
