@@ -190,7 +190,6 @@ CREATE TABLE public.mcq_options (
 CREATE TABLE public.fill_in_blank_data (
   id SERIAL PRIMARY KEY,
   question_id INT NOT NULL UNIQUE REFERENCES questions(id) ON DELETE CASCADE,
-  sentence_template TEXT NOT NULL, -- e.g., "Saya ___ nasi goreng"
   correct_answer TEXT NOT NULL, -- e.g., "makan"
   accepted_alternatives JSONB, -- ["makan", "memakan"] for fuzzy matching
   correct_answer_audio_url TEXT
@@ -393,8 +392,8 @@ function validateMCQ(selectedOptionId, question) {
 **Purpose:** Test recall of specific words in context
 
 **Database Structure:**
-- `questions` table: basic info
-- `fill_in_blank_data` table: sentence template + correct answer
+- `questions` table: stores the sentence with blanks in `question_text` (e.g. `"Saya ___ nasi goreng"`)
+- `fill_in_blank_data` table: answer metadata (correct answer + alternatives + optional answer audio)
 
 **Example:**
 ```
@@ -420,12 +419,11 @@ Accepted alternatives: ["makan", "memakan"] (fuzzy matching)
   id: 2,
   lesson_id: 5,
   question_type: "fill_in_blank",
-  question_text: null, // Not used, template is in fill_in_blank_data
+ question_text: "Saya ___ nasi goreng",
   question_audio_url: "https://...saya-makan.mp3", // Sentence audio
   order_number: 2,
   points_full: 10,
   fill_in_blank_data: {
-    sentence_template: "Saya ___ nasi goreng",
     correct_answer: "makan",
     accepted_alternatives: ["makan", "memakan"],
     correct_answer_audio_url: "https://...makan.mp3"
@@ -455,7 +453,7 @@ function validateFillInBlank(userAnswer, question) {
 ```
 
 **Admin Creation Flow:**
-1. Enter sentence with `___` placeholder: "Saya ___ nasi goreng"
+1. Enter sentence with `___` placeholder in `questions.question_text`: "Saya ___ nasi goreng"
 2. Enter correct answer: "makan"
 3. Optionally add alternatives: "memakan"
 4. Audio auto-generated for full sentence + correct answer
@@ -1240,12 +1238,11 @@ Fetch lesson with all questions (for practice mode)
     {
       "id": 2,
       "question_type": "fill_in_blank",
-      "question_text": null,
+      "question_text": "Saya ___ nasi goreng",
       "question_audio_url": "...",
       "order_number": 2,
       "points_full": 10,
       "fill_in_blank_data": {
-        "sentence_template": "Saya ___ nasi goreng",
         "correct_answer": "makan",
         "accepted_alternatives": ["makan", "memakan"],
         "correct_answer_audio_url": "..."
@@ -1620,7 +1617,7 @@ async function getTermsForLevel(levelId, scope = 'level', sectionId = null) {
   const fillBlankResults = await db.query(`
     SELECT 
       q.id as question_id,
-      f.sentence_template,
+      q.question_text,
       f.correct_answer as definition,
       f.correct_answer_audio_url as definition_audio_url
     FROM questions q
@@ -1630,9 +1627,7 @@ async function getTermsForLevel(levelId, scope = 'level', sectionId = null) {
   `, [lessonIds]);
   
   fillBlankResults.rows.forEach(row => {
-    // Extract context from sentence template
-    // e.g., "Saya ___ nasi goreng" → term: "makan" (the blank word)
-    const term = row.sentence_template; // Or just the blank word
+    const term = row.question_text;
     terms.push({
       term: term,
       definition: row.definition,
