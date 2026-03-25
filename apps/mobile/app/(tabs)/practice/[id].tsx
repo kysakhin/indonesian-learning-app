@@ -26,6 +26,7 @@ export default function LevelPracticeScreen() {
   const [loading, setLoading] = useState(true);
 
   const mutedColor = colorScheme === "dark" ? "#6B7280" : "#9CA3AF";
+  const primaryColor = colorScheme === "dark" ? "#2DD4BF" : "#0D9488";
 
   useEffect(() => {
     if (!id) return;
@@ -96,6 +97,14 @@ export default function LevelPracticeScreen() {
               Level {level.order_number}
             </Text>
             <Text className="heading-1">{level.name}</Text>
+            <TouchableOpacity
+              className="mt-4 bg-primary rounded-2xl py-4 px-4 flex-row items-center justify-center"
+              activeOpacity={0.8}
+              onPress={() => router.push(`/words/level/${level.id}`)}
+            >
+              <IconSymbol name="square.grid.2x2.fill" size={18} color="#ffffff" />
+              <Text className="text-white font-bold text-base ml-2">View All Words</Text>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -115,6 +124,15 @@ export default function LevelPracticeScreen() {
                   <Text className="text-xs font-semibold text-text-muted uppercase tracking-wider mx-3">
                     {section.name}
                   </Text>
+                  <TouchableOpacity
+                    onPress={() => router.push(`/words/section/${section.id}`)}
+                    activeOpacity={0.7}
+                    className="mr-3"
+                    accessibilityRole="button"
+                    accessibilityLabel={`View words for ${section.name}`}
+                  >
+                    <IconSymbol name="text.book.closed.fill" size={16} color={primaryColor} />
+                  </TouchableOpacity>
                   <View className="h-px flex-1 bg-border" />
                 </View>
               )}

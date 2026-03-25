@@ -35,6 +35,15 @@ export type QuestionType =
   | 'match_pairs'
   | 'typing';
 
+export interface TermCard {
+  term: string;
+  definition: string;
+  term_audio_url?: string | null;
+  definition_audio_url?: string | null;
+  source_question_id: number;
+  source_type: QuestionType;
+}
+
 export interface Question {
   id: number;
   lesson_id: number;
@@ -88,7 +97,7 @@ export interface MatchPairData {
 export interface TypingData {
   id: number;
   question_id: number;
-  dutch_text: string | null;
+  dutch_text: string;
   dutch_audio_url: string | null;
   correct_indonesian: string;
   correct_indonesian_audio_url: string | null;
