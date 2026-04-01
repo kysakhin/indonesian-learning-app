@@ -27,7 +27,7 @@ import {
 import { FormField, Input } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { McqForm } from './forms/McqForm';
-import { FillInBlankForm } from './forms/FillInBlankForm';
+import { FillInBlankForm, buildFillInBlankTtsText } from './forms/FillInBlankForm';
 import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
 import { MatchPairsForm } from './forms/MatchPairsForm';
 import { TypingForm } from './forms/TypingForm';
@@ -182,7 +182,11 @@ export function QuestionEditPage() {
 
     // Generate TTS only if no existing audio URL
     if (!existingFillInBlankAudioUrl) {
-      const audioUrl = await generateTtsIfNeeded(data.correct_answer, 'id-ID', 'fill-blank-answer');
+      const audioUrl = await generateTtsIfNeeded(
+        buildFillInBlankTtsText(questionText, data.correct_answer),
+        'id-ID',
+        'fill-blank-answer'
+      );
       if (audioUrl) {
         await updateFillInBlankAudioUrl(questionId, audioUrl);
       }

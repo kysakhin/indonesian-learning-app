@@ -53,7 +53,7 @@ export default function LevelWordsScreen() {
 
   const renderItem = ({ item }: { item: TermCard }) => {
     return (
-      <View className="bg-surface border border-border rounded-2xl p-4 flex-1">
+      <View className="bg-surface border border-border rounded-2xl p-4">
         <View className="flex-row items-start justify-between gap-3">
           <Text className="text-text-primary font-semibold flex-1">{item.term}</Text>
           {!!item.term_audio_url && (
@@ -107,9 +107,9 @@ export default function LevelWordsScreen() {
         <FlatList
           data={terms}
           keyExtractor={(item, idx) => `${item.source_type}-${item.source_question_id}-${idx}`}
-          numColumns={2}
-          columnWrapperStyle={{ gap: 12 }}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }}
+          numColumns={1}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
           renderItem={renderItem}
         />
       )}

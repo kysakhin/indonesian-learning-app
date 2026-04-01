@@ -12,6 +12,7 @@ export default function TabLayout() {
 
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarButton: HapticTab,
@@ -46,19 +47,12 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
-        name="practice/index"
+        name="practice"
         options={{
           title: 'Practice',
           tabBarIcon: ({ color }) => (
             <IconSymbol name="pencil" size={26} color={color} />
           ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="practice/[id]"
-        options={{
-          href: null, // hide from tab bar
         }}
       />
 

@@ -84,8 +84,7 @@ export default function LessonsScreen() {
                     activeOpacity={0.8}
                     onPress={() => router.push(`/words/level/${level.id}`)}
                   >
-                    <IconSymbol name="square.grid.2x2.fill" size={16} color="#ffffff" />
-                    <Text className="text-white font-bold ml-2">Words</Text>
+                    <Text className="text-white font-bold">Words</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -101,8 +100,7 @@ export default function LessonsScreen() {
                       activeOpacity={0.7}
                       className="flex-row items-center"
                     >
-                      <IconSymbol name="text.book.closed.fill" size={14} color={mutedColor} />
-                      <Text className="text-text-muted text-xs ml-1">Words</Text>
+                      <Text className="text-text-muted text-xs">Words</Text>
                     </TouchableOpacity>
                   </View>
 

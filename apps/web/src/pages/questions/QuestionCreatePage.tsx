@@ -17,7 +17,7 @@ import {
 import { FormField, Input, Button } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { McqForm } from './forms/McqForm';
-import { FillInBlankForm } from './forms/FillInBlankForm';
+import { FillInBlankForm, buildFillInBlankTtsText } from './forms/FillInBlankForm';
 import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
 import { MatchPairsForm } from './forms/MatchPairsForm';
 import { TypingForm } from './forms/TypingForm';
@@ -98,8 +98,12 @@ export function QuestionCreatePage() {
       correct_answer_audio_url: null,
     });
 
-    // Auto-generate TTS for the correct answer (Indonesian)
-    const audioUrl = await generateTtsIfNeeded(data.correct_answer, 'id-ID', 'fill-blank-answer');
+    // Auto-generate TTS for the full sentence with blank filled in (Indonesian)
+    const audioUrl = await generateTtsIfNeeded(
+      buildFillInBlankTtsText(questionText, data.correct_answer),
+      'id-ID',
+      'fill-blank-answer'
+    );
     if (audioUrl) {
       await updateFillInBlankAudioUrl(question.id, audioUrl);
     }
