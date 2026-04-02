@@ -5,7 +5,6 @@ import type {
   Question,
   McqOption,
   FillInBlankData,
-  ConstructSentenceWordBank,
   TypingData,
   MatchPairData,
   Section,
@@ -185,38 +184,9 @@ async function buildTermsFromQuestions(questions: QuestionRow[]): Promise<TermCa
   }
 
   // Construct sentence
-  const csIds = typeBuckets.get("construct_sentence") ?? [];
-  if (csIds.length) {
-    const words = unwrap(
-      await supabase
-        .from("construct_sentence_word_bank")
-        .select("question_id, word, correct_position, is_distractor")
-        .in("question_id", csIds)
-        .eq("is_distractor", false)
-        .order("question_id")
-        .order("correct_position")
-    ) as Pick<ConstructSentenceWordBank, "question_id" | "word" | "correct_position" | "is_distractor">[];
-
-    const grouped = new Map<number, string[]>();
-    for (const w of words) {
-      const list = grouped.get(w.question_id) ?? [];
-      list.push(w.word);
-      grouped.set(w.question_id, list);
-    }
-
-    for (const [qid, ws] of grouped.entries()) {
-      const sentence = ws.join(" ").trim();
-      if (!sentence) continue;
-      terms.push({
-        term: sentence,
-        definition: sentence,
-        term_audio_url: null,
-        definition_audio_url: null,
-        source_question_id: qid,
-        source_type: "construct_sentence",
-      });
-    }
-  }
+  // Intentionally excluded from "View All Words".
+  // These rows are sentence-assembly exercises, not clean vocab pairs,
+  // and they tend to add "pure text" entries that clutter the word list.
 
   // Typing
   const typingIds = typeBuckets.get("typing") ?? [];
@@ -234,6 +204,7 @@ async function buildTermsFromQuestions(questions: QuestionRow[]): Promise<TermCa
     for (const row of rows) {
       const q = byId.get(row.question_id);
       if (!q) continue;
+      if (!row.dutch_text?.trim()) continue;
       terms.push({
         term: row.dutch_text,
         definition: row.correct_indonesian,
