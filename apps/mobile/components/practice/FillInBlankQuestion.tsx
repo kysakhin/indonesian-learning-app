@@ -16,7 +16,31 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
 
   const data = question.fill_in_blank_data;
+  if (!data) {
+    return (
+      <View className="flex-1 justify-between flex-col">
+        <View>
+          <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
+            Fill in the blank
+          </Text>
+          <Text className="text-text-muted">
+            This question is missing its fill-in-blank data. Please re-save it in the admin panel.
+          </Text>
+        </View>
+
+        <View className="mt-8 mb-6">
+          <TouchableOpacity
+            className="bg-primary rounded-xl py-4 items-center"
+            onPress={onContinue}
+          >
+            <Text className="text-white font-bold text-lg">Skip</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
   const sentenceTemplate = question.question_text?.trim() || "___";
+  const successAudioUrl = data.correct_answer_audio_url || question.question_audio_url;
 
   // Split on any run of 2+ underscores so both "___" and "____" work
   const parts = sentenceTemplate.split(/_{2,}/);
@@ -24,9 +48,9 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
   useEffect(() => {
     const urls: (string | null | undefined)[] = [];
     urls.push(question.question_audio_url);
-    urls.push(data?.correct_answer_audio_url);
+    urls.push(data.correct_answer_audio_url);
     void preloadAudioUrls(urls);
-  }, [question.question_audio_url, question.question_text, data?.correct_answer_audio_url]);
+  }, [question.question_audio_url, question.question_text, data.correct_answer_audio_url]);
 
   const handleCheck = () => {
     if (!answer.trim()) return;
@@ -46,8 +70,8 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
     const isAnsCorrect = fuzzyTextMatch(answer, data.correct_answer, data.accepted_alternatives || []);
     setIsCorrect(isAnsCorrect);
 
-    if (isAnsCorrect && question.question_audio_url) {
-      void playAudioUrl(question.question_audio_url);
+    if (isAnsCorrect && successAudioUrl) {
+      void playAudioUrl(successAudioUrl);
     }
   };
 

@@ -34,6 +34,14 @@ export default function LessonPracticeSession() {
   useEffect(() => {
     if (!id) return;
 
+    // When navigating to another lesson ID, reset session state so
+    // completion/progress from the previous lesson does not leak.
+    setQuestions([]);
+    setCurrentIdx(0);
+    setXp(0);
+    setIsFinished(false);
+    setSaving(false);
+
     const fetchQuestions = async () => {
       setLoading(true);
       // Fetch questions with all possible data relationships
@@ -145,15 +153,15 @@ export default function LessonPracticeSession() {
 
     switch (question.question_type) {
       case "mcq":
-        return <McqQuestion question={question as any} onContinue={onContinue} />;
+        return <McqQuestion key={question.id} question={question as any} onContinue={onContinue} />;
       case "fill_in_blank":
-        return <FillInBlankQuestion question={question as any} onContinue={onContinue} />;
+        return <FillInBlankQuestion key={question.id} question={question as any} onContinue={onContinue} />;
       case "construct_sentence":
-        return <ConstructSentenceQuestion question={question as any} onContinue={onContinue} />;
+        return <ConstructSentenceQuestion key={question.id} question={question as any} onContinue={onContinue} />;
       case "typing":
-        return <TypingQuestion question={question as any} onContinue={onContinue} />;
+        return <TypingQuestion key={question.id} question={question as any} onContinue={onContinue} />;
       case "match_pairs":
-        return <MatchPairsQuestion question={question as any} onContinue={onContinue} />;
+        return <MatchPairsQuestion key={question.id} question={question as any} onContinue={onContinue} />;
       default:
         return (
           <View className="flex-1 mt-4">

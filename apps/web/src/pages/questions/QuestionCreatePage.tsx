@@ -11,6 +11,7 @@ import {
   getQuestions,
   generateTtsAudio,
   updateFillInBlankAudioUrl,
+  updateConstructSentenceWordAudioUrl,
   updateMatchPairAudioUrls,
   updateTypingDataAudioUrl,
 } from '../../lib/api';
@@ -115,9 +116,21 @@ export function QuestionCreatePage() {
     word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
   }) => {
     const question = await createBaseQuestion();
-    await createConstructSentenceWordBank(
+    const savedWords = await createConstructSentenceWordBank(
       data.word_bank.map((w) => ({ ...w, question_id: question.id }))
     );
+
+    // Auto-generate TTS for each word (Indonesian) so mobile can play per-word audio.
+    await Promise.all(
+      savedWords.map(async (w) => {
+        if (w.word_audio_url) return;
+        const audioUrl = await generateTtsIfNeeded(w.word, 'id-ID', 'construct-word');
+        if (audioUrl) {
+          await updateConstructSentenceWordAudioUrl(w.id, audioUrl);
+        }
+      })
+    );
+
     navigate(`/lessons/${lessonId}`);
   };
 
@@ -158,7 +171,7 @@ export function QuestionCreatePage() {
     const question = await createBaseQuestion();
     await createTypingData({
       question_id: question.id,
-      dutch_text: null,
+      dutch_text: '',
       dutch_audio_url: null,
       correct_indonesian: data.correct_indonesian,
       correct_indonesian_audio_url: null,

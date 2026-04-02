@@ -202,6 +202,18 @@ export async function createConstructSentenceWordBank(words: CreateConstructSent
   return unwrap(await supabase.from('construct_sentence_word_bank').insert(words).select());
 }
 
+export async function updateConstructSentenceWordAudioUrl(
+  wordBankId: number,
+  audioUrl: string
+): Promise<void> {
+  unwrap(
+    await supabase
+      .from('construct_sentence_word_bank')
+      .update({ word_audio_url: audioUrl })
+      .eq('id', wordBankId)
+  );
+}
+
 export async function deleteConstructSentenceWordBank(questionId: number): Promise<void> {
   unwrap(await supabase.from('construct_sentence_word_bank').delete().eq('question_id', questionId));
 }
