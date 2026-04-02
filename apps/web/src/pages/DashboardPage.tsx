@@ -1,69 +1,66 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { BookOpen, Layers, FileText, HelpCircle } from 'lucide-react';
-import { getLevels } from '../lib/api';
-import { supabase } from '../lib/supabase';
+import { BookOpen, BookMarked, Pencil, ChevronRight } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
-interface Stats {
-  levels: number;
-  sections: number;
-  lessons: number;
-  questions: number;
-}
+const PRIMARY = '#0D9488';
+const MUTED = '#9CA3AF';
+
+const ACTIONS = [
+  {
+    to: '/levels',
+    icon: BookOpen,
+    title: 'Lessons',
+    subtitle: 'Levels, sections, lessons, and questions',
+  },
+  {
+    to: '/grammar',
+    icon: BookMarked,
+    title: 'Grammar',
+    subtitle: 'Grammar notes and related content',
+  },
+  {
+    to: '/practice',
+    icon: Pencil,
+    title: 'Practice',
+    subtitle: 'Practice sets and exercises',
+  },
+] as const;
 
 export function DashboardPage() {
-  const [stats, setStats] = useState<Stats>({ levels: 0, sections: 0, lessons: 0, questions: 0 });
-
-  useEffect(() => {
-    async function load() {
-      const [levels, sections, lessons, questions] = await Promise.all([
-        supabase.from('levels').select('id', { count: 'exact', head: true }),
-        supabase.from('sections').select('id', { count: 'exact', head: true }),
-        supabase.from('lessons').select('id', { count: 'exact', head: true }),
-        supabase.from('questions').select('id', { count: 'exact', head: true }),
-      ]);
-      setStats({
-        levels: levels.count ?? 0,
-        sections: sections.count ?? 0,
-        lessons: lessons.count ?? 0,
-        questions: questions.count ?? 0,
-      });
-    }
-    load();
-  }, []);
-
-  // Suppress unused import warning — getLevels is used transitively by other pages,
-  // but we keep this import for future use on dashboard
-  void getLevels;
-
-  const cards = [
-    { label: 'Levels', count: stats.levels, icon: BookOpen, color: 'bg-blue-50 text-blue-600', to: '/levels' },
-    { label: 'Sections', count: stats.sections, icon: Layers, color: 'bg-green-50 text-green-600', to: '/levels' },
-    { label: 'Lessons', count: stats.lessons, icon: FileText, color: 'bg-purple-50 text-purple-600', to: '/levels' },
-    { label: 'Questions', count: stats.questions, icon: HelpCircle, color: 'bg-orange-50 text-orange-600', to: '/levels' },
-  ];
+  const { user } = useAuth();
+  const displayName = user?.name?.trim() || user?.email || 'Admin';
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Dashboard</h1>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map(({ label, count, icon: Icon, color, to }) => (
-          <Link
-            key={label}
-            to={to}
-            className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md"
-          >
-            <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${color}`}>
-              <Icon className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-800">{count}</p>
-              <p className="text-sm text-gray-500">{label}</p>
-            </div>
-          </Link>
-        ))}
+    <div className="pb-2">
+      <div className="mb-6">
+        <p className="text-sm text-gray-500">Welcome back,</p>
+        <h1 className="mt-1 text-2xl font-bold text-gray-900">{displayName}</h1>
       </div>
+
+      <h2 className="mb-3 text-lg font-semibold text-gray-900">Manage content</h2>
+
+      <ul className="space-y-3">
+        {ACTIONS.map(({ to, icon: Icon, title, subtitle }) => (
+          <li key={to}>
+            <Link
+              to={to}
+              className="flex flex-row items-center rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md active:opacity-90"
+            >
+              <div
+                className="mr-4 rounded-xl p-3"
+                style={{ backgroundColor: 'rgba(13, 148, 136, 0.12)' }}
+              >
+                <Icon className="h-5 w-5" style={{ color: PRIMARY }} strokeWidth={2} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-semibold text-gray-900">{title}</p>
+                <p className="mt-0.5 text-sm text-gray-500">{subtitle}</p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0" style={{ color: MUTED }} />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

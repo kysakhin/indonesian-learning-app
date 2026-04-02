@@ -108,7 +108,7 @@ export function LessonDetailPage() {
           onCancel={() => setReordering(false)}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3">
+        <div className="flex flex-col gap-3">
           {questions.map((q) => (
             <ContentCard
               key={q.id}

@@ -28,7 +28,7 @@ export function ContentCard({
         {orderNumber}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex-col items-center justify-center gap-2">
           <h3 className="truncate font-semibold text-gray-800">{title}</h3>
           {badge && (
             <span
