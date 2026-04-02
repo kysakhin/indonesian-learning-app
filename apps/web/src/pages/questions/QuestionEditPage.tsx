@@ -21,13 +21,14 @@ import {
   createTypingData,
   generateTtsAudio,
   updateFillInBlankAudioUrl,
+  updateConstructSentenceWordAudioUrl,
   updateMatchPairAudioUrls,
   updateTypingDataAudioUrl,
 } from '../../lib/api';
 import { FormField, Input } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { McqForm } from './forms/McqForm';
-import { FillInBlankForm } from './forms/FillInBlankForm';
+import { FillInBlankForm, buildFillInBlankTtsText } from './forms/FillInBlankForm';
 import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
 import { MatchPairsForm } from './forms/MatchPairsForm';
 import { TypingForm } from './forms/TypingForm';
@@ -137,12 +138,22 @@ export function QuestionEditPage() {
             break;
           }
           case 'typing': {
-            const data = await getTypingData(questionId);
-            setTypingInitial({
-              correct_indonesian: data.correct_indonesian,
-              accepted_alternatives: (data.accepted_alternatives as string[]) ?? [],
-            });
-            setExistingTypingAudioUrl(data.correct_indonesian_audio_url);
+            try {
+              const data = await getTypingData(questionId);
+              setTypingInitial({
+                correct_indonesian: data.correct_indonesian,
+                accepted_alternatives: (data.accepted_alternatives as string[]) ?? [],
+              });
+              setExistingTypingAudioUrl(data.correct_indonesian_audio_url);
+            } catch (err) {
+              // Legacy/incomplete records may miss typing_data. Keep edit form usable.
+              console.warn('Typing data missing for question; showing empty typing form.', err);
+              setTypingInitial({
+                correct_indonesian: '',
+                accepted_alternatives: [],
+              });
+              setExistingTypingAudioUrl(null);
+            }
             break;
           }
         }
@@ -182,7 +193,11 @@ export function QuestionEditPage() {
 
     // Generate TTS only if no existing audio URL
     if (!existingFillInBlankAudioUrl) {
-      const audioUrl = await generateTtsIfNeeded(data.correct_answer, 'id-ID', 'fill-blank-answer');
+      const audioUrl = await generateTtsIfNeeded(
+        buildFillInBlankTtsText(questionText, data.correct_answer),
+        'id-ID',
+        'fill-blank-answer'
+      );
       if (audioUrl) {
         await updateFillInBlankAudioUrl(questionId, audioUrl);
       }
@@ -194,7 +209,22 @@ export function QuestionEditPage() {
   const handleConstructSentenceSave = async (data: { word_bank: { word: string; correct_position: number; is_distractor: boolean }[] }) => {
     await updateBaseFields();
     await deleteConstructSentenceWordBank(questionId);
-    await createConstructSentenceWordBank(data.word_bank.map((w) => ({ ...w, question_id: questionId })));
+
+    const savedWords = await createConstructSentenceWordBank(
+      data.word_bank.map((w) => ({ ...w, question_id: questionId }))
+    );
+
+    // Generate missing per-word TTS so the mobile word chips can play audio.
+    await Promise.all(
+      savedWords.map(async (w) => {
+        if (w.word_audio_url) return;
+        const audioUrl = await generateTtsIfNeeded(w.word, 'id-ID', 'construct-word');
+        if (audioUrl) {
+          await updateConstructSentenceWordAudioUrl(w.id, audioUrl);
+        }
+      })
+    );
+
     navigate(`/lessons/${question!.lesson_id}`);
   };
 
@@ -237,7 +267,7 @@ export function QuestionEditPage() {
     await deleteTypingData(questionId);
     await createTypingData({
       question_id: questionId,
-      dutch_text: null,
+      dutch_text: '',
       dutch_audio_url: null,
       correct_indonesian: data.correct_indonesian,
       correct_indonesian_audio_url: existingTypingAudioUrl,
@@ -303,8 +333,11 @@ export function QuestionEditPage() {
       {question.question_type === 'match_pairs' && matchInitial && (
         <MatchPairsForm onSave={handleMatchSave} initial={matchInitial} />
       )}
-      {question.question_type === 'typing' && typingInitial && (
-        <TypingForm onSave={handleTypingSave} initial={typingInitial} />
+      {question.question_type === 'typing' && (
+        <TypingForm
+          onSave={handleTypingSave}
+          initial={typingInitial ?? { correct_indonesian: '', accepted_alternatives: [] }}
+        />
       )}
     </div>
   );

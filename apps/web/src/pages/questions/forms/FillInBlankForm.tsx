@@ -8,6 +8,14 @@ interface FillInBlankFormData {
   accepted_alternatives: string[];
 }
 
+/** Sentence with `___`-style blanks replaced by the answer, for TTS (whole sentence, not just the word). */
+export function buildFillInBlankTtsText(sentence: string, correctAnswer: string): string {
+  const word = correctAnswer.trim();
+  const text = sentence.trim();
+  if (!text) return word;
+  return text.replace(/_{2,}/g, word);
+}
+
 interface FillInBlankFormProps {
   onSave: (data: FillInBlankFormData) => Promise<void>;
   initial?: FillInBlankFormData;
@@ -44,7 +52,7 @@ export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Fill In Blank</h3>
       <p className="text-xs text-gray-400">
         Put the sentence (with ___ for the blank) in <span className="font-medium text-gray-600">Question Text</span>{' '}
-        above. Audio for the correct answer is generated on save.
+        above. On save, TTS uses the full sentence with the blank filled in.
       </p>
 
       <FormField label="Correct Answer">

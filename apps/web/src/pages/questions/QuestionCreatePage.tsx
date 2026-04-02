@@ -11,13 +11,14 @@ import {
   getQuestions,
   generateTtsAudio,
   updateFillInBlankAudioUrl,
+  updateConstructSentenceWordAudioUrl,
   updateMatchPairAudioUrls,
   updateTypingDataAudioUrl,
 } from '../../lib/api';
 import { FormField, Input, Button } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { McqForm } from './forms/McqForm';
-import { FillInBlankForm } from './forms/FillInBlankForm';
+import { FillInBlankForm, buildFillInBlankTtsText } from './forms/FillInBlankForm';
 import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
 import { MatchPairsForm } from './forms/MatchPairsForm';
 import { TypingForm } from './forms/TypingForm';
@@ -98,8 +99,12 @@ export function QuestionCreatePage() {
       correct_answer_audio_url: null,
     });
 
-    // Auto-generate TTS for the correct answer (Indonesian)
-    const audioUrl = await generateTtsIfNeeded(data.correct_answer, 'id-ID', 'fill-blank-answer');
+    // Auto-generate TTS for the full sentence with blank filled in (Indonesian)
+    const audioUrl = await generateTtsIfNeeded(
+      buildFillInBlankTtsText(questionText, data.correct_answer),
+      'id-ID',
+      'fill-blank-answer'
+    );
     if (audioUrl) {
       await updateFillInBlankAudioUrl(question.id, audioUrl);
     }
@@ -111,9 +116,21 @@ export function QuestionCreatePage() {
     word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
   }) => {
     const question = await createBaseQuestion();
-    await createConstructSentenceWordBank(
+    const savedWords = await createConstructSentenceWordBank(
       data.word_bank.map((w) => ({ ...w, question_id: question.id }))
     );
+
+    // Auto-generate TTS for each word (Indonesian) so mobile can play per-word audio.
+    await Promise.all(
+      savedWords.map(async (w) => {
+        if (w.word_audio_url) return;
+        const audioUrl = await generateTtsIfNeeded(w.word, 'id-ID', 'construct-word');
+        if (audioUrl) {
+          await updateConstructSentenceWordAudioUrl(w.id, audioUrl);
+        }
+      })
+    );
+
     navigate(`/lessons/${lessonId}`);
   };
 
@@ -154,7 +171,7 @@ export function QuestionCreatePage() {
     const question = await createBaseQuestion();
     await createTypingData({
       question_id: question.id,
-      dutch_text: null,
+      dutch_text: '',
       dutch_audio_url: null,
       correct_indonesian: data.correct_indonesian,
       correct_indonesian_audio_url: null,

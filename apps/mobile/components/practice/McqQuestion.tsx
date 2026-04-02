@@ -15,6 +15,13 @@ export function McqQuestion({ question, onContinue }: Props) {
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
 
   useEffect(() => {
+    // Reset local UI state whenever we move to a new question.
+    setSelectedOptionId(null);
+    setIsChecking(false);
+    setIsCorrect(null);
+  }, [question.id]);
+
+  useEffect(() => {
     // Buffer the small set of audio clips used by this question.
     const urls: (string | null | undefined)[] = [];
     urls.push(question.question_audio_url);

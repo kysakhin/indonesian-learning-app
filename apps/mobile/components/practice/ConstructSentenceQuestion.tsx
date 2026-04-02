@@ -10,6 +10,19 @@ interface Props {
 }
 
 export function ConstructSentenceQuestion({ question, onContinue }: Props) {
+  const correctWordsInOrder = useMemo(
+    () =>
+      question.construct_sentence_word_bank
+        .filter((w) => !w.is_distractor)
+        .sort((a, b) => a.correct_position - b.correct_position),
+    [question]
+  );
+
+  const successAudioUrl =
+    question.question_audio_url ||
+    correctWordsInOrder.find((w) => w.word_audio_url)?.word_audio_url ||
+    null;
+
   // Shuffle word bank once on mount
   const allWords = useMemo(() => {
     if (!question.construct_sentence_word_bank) return [];
@@ -68,9 +81,7 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
 
     setIsChecking(true);
 
-    const correctWords = question.construct_sentence_word_bank
-      .filter((w) => !w.is_distractor)
-      .sort((a, b) => a.correct_position - b.correct_position);
+    const correctWords = correctWordsInOrder;
 
     let correct = selectedWords.length === correctWords.length;
     if (correct) {
@@ -83,8 +94,8 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
     }
 
     setIsCorrect(correct);
-    if (correct && question.question_audio_url) {
-      void playAudioUrl(question.question_audio_url);
+    if (correct && successAudioUrl) {
+      void playAudioUrl(successAudioUrl);
     }
   };
 
@@ -95,10 +106,10 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
           {question.question_text || "Arrange the words to form the correct sentence"}
         </Text>
 
-        {question.question_audio_url && (
+        {successAudioUrl && (
           <TouchableOpacity
             className="self-start mb-6 rounded-full bg-primary-soft p-3"
-            onPress={() => void playAudioUrl(question.question_audio_url)}
+            onPress={() => void playAudioUrl(successAudioUrl)}
           >
             <IconSymbol name="speaker.wave.2.fill" size={24} color="#0D9488" />
           </TouchableOpacity>

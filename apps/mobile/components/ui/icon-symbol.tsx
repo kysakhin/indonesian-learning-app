@@ -22,6 +22,15 @@ const MAPPING = {
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
   'chevron.left': 'chevron-left',
+  // Audio / study (SF Symbol names used in app; must map for MaterialIcons fallback)
+  'speaker.wave.2.fill': 'volume-up',
+  'speaker.wave.2': 'volume-up',
+  'speaker.wave.3.fill': 'volume-up',
+  // Words / grids / completion
+  'square.grid.2x2.fill': 'grid-view',
+  'text.book.closed.fill': 'menu-book',
+  'checkmark.seal.fill': 'verified',
+  'checkmark.circle.fill': 'check-circle',
 } as IconMapping;
 
 /**
