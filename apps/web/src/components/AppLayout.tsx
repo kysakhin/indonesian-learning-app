@@ -98,7 +98,7 @@ export function AppLayout() {
       ) : (
         <main className="flex min-h-0 flex-1 flex-col items-center overflow-hidden bg-gray-100/80 py-4 pl-4 pr-6">
           <div className="flex h-full min-h-0 w-full max-w-[390px] flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-6">
               <Outlet />
             </div>
             <nav

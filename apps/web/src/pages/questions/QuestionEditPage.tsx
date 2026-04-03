@@ -300,7 +300,7 @@ export function QuestionEditPage() {
       <h1 className="mt-2 text-2xl font-bold text-gray-800 mb-1">Edit Question</h1>
       <p className="text-sm text-gray-500 mb-6">{TYPE_LABELS[question.question_type]}</p>
 
-      <div className="space-y-4 mb-8 rounded-lg border border-gray-200 p-4">
+      <div className="space-y-4 mb-8">
         <FormField
           label={question.question_type === 'fill_in_blank' ? 'Sentence (use ___ for the blank)' : 'Question Text'}
         >
