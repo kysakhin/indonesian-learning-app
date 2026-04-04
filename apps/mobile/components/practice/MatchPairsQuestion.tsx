@@ -26,7 +26,6 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
   useEffect(() => {
     const urls: (string | null | undefined)[] = [];
     for (const p of question.match_pairs_data) {
-      urls.push(p.dutch_audio_url);
       urls.push(p.indonesian_audio_url);
     }
     void preloadAudioUrls(urls);
@@ -80,7 +79,6 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
                 <TouchableOpacity
                   key={index}
                   onPress={() => {
-                    void playAudioUrl(item.dutch_audio_url);
                     setSelectedLeft(index);
                   }}
                   className={`border-2 p-4 rounded-xl items-center min-h-[60px] justify-center shadow-sm ${

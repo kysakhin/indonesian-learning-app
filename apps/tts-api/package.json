@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "tts:local": "tsx src/generate-local-tts.ts",
+    "tts:scan": "tsx src/scan-local-voices.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js"
   },

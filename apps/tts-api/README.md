@@ -70,3 +70,47 @@ From repo root:
 
 - pnpm dev:tts
 - pnpm build:tts
+
+## Local Debug Script (save MP3 to disk)
+
+Use this to generate audio locally without Supabase upload.
+
+From repo root:
+
+- pnpm --filter @repo/tts-api tts:local -- --text "selamat pagi"
+
+Optional flags:
+
+- --voiceTier Standard|Wavenet (default: Standard)
+- --languageCode id-ID (default: id-ID)
+- --speakingRate 0.9 (default: 0.9)
+- --outputDir local-audio (default: local-audio)
+- --prefix debug
+- --voiceName id-ID-Wavenet-A (overrides tier-derived voice)
+
+Notes:
+
+- Relative output directories are resolved from apps/tts-api.
+- If you pass apps/tts-api/... it is normalized to avoid duplicate nesting.
+
+Credentials for this script are read from env only:
+
+- GOOGLE_SERVICE_ACCOUNT_JSON or GOOGLE_SERVICE_ACCOUNT_B64
+- Also supports existing names: GOOGLE_SERVICE_ACCOUNT_KEY_JSON or GOOGLE_SERVICE_ACCOUNT_KEY_B64
+
+## Voice Scanner Script (list/generate all voices)
+
+List all voices for Indonesian:
+
+- pnpm --filter @repo/tts-api tts:scan -- --languageCode id-ID
+
+Generate one sample per available Indonesian voice:
+
+- pnpm --filter @repo/tts-api tts:scan -- --languageCode id-ID --text "selamat pagi" --outputDir local-audio/voice-scan
+
+Optional flags:
+
+- --nameContains Wavenet (filter names)
+- --limit 10 (test first N voices)
+- --speakingRate 0.9
+- --prefix compare

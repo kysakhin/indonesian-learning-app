@@ -48,8 +48,7 @@ export interface Question {
   id: number;
   lesson_id: number;
   question_type: QuestionType;
-  question_text: string | null;
-  question_audio_url: string | null;
+  question_text: string;
   order_number: number;
   points_full: number;
   created_at: string;
@@ -88,7 +87,6 @@ export interface MatchPairData {
   id: number;
   question_id: number;
   dutch_word: string;
-  dutch_audio_url: string | null;
   indonesian_word: string;
   indonesian_audio_url: string | null;
   pair_number: number;
@@ -97,8 +95,6 @@ export interface MatchPairData {
 export interface TypingData {
   id: number;
   question_id: number;
-  dutch_text: string;
-  dutch_audio_url: string | null;
   correct_indonesian: string;
   correct_indonesian_audio_url: string | null;
   accepted_alternatives: string[] | null;
@@ -203,10 +199,10 @@ export type UpdateLesson = Partial<Pick<Lesson, 'name' | 'order_number'>>;
 
 export type CreateQuestion = Pick<
   Question,
-  'lesson_id' | 'question_type' | 'question_text' | 'question_audio_url' | 'order_number' | 'points_full'
+  'lesson_id' | 'question_type' | 'question_text' | 'order_number' | 'points_full'
 >;
 export type UpdateQuestion = Partial<
-  Pick<Question, 'question_text' | 'question_audio_url' | 'order_number' | 'points_full'>
+  Pick<Question, 'question_text' | 'order_number' | 'points_full'>
 >;
 
 export type CreateMcqOption = Omit<McqOption, 'id'>;

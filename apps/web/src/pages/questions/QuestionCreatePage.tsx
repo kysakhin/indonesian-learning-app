@@ -69,8 +69,7 @@ export function QuestionCreatePage() {
     return createQuestion({
       lesson_id: lessonId,
       question_type: selectedType!,
-      question_text: questionText || null,
-      question_audio_url: null,
+      question_text: questionText,
       order_number: existing.length + 1,
       points_full: points,
     });
@@ -146,7 +145,6 @@ export function QuestionCreatePage() {
       pairs.map((p) => ({
         ...p,
         question_id: question.id,
-        dutch_audio_url: null,
         indonesian_audio_url: null,
       }))
     );
@@ -171,8 +169,6 @@ export function QuestionCreatePage() {
     const question = await createBaseQuestion();
     await createTypingData({
       question_id: question.id,
-      dutch_text: '',
-      dutch_audio_url: null,
       correct_indonesian: data.correct_indonesian,
       correct_indonesian_audio_url: null,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,

@@ -267,7 +267,7 @@ export async function updateFillInBlankAudioUrl(questionId: number, audioUrl: st
 
 export async function updateMatchPairAudioUrls(
   pairId: number,
-  urls: { indonesian_audio_url?: string; dutch_audio_url?: string }
+  urls: { indonesian_audio_url?: string }
 ): Promise<void> {
   unwrap(await supabase.from('match_pairs_data').update(urls).eq('id', pairId));
 }

@@ -24,7 +24,6 @@ export function McqQuestion({ question, onContinue }: Props) {
   useEffect(() => {
     // Buffer the small set of audio clips used by this question.
     const urls: (string | null | undefined)[] = [];
-    urls.push(question.question_audio_url);
     for (const option of question.mcq_options) urls.push(option.option_audio_url);
 
     // Don't block UI; just start buffering early.
@@ -57,15 +56,6 @@ export function McqQuestion({ question, onContinue }: Props) {
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
           {question.question_text || "Select the correct answer"}
         </Text>
-
-        {question.question_audio_url && (
-          <TouchableOpacity
-            className="self-start mb-6 rounded-full bg-primary-soft p-3"
-            onPress={() => void playAudioUrl(question.question_audio_url)}
-          >
-            <IconSymbol name="speaker.wave.2.fill" size={24} color="#0D9488" />
-          </TouchableOpacity>
-        )}
 
         <View className="gap-y-3">
           {question.mcq_options.map((option) => {

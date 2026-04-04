@@ -166,7 +166,7 @@ export function QuestionEditPage() {
 
   const updateBaseFields = async () => {
     await updateQuestion(questionId, {
-      question_text: questionText || null,
+      question_text: questionText,
       points_full: points,
     });
   };
@@ -239,7 +239,6 @@ export function QuestionEditPage() {
       pairs.map((p) => ({
         ...p,
         question_id: questionId,
-        dutch_audio_url: null,
         indonesian_audio_url: existingMatchAudioUrls.get(p.pair_number)?.indonesian_audio_url ?? null,
       }))
     );
@@ -267,8 +266,6 @@ export function QuestionEditPage() {
     await deleteTypingData(questionId);
     await createTypingData({
       question_id: questionId,
-      dutch_text: '',
-      dutch_audio_url: null,
       correct_indonesian: data.correct_indonesian,
       correct_indonesian_audio_url: existingTypingAudioUrl,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,

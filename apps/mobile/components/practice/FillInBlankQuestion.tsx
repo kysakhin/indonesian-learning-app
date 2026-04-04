@@ -40,17 +40,16 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
     );
   }
   const sentenceTemplate = question.question_text?.trim() || "___";
-  const successAudioUrl = data.correct_answer_audio_url || question.question_audio_url;
+  const successAudioUrl = data.correct_answer_audio_url;
 
   // Split on any run of 2+ underscores so both "___" and "____" work
   const parts = sentenceTemplate.split(/_{2,}/);
 
   useEffect(() => {
     const urls: (string | null | undefined)[] = [];
-    urls.push(question.question_audio_url);
     urls.push(data.correct_answer_audio_url);
     void preloadAudioUrls(urls);
-  }, [question.question_audio_url, question.question_text, data.correct_answer_audio_url]);
+  }, [question.question_text, data.correct_answer_audio_url]);
 
   const handleCheck = () => {
     if (!answer.trim()) return;
@@ -81,15 +80,6 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
           Fill in the blank
         </Text>
-
-        {question.question_audio_url && (
-          <TouchableOpacity
-            className="self-start mb-4 rounded-full bg-primary-soft p-3"
-            onPress={() => void playAudioUrl(question.question_audio_url)}
-          >
-            <IconSymbol name="speaker.wave.2.fill" size={24} color="#0D9488" />
-          </TouchableOpacity>
-        )}
 
         <View className="bg-surface border border-border rounded-2xl p-6">
           <View className="flex-row flex-wrap items-center gap-x-1 gap-y-3">

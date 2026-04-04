@@ -41,7 +41,7 @@ export function TypingQuestion({ question, onContinue }: Props) {
   }
 
   // The audio the student needs to listen to and type out.
-  const listeningAudioUrl = data.correct_indonesian_audio_url || question.question_audio_url;
+  const listeningAudioUrl = data.correct_indonesian_audio_url;
 
   useEffect(() => {
     const urls: (string | null | undefined)[] = [listeningAudioUrl];

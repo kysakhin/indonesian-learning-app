@@ -5,7 +5,6 @@ import type {
   Question,
   McqOption,
   FillInBlankData,
-  TypingData,
   MatchPairData,
   Section,
   Lesson,
@@ -13,7 +12,7 @@ import type {
 
 type QuestionRow = Pick<
   Question,
-  "id" | "lesson_id" | "question_type" | "question_text" | "question_audio_url" | "order_number"
+  "id" | "lesson_id" | "question_type" | "question_text" | "order_number"
 >;
 
 function unwrap<T>(result: { data: T | null; error: unknown }) {
@@ -91,7 +90,7 @@ async function getQuestionsForLessons(lessonIds: number[]) {
   return unwrap(
     await supabase
       .from("questions")
-      .select("id, lesson_id, question_type, question_text, question_audio_url, order_number")
+      .select("id, lesson_id, question_type, question_text, order_number")
       .in("lesson_id", lessonIds)
       .order("lesson_id")
       .order("order_number")
@@ -151,7 +150,7 @@ async function buildTermsFromQuestions(questions: QuestionRow[]): Promise<TermCa
       terms.push({
         term: q.question_text ?? "(MCQ)",
         definition: o.option_text,
-        term_audio_url: q.question_audio_url ?? null,
+        term_audio_url: null,
         definition_audio_url: o.option_audio_url ?? null,
         source_question_id: q.id,
         source_type: "mcq",
@@ -175,7 +174,7 @@ async function buildTermsFromQuestions(questions: QuestionRow[]): Promise<TermCa
       terms.push({
         term: q.question_text ?? "(Fill blank)",
         definition: row.correct_answer,
-        term_audio_url: q.question_audio_url ?? null,
+        term_audio_url: null,
         definition_audio_url: row.correct_answer_audio_url ?? null,
         source_question_id: q.id,
         source_type: "fill_in_blank",
@@ -189,32 +188,7 @@ async function buildTermsFromQuestions(questions: QuestionRow[]): Promise<TermCa
   // and they tend to add "pure text" entries that clutter the word list.
 
   // Typing
-  const typingIds = typeBuckets.get("typing") ?? [];
-  if (typingIds.length) {
-    const rows = unwrap(
-      await supabase
-        .from("typing_data")
-        .select("question_id, dutch_text, dutch_audio_url, correct_indonesian, correct_indonesian_audio_url")
-        .in("question_id", typingIds)
-    ) as Pick<
-      TypingData,
-      "question_id" | "dutch_text" | "dutch_audio_url" | "correct_indonesian" | "correct_indonesian_audio_url"
-    >[];
-
-    for (const row of rows) {
-      const q = byId.get(row.question_id);
-      if (!q) continue;
-      if (!row.dutch_text?.trim()) continue;
-      terms.push({
-        term: row.dutch_text,
-        definition: row.correct_indonesian,
-        term_audio_url: row.dutch_audio_url ?? null,
-        definition_audio_url: row.correct_indonesian_audio_url ?? null,
-        source_question_id: q.id,
-        source_type: "typing",
-      });
-    }
-  }
+  // Intentionally excluded from "View All Words" UX.
 
   // Match pairs
   const mpIds = typeBuckets.get("match_pairs") ?? [];
@@ -222,7 +196,7 @@ async function buildTermsFromQuestions(questions: QuestionRow[]): Promise<TermCa
     const rows = unwrap(
       await supabase
         .from("match_pairs_data")
-        .select("question_id, dutch_word, dutch_audio_url, indonesian_word, indonesian_audio_url, pair_number")
+        .select("question_id, dutch_word, indonesian_word, indonesian_audio_url, pair_number")
         .in("question_id", mpIds)
         .order("question_id")
         .order("pair_number")
@@ -230,7 +204,6 @@ async function buildTermsFromQuestions(questions: QuestionRow[]): Promise<TermCa
       MatchPairData,
       | "question_id"
       | "dutch_word"
-      | "dutch_audio_url"
       | "indonesian_word"
       | "indonesian_audio_url"
       | "pair_number"
@@ -242,7 +215,7 @@ async function buildTermsFromQuestions(questions: QuestionRow[]): Promise<TermCa
       terms.push({
         term: row.dutch_word,
         definition: row.indonesian_word,
-        term_audio_url: row.dutch_audio_url ?? null,
+        term_audio_url: null,
         definition_audio_url: row.indonesian_audio_url ?? null,
         source_question_id: q.id,
         source_type: "match_pairs",

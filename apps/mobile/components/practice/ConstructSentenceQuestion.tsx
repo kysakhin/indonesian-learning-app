@@ -19,7 +19,6 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
   );
 
   const successAudioUrl =
-    question.question_audio_url ||
     correctWordsInOrder.find((w) => w.word_audio_url)?.word_audio_url ||
     null;
 
@@ -41,7 +40,6 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
   useEffect(() => {
     // Buffer audio for the sentence prompt + each word in the bank.
     const urls: (string | null | undefined)[] = [];
-    urls.push(question.question_audio_url);
     for (const w of question.construct_sentence_word_bank) urls.push(w.word_audio_url);
     void preloadAudioUrls(urls);
   }, [question]);
