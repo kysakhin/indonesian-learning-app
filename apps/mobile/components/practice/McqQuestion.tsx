@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import type { QuestionWithMcq } from "@repo/shared";
+import { CroppedImage } from "@/components/ui/CroppedImage";
+import type { QuestionWithMcq, ImageCropData } from "@repo/shared";
 import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 
 interface Props {
@@ -13,6 +14,9 @@ export function McqQuestion({ question, onContinue }: Props) {
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+
+  // Square image properties for the new compact flex-row layout
+  const imageSize = 80;
 
   useEffect(() => {
     // Reset local UI state whenever we move to a new question.
@@ -51,8 +55,8 @@ export function McqQuestion({ question, onContinue }: Props) {
   };
 
   return (
-    <View className="flex-1 justify-between flex-col">
-      <View>
+    <View className="flex-1 flex-col">
+      <ScrollView className="flex-1" contentContainerClassName="pb-6" showsVerticalScrollIndicator={false}>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
           {question.question_text || "Select the correct answer"}
         </Text>
@@ -60,6 +64,7 @@ export function McqQuestion({ question, onContinue }: Props) {
         <View className="gap-y-3">
           {question.mcq_options.map((option) => {
             const isSelected = selectedOptionId === option.id;
+            const hasImage = !!option.option_image_url;
 
             let borderClass = "border-border";
             let bgClass = "bg-surface";
@@ -84,26 +89,41 @@ export function McqQuestion({ question, onContinue }: Props) {
             return (
               <TouchableOpacity
                 key={option.id}
-                className={`flex-row items-center justify-between border-2 rounded-xl p-4 ${borderClass} ${bgClass}`}
+                className={`border-2 rounded-2xl overflow-hidden ${borderClass} ${bgClass}`}
                 onPress={() => {
                   if (!isChecking) setSelectedOptionId(option.id);
                   if (option.option_audio_url && !isChecking) void playAudioUrl(option.option_audio_url);
                 }}
                 activeOpacity={0.7}
               >
-                <Text className={`text-lg font-medium flex-1 ${textClass}`}>
-                  {option.option_text}
-                </Text>
-                {option.option_audio_url && (
-                  <IconSymbol name="speaker.wave.2" size={20} color={isSelected && !isChecking ? "#0D9488" : "#9CA3AF"} />
-                )}
+                <View className={`flex-row items-center ${hasImage ? 'p-2' : 'p-4'}`}>
+                  {hasImage && (
+                    <View className="mr-4 shadow-sm border border-border/30 rounded-xl overflow-hidden bg-white">
+                      <CroppedImage
+                        url={option.option_image_url!}
+                        cropData={(option.image_crop_data as ImageCropData) ?? null}
+                        width={imageSize}
+                        height={imageSize}
+                        borderRadius={0}
+                      />
+                    </View>
+                  )}
+                  <Text className={`text-lg font-medium flex-1 ${textClass}`}>
+                    {option.option_text}
+                  </Text>
+                  {option.option_audio_url && (
+                    <View className={hasImage ? 'pr-2' : ''}>
+                      <IconSymbol name="speaker.wave.2" size={20} color={isSelected && !isChecking ? "#0D9488" : "#9CA3AF"} />
+                    </View>
+                  )}
+                </View>
               </TouchableOpacity>
             );
           })}
         </View>
-      </View>
+      </ScrollView>
 
-      <View className="mt-8 mb-6">
+      <View className="pt-2 pb-6 mt-auto">
         {isChecking && (
           <View className={`rounded-xl p-4 mb-4 flex-row items-center ${isCorrect ? "bg-success/10" : "bg-error/10"}`}>
             <IconSymbol

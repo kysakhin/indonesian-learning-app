@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, useWindowDimensions } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import type { QuestionWithMatchPairs } from "@repo/shared";
+import { CroppedImage } from "@/components/ui/CroppedImage";
+import type { QuestionWithMatchPairs, ImageCropData } from "@repo/shared";
 import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 
 interface Props {
@@ -10,6 +11,10 @@ interface Props {
 }
 
 export function MatchPairsQuestion({ question, onContinue }: Props) {
+  const { width: screenWidth } = useWindowDimensions();
+  // Fixed square size for match pair images
+  const imageSize = 90;
+
   const cols = useMemo(() => {
     if (!question.match_pairs_data) return { left: [], right: [] };
     const pairs = question.match_pairs_data;
@@ -53,8 +58,8 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
   const allMatched = matchedPairs.length === cols.left.length && cols.left.length > 0;
 
   return (
-    <View className="flex-1 justify-between flex-col">
-      <View>
+    <View className="flex-1 flex-col">
+      <ScrollView className="flex-1" contentContainerClassName="pb-6" showsVerticalScrollIndicator={false}>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
           {question.question_text || "Match the pairs"}
         </Text>
@@ -129,6 +134,17 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
                   }`}
                   activeOpacity={0.7}
                 >
+                  {item.indonesian_image_url && (
+                    <View className="mb-3 shadow-sm border border-border/30 rounded-xl overflow-hidden bg-white">
+                      <CroppedImage
+                        url={item.indonesian_image_url}
+                        cropData={(item.image_crop_data as ImageCropData) ?? null}
+                        width={imageSize}
+                        height={imageSize}
+                        borderRadius={0}
+                      />
+                    </View>
+                  )}
                   <Text className={`text-base font-medium text-center ${
                     isWrong ? "text-error" : isSelected ? "text-primary" : "text-text-primary"
                   }`}>{item.indonesian_word}</Text>
@@ -137,9 +153,9 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
             })}
           </View>
         </View>
-      </View>
+      </ScrollView>
 
-      <View className="mt-8 mb-6">
+      <View className="pt-2 pb-6 mt-auto">
         {allMatched && (
           <View className="bg-success/10 rounded-xl p-4 mb-4 flex-row items-center">
             <IconSymbol name="checkmark.circle.fill" size={24} color="#10B981" />

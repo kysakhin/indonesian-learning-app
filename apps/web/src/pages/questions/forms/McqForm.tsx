@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import type { CreateMcqOption } from '@repo/shared';
+import type { CreateMcqOption, ImageCropData } from '@repo/shared';
 import { Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
+import { ImageUploader } from '../../../components/ImageUploader';
 import { Trash2 } from 'lucide-react';
 import { generateTtsAudio } from '../../../lib/api';
 
@@ -13,6 +14,8 @@ interface McqFormProps {
 const emptyOption = (): Omit<CreateMcqOption, 'question_id'> => ({
   option_text: '',
   option_audio_url: null,
+  option_image_url: null,
+  image_crop_data: null,
   is_correct: false,
   order_number: 0,
 });
@@ -79,6 +82,15 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
             className="flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-2 py-1.5"
           >
             <span className="w-6 text-xs font-medium text-gray-500">{i + 1}.</span>
+            <ImageUploader
+              imageUrl={opt.option_image_url ?? null}
+              cropData={(opt.image_crop_data as ImageCropData) ?? null}
+              onImageChange={(url, crop) =>
+                updateOption(i, { option_image_url: url, image_crop_data: crop })
+              }
+              storagePath="mcq-options"
+              compact
+            />
             <Input
               value={opt.option_text}
               onChange={(e) => updateOption(i, { option_text: e.target.value })}

@@ -26,6 +26,16 @@ export interface Lesson {
   updated_at: string;
 }
 
+// ─── Image Crop Data ────────────────────────────────────────────
+
+export interface ImageCropData {
+  x: number;       // crop origin X (0-1 normalized)
+  y: number;       // crop origin Y (0-1 normalized)
+  width: number;   // crop width (0-1 normalized)
+  height: number;  // crop height (0-1 normalized)
+  rotation?: number; // optional rotation in degrees
+}
+
 // ─── Question Types ─────────────────────────────────────────────
 
 export type QuestionType =
@@ -49,6 +59,8 @@ export interface Question {
   lesson_id: number;
   question_type: QuestionType;
   question_text: string;
+  question_image_url: string | null;
+  image_crop_data: ImageCropData | null;
   order_number: number;
   points_full: number;
   created_at: string;
@@ -62,6 +74,8 @@ export interface McqOption {
   question_id: number;
   option_text: string;
   option_audio_url: string | null;
+  option_image_url: string | null;
+  image_crop_data: ImageCropData | null;
   is_correct: boolean;
   order_number: number;
 }
@@ -89,6 +103,8 @@ export interface MatchPairData {
   dutch_word: string;
   indonesian_word: string;
   indonesian_audio_url: string | null;
+  indonesian_image_url: string | null;
+  image_crop_data: ImageCropData | null;
   pair_number: number;
 }
 
@@ -200,9 +216,12 @@ export type UpdateLesson = Partial<Pick<Lesson, 'name' | 'order_number'>>;
 export type CreateQuestion = Pick<
   Question,
   'lesson_id' | 'question_type' | 'question_text' | 'order_number' | 'points_full'
->;
+> & {
+  question_image_url?: string | null;
+  image_crop_data?: ImageCropData | null;
+};
 export type UpdateQuestion = Partial<
-  Pick<Question, 'question_text' | 'order_number' | 'points_full'>
+  Pick<Question, 'question_text' | 'order_number' | 'points_full' | 'question_image_url' | 'image_crop_data'>
 >;
 
 export type CreateMcqOption = Omit<McqOption, 'id'>;

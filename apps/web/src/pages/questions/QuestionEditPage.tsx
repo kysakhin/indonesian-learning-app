@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import type { Question, QuestionType } from '@repo/shared';
+import type { Question, QuestionType, ImageCropData } from '@repo/shared';
 import {
   getQuestion,
   updateQuestion,
@@ -27,6 +27,7 @@ import {
 } from '../../lib/api';
 import { FormField, Input } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
+import { ImageUploader } from '../../components/ImageUploader';
 import { McqForm } from './forms/McqForm';
 import { FillInBlankForm, buildFillInBlankTtsText } from './forms/FillInBlankForm';
 import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
@@ -68,6 +69,10 @@ export function QuestionEditPage() {
   const [questionText, setQuestionText] = useState('');
   const [points, setPoints] = useState(10);
 
+  // Question-level image (for fill_in_blank)
+  const [questionImageUrl, setQuestionImageUrl] = useState<string | null>(null);
+  const [imageCropData, setImageCropData] = useState<ImageCropData | null>(null);
+
   // Type-specific initial data
   const [mcqInitial, setMcqInitial] = useState<Omit<CreateMcqOption, 'question_id'>[] | undefined>();
   const [fillInBlankInitial, setFillInBlankInitial] = useState<{
@@ -82,6 +87,8 @@ export function QuestionEditPage() {
     dutch_word: string;
     indonesian_word: string;
     pair_number: number;
+    indonesian_image_url?: string | null;
+    image_crop_data?: ImageCropData | null;
   }[] | undefined>();
   const [existingMatchAudioUrls, setExistingMatchAudioUrls] = useState<Map<number, { indonesian_audio_url: string | null }>>(new Map());
   const [typingInitial, setTypingInitial] = useState<{
@@ -98,13 +105,15 @@ export function QuestionEditPage() {
         setQuestion(q);
         setQuestionText(q.question_text ?? '');
         setPoints(q.points_full);
+        setQuestionImageUrl(q.question_image_url ?? null);
+        setImageCropData((q.image_crop_data as ImageCropData) ?? null);
 
         // Load type-specific data
         switch (q.question_type) {
           case 'mcq': {
             const opts = await getMcqOptions(questionId);
-            setMcqInitial(opts.map(({ option_text, option_audio_url, is_correct, order_number }) => ({
-              option_text, option_audio_url, is_correct, order_number,
+            setMcqInitial(opts.map(({ option_text, option_audio_url, option_image_url, image_crop_data, is_correct, order_number }) => ({
+              option_text, option_audio_url, option_image_url, image_crop_data, is_correct, order_number,
             })));
             break;
           }
@@ -126,8 +135,10 @@ export function QuestionEditPage() {
           }
           case 'match_pairs': {
             const pairs = await getMatchPairs(questionId);
-            setMatchInitial(pairs.map(({ dutch_word, indonesian_word, pair_number }) => ({
+            setMatchInitial(pairs.map(({ dutch_word, indonesian_word, pair_number, indonesian_image_url, image_crop_data }) => ({
               dutch_word, indonesian_word, pair_number,
+              indonesian_image_url: indonesian_image_url ?? null,
+              image_crop_data: (image_crop_data as ImageCropData) ?? null,
             })));
             // Track existing audio URLs by pair_number to avoid re-generating
             const audioMap = new Map<number, { indonesian_audio_url: string | null }>();
@@ -168,6 +179,8 @@ export function QuestionEditPage() {
     await updateQuestion(questionId, {
       question_text: questionText,
       points_full: points,
+      question_image_url: questionImageUrl,
+      image_crop_data: imageCropData,
     });
   };
 
@@ -232,14 +245,20 @@ export function QuestionEditPage() {
     dutch_word: string;
     indonesian_word: string;
     pair_number: number;
+    indonesian_image_url?: string | null;
+    image_crop_data?: ImageCropData | null;
   }[]) => {
     await updateBaseFields();
     await deleteMatchPairs(questionId);
     const savedPairs = await createMatchPairs(
       pairs.map((p) => ({
-        ...p,
         question_id: questionId,
+        dutch_word: p.dutch_word,
+        indonesian_word: p.indonesian_word,
+        pair_number: p.pair_number,
         indonesian_audio_url: existingMatchAudioUrls.get(p.pair_number)?.indonesian_audio_url ?? null,
+        indonesian_image_url: p.indonesian_image_url ?? null,
+        image_crop_data: p.image_crop_data ?? null,
       }))
     );
 
@@ -310,6 +329,22 @@ export function QuestionEditPage() {
             required={question.question_type === 'fill_in_blank'}
           />
         </FormField>
+
+        {/* Question-level image — only for fill_in_blank */}
+        {question.question_type === 'fill_in_blank' && (
+          <FormField label="Visual Hint Image (optional)">
+            <ImageUploader
+              imageUrl={questionImageUrl}
+              cropData={imageCropData}
+              onImageChange={(url, crop) => {
+                setQuestionImageUrl(url);
+                setImageCropData(crop);
+              }}
+              storagePath="fill-in-blank"
+            />
+          </FormField>
+        )}
+
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Points">
             <Input type="number" min={1} value={points} onChange={(e) => setPoints(Number(e.target.value))} required />

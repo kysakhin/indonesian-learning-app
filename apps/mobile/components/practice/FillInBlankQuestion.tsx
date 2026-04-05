@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, TextInput } from "react-native";
+import { View, Text, TouchableOpacity, TextInput, useWindowDimensions } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import type { QuestionWithFillInBlank } from "@repo/shared";
+import { CroppedImage } from "@/components/ui/CroppedImage";
+import type { QuestionWithFillInBlank, ImageCropData } from "@repo/shared";
 import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 import { fuzzyTextMatch } from "@/utils/text";
 
@@ -14,6 +15,12 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
   const [answer, setAnswer] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const { width: screenWidth } = useWindowDimensions();
+
+  const questionImageUrl = question.question_image_url;
+  const questionCropData = (question.image_crop_data as ImageCropData) ?? null;
+  const imageWidth = screenWidth - 32; // screen padding
+  const imageHeight = 160;
 
   const data = question.fill_in_blank_data;
   if (!data) {
@@ -80,6 +87,18 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
           Fill in the blank
         </Text>
+
+        {questionImageUrl && (
+          <View className="mb-4">
+            <CroppedImage
+              url={questionImageUrl}
+              cropData={questionCropData}
+              width={imageWidth}
+              height={imageHeight}
+              borderRadius={12}
+            />
+          </View>
+        )}
 
         <View className="bg-surface border border-border rounded-2xl p-6">
           <View className="flex-row flex-wrap items-center gap-x-1 gap-y-3">

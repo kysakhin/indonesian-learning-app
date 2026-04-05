@@ -326,3 +326,27 @@ export async function generateTtsAudio(payload: GenerateTtsRequest): Promise<Gen
 
   return data;
 }
+
+// ─── Image Upload ──────────────────────────────────────────────
+
+export async function uploadImage(file: File, typePath: string): Promise<string> {
+  const ext = file.name.split('.').pop() || 'png';
+  const timestamp = Date.now();
+  const rand = Math.random().toString(36).substring(2, 8);
+  const storagePath = `${typePath}/${timestamp}-${rand}.${ext}`;
+
+  const { error } = await supabase.storage
+    .from('images')
+    .upload(storagePath, file, {
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+  if (error) throw error;
+
+  const { data: urlData } = supabase.storage
+    .from('images')
+    .getPublicUrl(storagePath);
+
+  return urlData.publicUrl;
+}

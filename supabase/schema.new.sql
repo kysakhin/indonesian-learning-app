@@ -53,6 +53,8 @@ CREATE TABLE public.match_pairs_data (
   indonesian_word character varying NOT NULL,
   indonesian_audio_url text,
   pair_number integer NOT NULL,
+  indonesian_image_url text,
+  image_crop_data jsonb,
   CONSTRAINT match_pairs_data_pkey PRIMARY KEY (id),
   CONSTRAINT match_pairs_data_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id)
 );
@@ -63,6 +65,8 @@ CREATE TABLE public.mcq_options (
   option_audio_url text,
   is_correct boolean DEFAULT false,
   order_number integer NOT NULL,
+  option_image_url text,
+  image_crop_data jsonb,
   CONSTRAINT mcq_options_pkey PRIMARY KEY (id),
   CONSTRAINT mcq_options_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id)
 );
@@ -75,6 +79,8 @@ CREATE TABLE public.questions (
   points_full integer NOT NULL,
   created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
   updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+  question_image_url text,
+  image_crop_data jsonb,
   CONSTRAINT questions_pkey PRIMARY KEY (id),
   CONSTRAINT questions_lesson_id_fkey FOREIGN KEY (lesson_id) REFERENCES public.lessons(id)
 );

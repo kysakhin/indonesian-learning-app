@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { FormField, Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
+import { ImageUploader } from '../../../components/ImageUploader';
 import { Trash2 } from 'lucide-react';
+import type { ImageCropData } from '@repo/shared';
 
 interface Pair {
   dutch_word: string;
   indonesian_word: string;
   pair_number: number;
+  indonesian_image_url?: string | null;
+  image_crop_data?: ImageCropData | null;
 }
 
 interface MatchPairsFormProps {
@@ -18,6 +22,8 @@ const emptyPair = (n: number): Pair => ({
   dutch_word: '',
   indonesian_word: '',
   pair_number: n,
+  indonesian_image_url: null,
+  image_crop_data: null,
 });
 
 export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
@@ -82,6 +88,17 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
                 required
               />
             </FormField>
+          </div>
+          <div className="mt-3">
+            <label className="mb-1 block text-sm font-medium text-gray-700">Indonesian Image (optional)</label>
+            <ImageUploader
+              imageUrl={pair.indonesian_image_url ?? null}
+              cropData={pair.image_crop_data ?? null}
+              onImageChange={(url, crop) =>
+                updatePair(i, { indonesian_image_url: url, image_crop_data: crop })
+              }
+              storagePath="match-pairs"
+            />
           </div>
         </div>
       ))}

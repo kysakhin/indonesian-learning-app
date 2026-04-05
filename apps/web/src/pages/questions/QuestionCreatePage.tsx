@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
-import type { QuestionType, CreateMcqOption } from '@repo/shared';
+import type { QuestionType, CreateMcqOption, ImageCropData } from '@repo/shared';
 import {
   createQuestion,
   createMcqOptions,
@@ -17,6 +17,7 @@ import {
 } from '../../lib/api';
 import { FormField, Input, Button } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
+import { ImageUploader } from '../../components/ImageUploader';
 import { McqForm } from './forms/McqForm';
 import { FillInBlankForm, buildFillInBlankTtsText } from './forms/FillInBlankForm';
 import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
@@ -59,6 +60,10 @@ export function QuestionCreatePage() {
   const [points, setPoints] = useState(10);
   const [fillBlankSentenceError, setFillBlankSentenceError] = useState('');
 
+  // Question-level image (used for fill_in_blank)
+  const [questionImageUrl, setQuestionImageUrl] = useState<string | null>(null);
+  const [imageCropData, setImageCropData] = useState<ImageCropData | null>(null);
+
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
     setStep('data');
@@ -72,6 +77,8 @@ export function QuestionCreatePage() {
       question_text: questionText,
       order_number: existing.length + 1,
       points_full: points,
+      question_image_url: questionImageUrl,
+      image_crop_data: imageCropData,
     });
   };
 
@@ -138,14 +145,20 @@ export function QuestionCreatePage() {
       dutch_word: string;
       indonesian_word: string;
       pair_number: number;
+      indonesian_image_url?: string | null;
+      image_crop_data?: ImageCropData | null;
     }[]
   ) => {
     const question = await createBaseQuestion();
     const savedPairs = await createMatchPairs(
       pairs.map((p) => ({
-        ...p,
         question_id: question.id,
+        dutch_word: p.dutch_word,
+        indonesian_word: p.indonesian_word,
+        pair_number: p.pair_number,
         indonesian_audio_url: null,
+        indonesian_image_url: p.indonesian_image_url ?? null,
+        image_crop_data: p.image_crop_data ?? null,
       }))
     );
 
@@ -246,6 +259,22 @@ export function QuestionCreatePage() {
                 <p className="mt-1 text-sm text-red-600">{fillBlankSentenceError}</p>
               )}
             </FormField>
+
+            {/* Question-level image — only for fill_in_blank */}
+            {selectedType === 'fill_in_blank' && (
+              <FormField label="Visual Hint Image (optional)">
+                <ImageUploader
+                  imageUrl={questionImageUrl}
+                  cropData={imageCropData}
+                  onImageChange={(url, crop) => {
+                    setQuestionImageUrl(url);
+                    setImageCropData(crop);
+                  }}
+                  storagePath="fill-in-blank"
+                />
+              </FormField>
+            )}
+
             <div className="grid grid-cols-2 gap-4">
               <FormField label="Points">
                 <Input
