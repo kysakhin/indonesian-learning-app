@@ -1,17 +1,168 @@
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { View, Text } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/context/AuthContext";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import type { GrammarTopic, UserGrammarProgress } from "@repo/shared";
+
+interface TopicWithProgress extends GrammarTopic {
+  progress: UserGrammarProgress | null;
+  questionCount: number;
+}
 
 export default function GrammarScreen() {
+  const router = useRouter();
+  const { session } = useAuth();
+  const userId = session?.user?.id;
+  const colorScheme = useColorScheme() ?? "light";
+  const mutedColor = colorScheme === "dark" ? "#6B7280" : "#9CA3AF";
+  const primaryColor = colorScheme === "dark" ? "#2DD4BF" : "#0D9488";
+
+  const [loading, setLoading] = useState(true);
+  const [topics, setTopics] = useState<TopicWithProgress[]>([]);
+  const [lastGrammarTopicId, setLastGrammarTopicId] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+      try {
+        // Fetch topics
+        const { data: topicsData, error: topicsError } = await supabase
+          .from("grammar_topics")
+          .select("*")
+          .order("order_number");
+        if (topicsError || cancelled) return;
+
+        // Fetch question counts per topic
+        const topicIds = (topicsData ?? []).map((t: GrammarTopic) => t.id);
+        const { data: qCounts } = await supabase
+          .from("grammar_questions")
+          .select("grammar_topic_id")
+          .in("grammar_topic_id", topicIds);
+
+        const countMap = new Map<number, number>();
+        for (const q of qCounts ?? []) {
+          countMap.set(q.grammar_topic_id, (countMap.get(q.grammar_topic_id) ?? 0) + 1);
+        }
+
+        // Fetch user progress
+        let progressMap = new Map<number, UserGrammarProgress>();
+        if (userId) {
+          const { data: progressData } = await supabase
+            .from("user_grammar_progress")
+            .select("*")
+            .eq("user_id", userId);
+          for (const p of progressData ?? []) {
+            progressMap.set(p.grammar_topic_id, p as UserGrammarProgress);
+          }
+
+          // Fetch last_grammar_topic_id
+          const { data: userData } = await supabase
+            .from("users")
+            .select("last_grammar_topic_id")
+            .eq("id", userId)
+            .single();
+          if (!cancelled) setLastGrammarTopicId(userData?.last_grammar_topic_id ?? null);
+        }
+
+        if (!cancelled) {
+          setTopics(
+            (topicsData ?? []).map((t: GrammarTopic) => ({
+              ...t,
+              progress: progressMap.get(t.id) ?? null,
+              questionCount: countMap.get(t.id) ?? 0,
+            }))
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void load();
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  const getStatusLabel = (topic: TopicWithProgress) => {
+    if (!topic.progress || topic.progress.status === "not_started") return null;
+    if (topic.progress.status === "completed") return "✓ Completed";
+    return "In progress";
+  };
+
+  const getStatusColor = (topic: TopicWithProgress) => {
+    if (topic.progress?.status === "completed") return "#10B981";
+    if (topic.progress?.status === "in_progress") return primaryColor;
+    return mutedColor;
+  };
+
   return (
-    <SafeAreaView className='flex-1 bg-bg'>
-      <View className='page'>
-        <View className='container-page'>
-          <Text className='heading-1'>Grammar</Text>
-          <Text className='body-text mt-2'>
-            Learn Indonesian grammar rules and practice with examples.
-          </Text>
-        </View>
-      </View>
+    <SafeAreaView className="flex-1 bg-bg">
+      <ScrollView className="flex-1" contentContainerClassName="px-4 py-6">
+        <Text className="heading-1 mb-2">Grammar</Text>
+        <Text className="body-text mb-6">
+          Learn Indonesian grammar rules and practise with exercises.
+        </Text>
+
+        {loading ? (
+          <ActivityIndicator className="mt-10" size="large" />
+        ) : topics.length === 0 ? (
+          <View className="card items-center py-10">
+            <Text className="text-text-muted text-base">No grammar topics yet.</Text>
+          </View>
+        ) : (
+          topics.map((topic) => {
+            const isSuggested = topic.id === lastGrammarTopicId;
+            const statusLabel = getStatusLabel(topic);
+
+            return (
+              <TouchableOpacity
+                key={topic.id}
+                className="bg-surface border border-border rounded-2xl p-4 mb-3"
+                activeOpacity={0.7}
+                // @ts-ignore expo-router typed routes
+                onPress={() => router.push(`/(tabs)/grammar/${topic.id}`)}
+              >
+                <View className="flex-row items-start justify-between gap-3">
+                  <View className="flex-1">
+                    {isSuggested && (
+                      <View className="flex-row items-center mb-1 self-start">
+                        <View className="bg-primary-soft rounded-full px-2 py-0.5 flex-row items-center">
+                          <Text className="text-primary text-[10px] font-semibold uppercase tracking-wider">
+                            Continue here
+                          </Text>
+                        </View>
+                      </View>
+                    )}
+                    <Text className="text-base font-semibold text-text-primary">{topic.name}</Text>
+                    {topic.questionCount > 0 && (
+                      <Text className="text-xs text-text-muted mt-0.5">
+                        {topic.questionCount} question{topic.questionCount !== 1 ? "s" : ""}
+                        {topic.progress?.xp_earned
+                          ? ` · ${topic.progress.xp_earned} XP earned`
+                          : ""}
+                      </Text>
+                    )}
+                  </View>
+
+                  <View className="flex-row items-center gap-2">
+                    {statusLabel && (
+                      <Text style={{ color: getStatusColor(topic), fontSize: 11, fontWeight: "600" }}>
+                        {statusLabel}
+                      </Text>
+                    )}
+                    <IconSymbol name="chevron.right" size={14} color={mutedColor} />
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }

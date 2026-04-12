@@ -162,6 +162,7 @@ export interface User {
   longest_streak: number;
   last_activity_date: string | null;
   last_lesson_id: number | null;
+  last_grammar_topic_id: number | null;
   whitelisted_email: string | null;
   created_at: string;
   updated_at: string;
@@ -231,6 +232,92 @@ export type CreateConstructSentenceWordBank = Omit<ConstructSentenceWordBank, 'i
 };
 export type CreateMatchPairData = Omit<MatchPairData, 'id'>;
 export type CreateTypingData = Omit<TypingData, 'id'>;
+
+// ─── Grammar ────────────────────────────────────────────────
+
+export interface GrammarTopic {
+  id: number;
+  name: string;
+  explanation_html: string | null;
+  order_number: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GrammarQuestion {
+  id: number;
+  grammar_topic_id: number;
+  question_type: QuestionType;
+  question_text: string;
+  question_image_url: string | null;
+  image_crop_data: ImageCropData | null;
+  order_number: number;
+  points_full: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserGrammarProgress {
+  user_id: string;
+  grammar_topic_id: number;
+  status: 'not_started' | 'in_progress' | 'completed';
+  xp_earned: number;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ─── Grammar QuestionWithData (reuse same satellite types) ───
+
+export interface GrammarQuestionWithMcq extends GrammarQuestion {
+  question_type: 'mcq';
+  mcq_options: McqOption[];
+}
+
+export interface GrammarQuestionWithFillInBlank extends GrammarQuestion {
+  question_type: 'fill_in_blank';
+  fill_in_blank_data: FillInBlankData;
+}
+
+export interface GrammarQuestionWithConstructSentence extends GrammarQuestion {
+  question_type: 'construct_sentence';
+  construct_sentence_word_bank: ConstructSentenceWordBank[];
+}
+
+export interface GrammarQuestionWithMatchPairs extends GrammarQuestion {
+  question_type: 'match_pairs';
+  match_pairs_data: MatchPairData[];
+}
+
+export interface GrammarQuestionWithTyping extends GrammarQuestion {
+  question_type: 'typing';
+  typing_data: TypingData;
+}
+
+export type GrammarQuestionWithData =
+  | GrammarQuestionWithMcq
+  | GrammarQuestionWithFillInBlank
+  | GrammarQuestionWithConstructSentence
+  | GrammarQuestionWithMatchPairs
+  | GrammarQuestionWithTyping;
+
+// ─── Grammar Create / Update DTOs ───────────────────────────
+
+export type CreateGrammarTopic = Pick<GrammarTopic, 'name' | 'order_number'> & {
+  explanation_html?: string | null;
+};
+export type UpdateGrammarTopic = Partial<Omit<GrammarTopic, 'id' | 'created_at' | 'updated_at'>>;
+
+export type CreateGrammarQuestion = Pick<
+  GrammarQuestion,
+  'grammar_topic_id' | 'question_type' | 'question_text' | 'order_number' | 'points_full'
+> & {
+  question_image_url?: string | null;
+  image_crop_data?: ImageCropData | null;
+};
+export type UpdateGrammarQuestion = Partial<
+  Pick<GrammarQuestion, 'question_text' | 'order_number' | 'points_full' | 'question_image_url' | 'image_crop_data'>
+>;
 
 // ─── TTS Contracts ─────────────────────────────────────────────
 

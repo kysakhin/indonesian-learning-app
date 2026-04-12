@@ -1,0 +1,230 @@
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, useWindowDimensions } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useState, useRef } from "react";
+import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import { Animated } from "react-native";
+import RenderHtml from "react-native-render-html";
+import { supabase } from "@/lib/supabase";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import type { GrammarTopic } from "@repo/shared";
+
+export default function GrammarTopicScreen() {
+  const { topicId } = useLocalSearchParams<{ topicId: string }>();
+  const id = Number(topicId);
+  const router = useRouter();
+  const colorScheme = useColorScheme() ?? "light";
+  const mutedColor = colorScheme === "dark" ? "#6B7280" : "#9CA3AF";
+  const { width } = useWindowDimensions();
+
+  const [loading, setLoading] = useState(true);
+  const [topic, setTopic] = useState<GrammarTopic | null>(null);
+  const [questionCount, setQuestionCount] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  // Scroll logic for floating button
+  const [showFloatingButton, setShowFloatingButton] = useState(false);
+  const [bottomButtonY, setBottomButtonY] = useState(0);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollViewRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    if (!Number.isFinite(id)) return;
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const { data: t, error: topicErr } = await supabase
+          .from("grammar_topics")
+          .select("*")
+          .eq("id", id)
+          .single();
+
+        if (topicErr) throw topicErr;
+        if (cancelled) return;
+        setTopic(t as GrammarTopic);
+
+        const { count } = await supabase
+          .from("grammar_questions")
+          .select("id", { count: "exact", head: true })
+          .eq("grammar_topic_id", id);
+        if (!cancelled) setQuestionCount(count ?? 0);
+      } catch {
+        if (!cancelled) setError("Could not load this topic.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void load();
+    return () => { cancelled = true; };
+  }, [id]);
+
+  // Tailwind-compatible HTML rendering styles
+  const isDark = colorScheme === "dark";
+  const htmlBaseStyle = {
+    color: isDark ? "#F9FAFB" : "#111827",
+    fontSize: 15,
+    lineHeight: 24,
+  };
+  const tagsStyles: Record<string, object> = {
+    h2: { fontSize: 18, fontWeight: "700", marginTop: 16, marginBottom: 6, color: isDark ? "#F3F4F6" : "#1F2937" },
+    h3: { fontSize: 16, fontWeight: "600", marginTop: 12, marginBottom: 4, color: isDark ? "#F3F4F6" : "#1F2937" },
+    p: { marginBottom: 8 },
+    li: { marginBottom: 4 },
+    blockquote: {
+      borderLeftWidth: 3,
+      borderLeftColor: "#0D9488",
+      paddingLeft: 12,
+      color: isDark ? "#9CA3AF" : "#6B7280",
+      marginVertical: 8,
+    },
+    code: {
+      backgroundColor: isDark ? "#1F2937" : "#F3F4F6",
+      borderRadius: 4,
+      paddingHorizontal: 4,
+      fontSize: 13,
+    },
+    strong: { fontWeight: "700" },
+    em: { fontStyle: "italic" },
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView className="flex-1 bg-bg items-center justify-center">
+        <ActivityIndicator size="large" />
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !topic) {
+    return (
+      <SafeAreaView className="flex-1 bg-bg items-center justify-center px-6">
+        <Text className="text-text-primary font-semibold mb-4">{error ?? "Topic not found."}</Text>
+        <TouchableOpacity className="bg-primary rounded-xl px-5 py-3" onPress={() => router.back()}>
+          <Text className="text-white font-bold">Go Back</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-bg">
+      <Stack.Screen options={{ headerShown: false }} />
+
+      {/* Back nav */}
+      <View className="px-4 pt-2 pb-1 flex-row items-center">
+        <TouchableOpacity onPress={() => router.back()} className="flex-row items-center" activeOpacity={0.7}>
+          <IconSymbol name="chevron.left" size={18} color={mutedColor} />
+          <Text className="text-text-muted text-sm ml-1">Grammar</Text>
+        </TouchableOpacity>
+      </View>
+
+      <Animated.ScrollView 
+        ref={scrollViewRef as any}
+        className="flex-1" 
+        contentContainerClassName="px-4 pb-10"
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          {
+            useNativeDriver: true,
+            listener: (event: any) => {
+              const y = event.nativeEvent.contentOffset.y;
+              // If the bottom button coordinates are known, hide the floating button when it enters the viewport
+              if (bottomButtonY > 0) {
+                const screenBottom = y + width * 2; // Rough estimate using layout height
+                const isBottomVisible = y + event.nativeEvent.layoutMeasurement.height >= bottomButtonY - 50;
+                setShowFloatingButton(!isBottomVisible);
+              }
+            }
+          }
+        )}
+        scrollEventThrottle={16}
+        onContentSizeChange={(w, h) => {
+           // If content is short enough that everything fits on screen without scrolling, hide it
+           // Otherwise wait until scroll layout decides
+        }}
+      >
+        {/* Header */}
+        <Text className="text-xs font-semibold text-primary uppercase tracking-wider mb-1 mt-2">
+          Grammar Topic
+        </Text>
+        <Text className="text-2xl font-bold text-text-primary mb-4">{topic.name}</Text>
+
+        {/* Explanation */}
+        {topic.explanation_html ? (
+          <View className="bg-surface border border-border rounded-2xl p-4 mb-6">
+            <RenderHtml
+              contentWidth={width - 64}
+              source={{ html: topic.explanation_html }}
+              baseStyle={htmlBaseStyle}
+              tagsStyles={tagsStyles}
+            />
+          </View>
+        ) : (
+          <View className="bg-surface border border-border rounded-2xl p-4 mb-6 items-center">
+            <Text className="text-text-muted text-sm">No explanation written yet.</Text>
+          </View>
+        )}
+
+        {/* Start Practice CTA */}
+        {questionCount > 0 ? (
+          <TouchableOpacity
+            onLayout={(e) => {
+              setBottomButtonY(e.nativeEvent.layout.y);
+              // Show floating button initially if the button is below the screen
+              // (assuming typical screen height ~800, subtract header)
+              if (e.nativeEvent.layout.y > 600) {
+                setShowFloatingButton(true);
+              }
+            }}
+            className="bg-primary rounded-2xl py-4 items-center mb-4"
+            activeOpacity={0.8}
+            onPress={() => router.push(`/(tabs)/grammar/practice/${id}` as any)}
+          >
+            <Text className="text-white font-bold text-base">
+              Start Practice · {questionCount} question{questionCount !== 1 ? "s" : ""}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <View className="bg-surface border border-border rounded-2xl py-4 items-center mb-4">
+            <Text className="text-text-muted">No practice questions yet.</Text>
+          </View>
+        )}
+      </Animated.ScrollView>
+
+      {/* Floating Jump Button */}
+      {showFloatingButton && questionCount > 0 && (
+        <Animated.View 
+          className="absolute bottom-6 left-4 right-4 z-50"
+          style={{
+            opacity: scrollY.interpolate({
+              inputRange: [0, Math.max(1, bottomButtonY - 800)],
+              outputRange: [1, 0],
+              extrapolate: 'clamp'
+            })
+          }}
+        >
+          <TouchableOpacity
+            className="bg-text-primary rounded-full py-3 px-5 flex-row items-center justify-center shadow-lg"
+            activeOpacity={0.9}
+            style={{ shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 5 }}
+            onPress={() => {
+              const current = scrollViewRef.current as any;
+              if (current?.scrollTo) {
+                current.scrollTo({ y: bottomButtonY, animated: true });
+              } else if (current?.getNode?.()?.scrollTo) {
+                current.getNode().scrollTo({ y: bottomButtonY, animated: true });
+              }
+            }}
+          >
+            <IconSymbol name="arrow.down.circle.fill" size={20} color={colorScheme === 'dark' ? '#111827' : '#FFFFFF'} />
+            <Text className="text-bg font-bold ml-2">Jump to questions</Text>
+          </TouchableOpacity>
+        </Animated.View>
+      )}
+    </SafeAreaView>
+  );
+}

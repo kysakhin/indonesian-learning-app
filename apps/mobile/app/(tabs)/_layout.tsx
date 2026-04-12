@@ -86,6 +86,20 @@ export default function TabLayout() {
           href: null, // hide from tab bar
         }}
       />
+
+      <Tabs.Screen
+        name="grammar/[topicId]"
+        options={{
+          href: null, // hide from tab bar
+        }}
+      />
+
+      <Tabs.Screen
+        name="grammar/practice/[topicId]"
+        options={{
+          href: null, // hide from tab bar — full-screen practice session
+        }}
+      />
     </Tabs>
   );
 }

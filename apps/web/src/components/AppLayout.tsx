@@ -32,7 +32,7 @@ const bottomTabs: BottomTab[] = [
     to: '/grammar',
     label: 'Grammar',
     icon: BookMarked,
-    isActive: (p) => p.startsWith('/grammar'),
+    isActive: (p) => p.startsWith('/grammar'),  // covers /grammar/:topicId, /grammar/questions/...
   },
   {
     to: '/practice',

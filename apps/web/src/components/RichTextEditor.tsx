@@ -1,0 +1,170 @@
+import { useEditor, EditorContent } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Underline from '@tiptap/extension-underline';
+import Placeholder from '@tiptap/extension-placeholder';
+import DOMPurify from 'dompurify';
+
+interface RichTextEditorProps {
+  content: string;
+  onChange: (sanitizedHtml: string) => void;
+  placeholder?: string;
+}
+
+const TOOLBAR_BTN =
+  'rounded px-2 py-1 text-sm font-medium transition hover:bg-gray-200 disabled:opacity-40';
+const TOOLBAR_BTN_ACTIVE = 'bg-gray-200 text-gray-900';
+const TOOLBAR_BTN_INACTIVE = 'text-gray-600';
+
+export function RichTextEditor({ content, onChange, placeholder }: RichTextEditorProps) {
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [2, 3] },
+      }),
+      Underline,
+      Placeholder.configure({ placeholder: placeholder ?? 'Write your explanation here…' }),
+    ],
+    content,
+    onUpdate({ editor }) {
+      const raw = editor.getHTML();
+      // Sanitise before propagating — prevents XSS if somehow unsanitised content enters
+      const clean = DOMPurify.sanitize(raw, { USE_PROFILES: { html: true } });
+      onChange(clean);
+    },
+    editorProps: {
+      attributes: {
+        class: 'min-h-[180px] focus:outline-none text-sm text-gray-800 leading-relaxed',
+      },
+    },
+  });
+
+  if (!editor) return null;
+
+  const btn = (active: boolean) =>
+    `${TOOLBAR_BTN} ${active ? TOOLBAR_BTN_ACTIVE : TOOLBAR_BTN_INACTIVE}`;
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-0.5 border-b border-gray-200 bg-gray-50 px-2 py-1.5">
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleBold().run()}
+          className={btn(editor.isActive('bold'))}
+          title="Bold"
+        >
+          B
+        </button>
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleItalic().run()}
+          className={`${btn(editor.isActive('italic'))} italic`}
+          title="Italic"
+        >
+          I
+        </button>
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleUnderline().run()}
+          className={`${btn(editor.isActive('underline'))} underline`}
+          title="Underline"
+        >
+          U
+        </button>
+
+        <div className="mx-1 h-4 w-px bg-gray-300" />
+
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+          className={btn(editor.isActive('heading', { level: 2 }))}
+          title="Heading 2"
+        >
+          H2
+        </button>
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+          className={btn(editor.isActive('heading', { level: 3 }))}
+          title="Heading 3"
+        >
+          H3
+        </button>
+
+        <div className="mx-1 h-4 w-px bg-gray-300" />
+
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleBulletList().run()}
+          className={btn(editor.isActive('bulletList'))}
+          title="Bullet list"
+        >
+          • List
+        </button>
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleOrderedList().run()}
+          className={btn(editor.isActive('orderedList'))}
+          title="Ordered list"
+        >
+          1. List
+        </button>
+
+        <div className="mx-1 h-4 w-px bg-gray-300" />
+
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleBlockquote().run()}
+          className={btn(editor.isActive('blockquote'))}
+          title="Blockquote"
+        >
+          ❝
+        </button>
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleCode().run()}
+          className={btn(editor.isActive('code'))}
+          title="Inline code"
+        >
+          {'</>'}
+        </button>
+
+        <div className="mx-1 h-4 w-px bg-gray-300" />
+
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().undo().run()}
+          disabled={!editor.can().undo()}
+          className={btn(false)}
+          title="Undo"
+        >
+          ↩
+        </button>
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().redo().run()}
+          disabled={!editor.can().redo()}
+          className={btn(false)}
+          title="Redo"
+        >
+          ↪
+        </button>
+      </div>
+
+      {/* Editor area */}
+      <div className="px-3 py-2">
+        <EditorContent editor={editor} />
+      </div>
+
+      <style>{`
+        .tiptap h2 { font-size: 1.125rem; font-weight: 700; margin: 0.75rem 0 0.25rem; }
+        .tiptap h3 { font-size: 1rem; font-weight: 600; margin: 0.5rem 0 0.25rem; }
+        .tiptap ul { list-style-type: disc; padding-left: 1.25rem; margin: 0.25rem 0; }
+        .tiptap ol { list-style-type: decimal; padding-left: 1.25rem; margin: 0.25rem 0; }
+        .tiptap blockquote { border-left: 3px solid #d1d5db; padding-left: 0.75rem; color: #6b7280; margin: 0.5rem 0; }
+        .tiptap code { background: #f3f4f6; border-radius: 3px; padding: 0.1em 0.3em; font-size: 0.85em; }
+        .tiptap p.is-editor-empty:first-child::before { color: #9ca3af; content: attr(data-placeholder); float: left; height: 0; pointer-events: none; }
+      `}</style>
+    </div>
+  );
+}

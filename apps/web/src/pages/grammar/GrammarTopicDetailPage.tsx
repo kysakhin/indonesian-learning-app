@@ -1,0 +1,249 @@
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router';
+import type { GrammarTopic, GrammarQuestion, QuestionType } from '@repo/shared';
+import {
+  getGrammarTopic,
+  updateGrammarTopic,
+  getGrammarQuestions,
+  deleteGrammarQuestion,
+  reorderGrammarQuestions,
+} from '../../lib/api.grammar';
+import { ContentCard } from '../../components/ContentCard';
+import { CreateBox } from '../../components/CreateBox';
+import { Breadcrumbs } from '../../components/Breadcrumbs';
+import { ReorderList } from '../../components/ReorderList';
+import { Button } from '../../components/FormField';
+import { RichTextEditor } from '../../components/RichTextEditor';
+import { ArrowUpDown, Save, BookOpen, Plus } from 'lucide-react';
+import DOMPurify from 'dompurify';
+
+const TYPE_BADGES: Record<QuestionType, { label: string; color: string }> = {
+  mcq: { label: 'MCQ', color: '#3b82f6' },
+  fill_in_blank: { label: 'Fill Blank', color: '#22c55e' },
+  construct_sentence: { label: 'Construct', color: '#a855f7' },
+  match_pairs: { label: 'Match', color: '#f97316' },
+  typing: { label: 'Typing', color: '#ef4444' },
+};
+
+export function GrammarTopicDetailPage() {
+  const { topicId: topicIdStr } = useParams<{ topicId: string }>();
+  const navigate = useNavigate();
+  const topicId = Number(topicIdStr);
+
+  const [topic, setTopic] = useState<GrammarTopic | null>(null);
+  const [questions, setQuestions] = useState<GrammarQuestion[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [reordering, setReordering] = useState(false);
+
+  const [explanationHtml, setExplanationHtml] = useState('');
+  const [explanationModalOpen, setExplanationModalOpen] = useState(false);
+  const [savingExplanation, setSavingExplanation] = useState(false);
+  const [explanationSaved, setExplanationSaved] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [t, qs] = await Promise.all([getGrammarTopic(topicId), getGrammarQuestions(topicId)]);
+      setTopic(t);
+      setExplanationHtml(t.explanation_html ?? '');
+      setQuestions(qs);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, [topicId]);
+
+  const handleSaveExplanation = async () => {
+    if (!topic) return;
+    setSavingExplanation(true);
+    try {
+      await updateGrammarTopic(topic.id, { explanation_html: explanationHtml });
+      setExplanationSaved(true);
+      setTimeout(() => {
+        setExplanationSaved(false);
+        setExplanationModalOpen(false);
+      }, 1200);
+    } finally {
+      setSavingExplanation(false);
+    }
+  };
+
+  const handleDeleteQuestion = async (qId: number) => {
+    if (!confirm('Delete this question?')) return;
+    await deleteGrammarQuestion(qId);
+    load();
+  };
+
+  const handleReorderSave = async (ordered: { id: number; order_number: number }[]) => {
+    await reorderGrammarQuestions(ordered);
+    setReordering(false);
+    load();
+  };
+
+  if (loading) return <p className="text-gray-500">Loading…</p>;
+  if (!topic) return <p className="text-gray-500">Topic not found.</p>;
+
+  return (
+    <div>
+      <Breadcrumbs
+        crumbs={[
+          { label: 'Grammar', to: '/grammar' },
+          { label: topic.name },
+        ]}
+      />
+
+      <div className="mt-2 mb-6">
+        <h1 className="text-2xl font-bold text-gray-800">{topic.name}</h1>
+      </div>
+
+      {/* Explanation Preview / Trigger */}
+      <div className="mb-8">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-sm font-semibold text-gray-700">Grammar Explanation</p>
+        </div>
+
+        {topic.explanation_html ? (
+          <button
+            onClick={() => setExplanationModalOpen(true)}
+            className="group relative w-full overflow-hidden rounded-xl border border-gray-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-300 hover:shadow-md"
+          >
+            {/* Fade out overlay at the bottom */}
+            <div className="absolute inset-x-0 bottom-0 z-10 h-16 bg-gradient-to-t from-white to-transparent pointer-events-none" />
+            
+            {/* Hover overlay hint */}
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/50 opacity-0 backdrop-blur-[1px] transition-opacity duration-200 group-hover:opacity-100">
+              <span className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-800 shadow-md">
+                <BookOpen className="h-4 w-4" />
+                Edit Explanation
+              </span>
+            </div>
+
+            <div
+              className="prose prose-sm prose-blue max-w-none text-gray-600 line-clamp-4"
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(topic.explanation_html) }}
+            />
+          </button>
+        ) : (
+          <button
+            onClick={() => setExplanationModalOpen(true)}
+            className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 py-8 text-gray-500 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600"
+          >
+            <div className="rounded-full bg-white p-3 shadow-sm">
+              <Plus className="h-6 w-6" />
+            </div>
+            <span className="font-medium">Add Grammar Explanation</span>
+          </button>
+        )}
+      </div>
+
+      {/* Explanation modal — 75% of viewport */}
+      {explanationModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/40"
+            onClick={() => setExplanationModalOpen(false)}
+          />
+          {/* Panel */}
+          <div
+            className="relative z-10 flex flex-col rounded-2xl bg-white shadow-xl"
+            style={{ width: '75vw', height: '78vh' }}
+          >
+            {/* Modal header */}
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-5 py-3">
+              <h2 className="text-base font-semibold text-gray-800">Grammar Explanation — {topic.name}</h2>
+              <button
+                type="button"
+                onClick={() => setExplanationModalOpen(false)}
+                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Editor — fills remaining height */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              <RichTextEditor
+                content={explanationHtml}
+                onChange={setExplanationHtml}
+                placeholder="Explain the grammar rule here — use headings, lists, and examples…"
+              />
+            </div>
+
+            {/* Modal footer */}
+            <div className="flex shrink-0 items-center justify-end gap-3 border-t border-gray-200 px-5 py-3">
+              {explanationSaved && (
+                <span className="text-xs font-medium text-green-600">Saved ✓</span>
+              )}
+              <button
+                type="button"
+                onClick={() => setExplanationModalOpen(false)}
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100"
+              >
+                Cancel
+              </button>
+              <Button type="button" onClick={handleSaveExplanation} disabled={savingExplanation}>
+                <Save className="mr-1.5 h-4 w-4" />
+                {savingExplanation ? 'Saving…' : 'Save Explanation'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Questions */}
+      <div className="mb-4 flex items-center justify-between">
+        <p className="text-sm font-semibold text-gray-700">
+          Practice Questions ({questions.length})
+        </p>
+        <div className="flex items-center gap-2">
+          {questions.length > 1 && !reordering && (
+            <button
+              onClick={() => setReordering(true)}
+              className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200"
+            >
+              <ArrowUpDown className="h-4 w-4" />
+              Reorder
+            </button>
+          )}
+        </div>
+      </div>
+
+
+      {reordering ? (
+        <ReorderList
+          items={questions.map((q) => ({
+            id: q.id,
+            title: q.question_text || '(Audio-only question)',
+            subtitle: `${q.points_full} pts`,
+            badge: TYPE_BADGES[q.question_type],
+          }))}
+          onSave={handleReorderSave}
+          onCancel={() => setReordering(false)}
+        />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {questions.map((q) => (
+            <ContentCard
+              key={q.id}
+              title={q.question_text || '(Audio-only question)'}
+              subtitle={`${q.points_full} pts`}
+              orderNumber={q.order_number}
+              badge={TYPE_BADGES[q.question_type]}
+              onClick={() => navigate(`/grammar/questions/${q.id}/edit`)}
+              onEdit={() => navigate(`/grammar/questions/${q.id}/edit`)}
+              onDelete={() => handleDeleteQuestion(q.id)}
+            />
+          ))}
+          <CreateBox
+            label="Add Question"
+            onClick={() => navigate(`/grammar/${topicId}/questions/new`)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 import { View, Text, ActivityIndicator, TouchableOpacity, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -31,6 +31,9 @@ export default function LessonPracticeSession() {
   const [isFinished, setIsFinished] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // Ref to avoid stale-state reads in finishLesson (React batches setState)
+  const xpRef = useRef(0);
+
   useEffect(() => {
     if (!id) return;
 
@@ -39,6 +42,7 @@ export default function LessonPracticeSession() {
     setQuestions([]);
     setCurrentIdx(0);
     setXp(0);
+    xpRef.current = 0;
     setIsFinished(false);
     setSaving(false);
 
@@ -95,7 +99,8 @@ export default function LessonPracticeSession() {
   }, [id]);
 
   const handleCorrectAnswer = () => {
-    setXp((prev) => prev + 10); // Flatrate 10 XP
+    xpRef.current += 10;
+    setXp(xpRef.current);
   };
 
   const nextQuestion = () => {
@@ -130,7 +135,7 @@ export default function LessonPracticeSession() {
           user_id: userId,
           lesson_id: Number(id),
           status: "completed",
-          xp_earned: Math.max(xp, existingProgress?.xp_earned || 0), // keep highest score
+          xp_earned: Math.max(xpRef.current, existingProgress?.xp_earned || 0), // keep highest score
           completed_at: new Date().toISOString(),
         });
 

@@ -5,7 +5,6 @@ import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { StatsPage } from './pages/StatsPage';
-import { GrammarPage } from './pages/grammar/GrammarPage';
 import { PracticePage } from './pages/practice/PracticePage';
 import { LevelsPage } from './pages/levels/LevelsPage';
 import { LevelDetailPage } from './pages/levels/LevelDetailPage';
@@ -13,6 +12,10 @@ import { SectionDetailPage } from './pages/sections/SectionDetailPage';
 import { LessonDetailPage } from './pages/lessons/LessonDetailPage';
 import { QuestionCreatePage } from './pages/questions/QuestionCreatePage';
 import { QuestionEditPage } from './pages/questions/QuestionEditPage';
+import { GrammarTopicsPage } from './pages/grammar/GrammarTopicsPage';
+import { GrammarTopicDetailPage } from './pages/grammar/GrammarTopicDetailPage';
+import { GrammarQuestionCreatePage } from './pages/grammar/GrammarQuestionCreatePage';
+import { GrammarQuestionEditPage } from './pages/grammar/GrammarQuestionEditPage';
 
 function App() {
   return (
@@ -29,7 +32,10 @@ function App() {
           >
             <Route path="/" element={<DashboardPage />} />
             <Route path="/stats" element={<StatsPage />} />
-            <Route path="/grammar" element={<GrammarPage />} />
+            <Route path="/grammar" element={<GrammarTopicsPage />} />
+            <Route path="/grammar/:topicId" element={<GrammarTopicDetailPage />} />
+            <Route path="/grammar/:topicId/questions/new" element={<GrammarQuestionCreatePage />} />
+            <Route path="/grammar/questions/:id/edit" element={<GrammarQuestionEditPage />} />
             <Route path="/practice" element={<PracticePage />} />
             <Route path="/levels" element={<LevelsPage />} />
             <Route path="/levels/:id" element={<LevelDetailPage />} />

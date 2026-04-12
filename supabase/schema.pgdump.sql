@@ -1,0 +1,1483 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict qwIiSZDfx1xDDLxhrcQfAeOL3OHBzuvlmphPX0BRxMKReCPrFqDmEaeCRQabqy2
+
+-- Dumped from database version 17.6
+-- Dumped by pg_dump version 18.3
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: public; Type: SCHEMA; Schema: -; Owner: -
+--
+
+CREATE SCHEMA public;
+
+
+--
+-- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON SCHEMA public IS 'standard public schema';
+
+
+--
+-- Name: handle_new_user(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.handle_new_user() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    AS $$
+BEGIN
+  -- Check if email is in whitelist
+  IF NOT EXISTS (SELECT 1 FROM public.allowed_emails WHERE email = NEW.email) THEN
+    RAISE EXCEPTION 'Email % is not authorized to register', NEW.email;
+  END IF;
+
+  -- Create user record
+  INSERT INTO public.users (id, email, name, whitelisted_email)
+  VALUES (
+    NEW.id, 
+    NEW.email, 
+    COALESCE(NEW.raw_user_meta_data->>'name', ''),
+    NEW.email
+  );
+  
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: is_admin_user(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.is_admin_user() RETURNS boolean
+    LANGUAGE sql STABLE
+    AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM users
+        WHERE users.id = auth.uid()
+        AND users.is_admin = true
+    );
+$$;
+
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: allowed_emails; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.allowed_emails (
+    email character varying NOT NULL,
+    student_name character varying,
+    added_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    added_by uuid
+);
+
+
+--
+-- Name: construct_sentence_word_bank; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.construct_sentence_word_bank (
+    id integer NOT NULL,
+    question_id integer,
+    word text NOT NULL,
+    correct_position integer NOT NULL,
+    is_distractor boolean DEFAULT false,
+    word_audio_url text,
+    grammar_question_id integer,
+    CONSTRAINT construct_sentence_question_xor CHECK ((((question_id IS NOT NULL) AND (grammar_question_id IS NULL)) OR ((question_id IS NULL) AND (grammar_question_id IS NOT NULL))))
+);
+
+
+--
+-- Name: fill_in_blank_data; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.fill_in_blank_data (
+    id integer NOT NULL,
+    question_id integer,
+    correct_answer text NOT NULL,
+    accepted_alternatives jsonb,
+    correct_answer_audio_url text,
+    grammar_question_id integer,
+    CONSTRAINT fill_in_blank_data_question_xor CHECK ((((question_id IS NOT NULL) AND (grammar_question_id IS NULL)) OR ((question_id IS NULL) AND (grammar_question_id IS NOT NULL))))
+);
+
+
+--
+-- Name: fill_in_blank_data_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.fill_in_blank_data_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: fill_in_blank_data_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.fill_in_blank_data_id_seq OWNED BY public.fill_in_blank_data.id;
+
+
+--
+-- Name: grammar_questions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.grammar_questions (
+    id integer NOT NULL,
+    grammar_topic_id integer NOT NULL,
+    question_type character varying NOT NULL,
+    question_text text DEFAULT ''::text NOT NULL,
+    order_number integer NOT NULL,
+    points_full integer DEFAULT 10 NOT NULL,
+    question_image_url text,
+    image_crop_data jsonb,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT grammar_questions_question_type_check CHECK (((question_type)::text = ANY ((ARRAY['mcq'::character varying, 'fill_in_blank'::character varying, 'construct_sentence'::character varying, 'typing'::character varying, 'match_pairs'::character varying])::text[])))
+);
+
+
+--
+-- Name: grammar_questions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.grammar_questions_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: grammar_questions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.grammar_questions_id_seq OWNED BY public.grammar_questions.id;
+
+
+--
+-- Name: grammar_topics; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.grammar_topics (
+    id integer NOT NULL,
+    name character varying NOT NULL,
+    explanation_html text,
+    order_number integer NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: grammar_topics_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.grammar_topics_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: grammar_topics_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.grammar_topics_id_seq OWNED BY public.grammar_topics.id;
+
+
+--
+-- Name: lessons; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lessons (
+    id integer NOT NULL,
+    section_id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    order_number integer NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: lessons_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lessons_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: lessons_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lessons_id_seq OWNED BY public.lessons.id;
+
+
+--
+-- Name: levels; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.levels (
+    id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    order_number integer NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: levels_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.levels_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: levels_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.levels_id_seq OWNED BY public.levels.id;
+
+
+--
+-- Name: listening_word_bank_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.listening_word_bank_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: listening_word_bank_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.listening_word_bank_id_seq OWNED BY public.construct_sentence_word_bank.id;
+
+
+--
+-- Name: match_pairs_data; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.match_pairs_data (
+    id integer NOT NULL,
+    question_id integer,
+    dutch_word character varying(255) NOT NULL,
+    indonesian_word character varying(255) NOT NULL,
+    indonesian_audio_url text,
+    pair_number integer NOT NULL,
+    indonesian_image_url text,
+    image_crop_data jsonb,
+    grammar_question_id integer,
+    CONSTRAINT match_pairs_question_xor CHECK ((((question_id IS NOT NULL) AND (grammar_question_id IS NULL)) OR ((question_id IS NULL) AND (grammar_question_id IS NOT NULL))))
+);
+
+
+--
+-- Name: match_pairs_data_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.match_pairs_data_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: match_pairs_data_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.match_pairs_data_id_seq OWNED BY public.match_pairs_data.id;
+
+
+--
+-- Name: mcq_options; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mcq_options (
+    id integer NOT NULL,
+    question_id integer,
+    option_text character varying(500) NOT NULL,
+    option_audio_url text,
+    is_correct boolean DEFAULT false,
+    order_number integer NOT NULL,
+    option_image_url text,
+    image_crop_data jsonb,
+    grammar_question_id integer,
+    CONSTRAINT mcq_options_question_xor CHECK ((((question_id IS NOT NULL) AND (grammar_question_id IS NULL)) OR ((question_id IS NULL) AND (grammar_question_id IS NOT NULL))))
+);
+
+
+--
+-- Name: mcq_options_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mcq_options_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mcq_options_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mcq_options_id_seq OWNED BY public.mcq_options.id;
+
+
+--
+-- Name: typing_data; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.typing_data (
+    id integer NOT NULL,
+    question_id integer,
+    correct_indonesian text NOT NULL,
+    correct_indonesian_audio_url text,
+    accepted_alternatives jsonb,
+    grammar_question_id integer,
+    CONSTRAINT typing_data_question_xor CHECK ((((question_id IS NOT NULL) AND (grammar_question_id IS NULL)) OR ((question_id IS NULL) AND (grammar_question_id IS NOT NULL))))
+);
+
+
+--
+-- Name: pure_typing_data_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.pure_typing_data_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: pure_typing_data_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.pure_typing_data_id_seq OWNED BY public.typing_data.id;
+
+
+--
+-- Name: questions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.questions (
+    id integer NOT NULL,
+    lesson_id integer NOT NULL,
+    question_type character varying(50) NOT NULL,
+    question_text text DEFAULT ''::text NOT NULL,
+    order_number integer NOT NULL,
+    points_full integer NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    question_image_url text,
+    image_crop_data jsonb,
+    CONSTRAINT questions_question_type_check CHECK (((question_type)::text = ANY ((ARRAY['mcq'::character varying, 'fill_in_blank'::character varying, 'construct_sentence'::character varying, 'typing'::character varying, 'match_pairs'::character varying])::text[])))
+);
+
+
+--
+-- Name: questions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.questions_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: questions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.questions_id_seq OWNED BY public.questions.id;
+
+
+--
+-- Name: sections; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sections (
+    id integer NOT NULL,
+    level_id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    order_number integer NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: sections_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sections_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sections_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sections_id_seq OWNED BY public.sections.id;
+
+
+--
+-- Name: user_grammar_progress; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_grammar_progress (
+    user_id uuid NOT NULL,
+    grammar_topic_id integer NOT NULL,
+    status character varying DEFAULT 'not_started'::character varying,
+    xp_earned integer DEFAULT 0,
+    completed_at timestamp without time zone,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT user_grammar_progress_status_check CHECK (((status)::text = ANY ((ARRAY['not_started'::character varying, 'in_progress'::character varying, 'completed'::character varying])::text[])))
+);
+
+
+--
+-- Name: user_lesson_progress; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_lesson_progress (
+    user_id uuid NOT NULL,
+    lesson_id integer NOT NULL,
+    xp_earned integer DEFAULT 0,
+    completed_at timestamp without time zone,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    status character varying DEFAULT 'not_started'::character varying,
+    CONSTRAINT user_lesson_progress_status_check CHECK (((status)::text = ANY ((ARRAY['not_started'::character varying, 'in_progress'::character varying, 'completed'::character varying])::text[])))
+);
+
+
+--
+-- Name: user_question_attempts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_question_attempts (
+    id integer NOT NULL,
+    user_id uuid NOT NULL,
+    question_id integer NOT NULL,
+    attempt_number integer NOT NULL,
+    is_correct boolean NOT NULL,
+    xp_earned integer NOT NULL,
+    user_answer text,
+    time_taken_seconds integer,
+    attempted_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: user_question_attempts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.user_question_attempts_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: user_question_attempts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.user_question_attempts_id_seq OWNED BY public.user_question_attempts.id;
+
+
+--
+-- Name: user_streak_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_streak_history (
+    user_id uuid NOT NULL,
+    activity_date date NOT NULL,
+    xp_earned_that_day integer DEFAULT 0
+);
+
+
+--
+-- Name: users; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.users (
+    id uuid NOT NULL,
+    name character varying(255) NOT NULL,
+    email character varying(255) NOT NULL,
+    is_admin boolean DEFAULT false,
+    total_xp integer DEFAULT 0,
+    current_streak integer DEFAULT 0,
+    longest_streak integer DEFAULT 0,
+    last_activity_date date,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    last_lesson_id integer,
+    whitelisted_email character varying,
+    last_grammar_topic_id integer
+);
+
+
+--
+-- Name: construct_sentence_word_bank id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.construct_sentence_word_bank ALTER COLUMN id SET DEFAULT nextval('public.listening_word_bank_id_seq'::regclass);
+
+
+--
+-- Name: fill_in_blank_data id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.fill_in_blank_data ALTER COLUMN id SET DEFAULT nextval('public.fill_in_blank_data_id_seq'::regclass);
+
+
+--
+-- Name: grammar_questions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grammar_questions ALTER COLUMN id SET DEFAULT nextval('public.grammar_questions_id_seq'::regclass);
+
+
+--
+-- Name: grammar_topics id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grammar_topics ALTER COLUMN id SET DEFAULT nextval('public.grammar_topics_id_seq'::regclass);
+
+
+--
+-- Name: lessons id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lessons ALTER COLUMN id SET DEFAULT nextval('public.lessons_id_seq'::regclass);
+
+
+--
+-- Name: levels id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.levels ALTER COLUMN id SET DEFAULT nextval('public.levels_id_seq'::regclass);
+
+
+--
+-- Name: match_pairs_data id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.match_pairs_data ALTER COLUMN id SET DEFAULT nextval('public.match_pairs_data_id_seq'::regclass);
+
+
+--
+-- Name: mcq_options id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mcq_options ALTER COLUMN id SET DEFAULT nextval('public.mcq_options_id_seq'::regclass);
+
+
+--
+-- Name: questions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questions ALTER COLUMN id SET DEFAULT nextval('public.questions_id_seq'::regclass);
+
+
+--
+-- Name: sections id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sections ALTER COLUMN id SET DEFAULT nextval('public.sections_id_seq'::regclass);
+
+
+--
+-- Name: typing_data id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.typing_data ALTER COLUMN id SET DEFAULT nextval('public.pure_typing_data_id_seq'::regclass);
+
+
+--
+-- Name: user_question_attempts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_question_attempts ALTER COLUMN id SET DEFAULT nextval('public.user_question_attempts_id_seq'::regclass);
+
+
+--
+-- Name: allowed_emails allowed_emails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowed_emails
+    ADD CONSTRAINT allowed_emails_pkey PRIMARY KEY (email);
+
+
+--
+-- Name: fill_in_blank_data fill_in_blank_data_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.fill_in_blank_data
+    ADD CONSTRAINT fill_in_blank_data_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: grammar_questions grammar_questions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grammar_questions
+    ADD CONSTRAINT grammar_questions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: grammar_topics grammar_topics_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grammar_topics
+    ADD CONSTRAINT grammar_topics_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: lessons lessons_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lessons
+    ADD CONSTRAINT lessons_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: lessons lessons_section_id_order_number_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lessons
+    ADD CONSTRAINT lessons_section_id_order_number_key UNIQUE (section_id, order_number);
+
+
+--
+-- Name: levels levels_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.levels
+    ADD CONSTRAINT levels_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: construct_sentence_word_bank listening_word_bank_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.construct_sentence_word_bank
+    ADD CONSTRAINT listening_word_bank_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: construct_sentence_word_bank listening_word_bank_question_id_correct_position_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.construct_sentence_word_bank
+    ADD CONSTRAINT listening_word_bank_question_id_correct_position_key UNIQUE (question_id, correct_position);
+
+
+--
+-- Name: match_pairs_data match_pairs_data_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.match_pairs_data
+    ADD CONSTRAINT match_pairs_data_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: match_pairs_data match_pairs_data_question_id_pair_number_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.match_pairs_data
+    ADD CONSTRAINT match_pairs_data_question_id_pair_number_key UNIQUE (question_id, pair_number);
+
+
+--
+-- Name: mcq_options mcq_options_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mcq_options
+    ADD CONSTRAINT mcq_options_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mcq_options mcq_options_question_id_order_number_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mcq_options
+    ADD CONSTRAINT mcq_options_question_id_order_number_key UNIQUE (question_id, order_number);
+
+
+--
+-- Name: typing_data pure_typing_data_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.typing_data
+    ADD CONSTRAINT pure_typing_data_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: typing_data pure_typing_data_question_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.typing_data
+    ADD CONSTRAINT pure_typing_data_question_id_key UNIQUE (question_id);
+
+
+--
+-- Name: questions questions_lesson_id_order_number_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questions
+    ADD CONSTRAINT questions_lesson_id_order_number_key UNIQUE (lesson_id, order_number);
+
+
+--
+-- Name: questions questions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questions
+    ADD CONSTRAINT questions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sections sections_level_id_order_number_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sections
+    ADD CONSTRAINT sections_level_id_order_number_key UNIQUE (level_id, order_number);
+
+
+--
+-- Name: sections sections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sections
+    ADD CONSTRAINT sections_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: user_grammar_progress user_grammar_progress_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_grammar_progress
+    ADD CONSTRAINT user_grammar_progress_pkey PRIMARY KEY (user_id, grammar_topic_id);
+
+
+--
+-- Name: user_lesson_progress user_lesson_progress_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_lesson_progress
+    ADD CONSTRAINT user_lesson_progress_pkey PRIMARY KEY (user_id, lesson_id);
+
+
+--
+-- Name: user_question_attempts user_question_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_question_attempts
+    ADD CONSTRAINT user_question_attempts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: user_streak_history user_streak_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_streak_history
+    ADD CONSTRAINT user_streak_history_pkey PRIMARY KEY (user_id, activity_date);
+
+
+--
+-- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_email_key UNIQUE (email);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: construct_sentence_grammar_question_position_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX construct_sentence_grammar_question_position_unique ON public.construct_sentence_word_bank USING btree (grammar_question_id, correct_position) WHERE (grammar_question_id IS NOT NULL);
+
+
+--
+-- Name: fill_in_blank_grammar_question_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX fill_in_blank_grammar_question_unique ON public.fill_in_blank_data USING btree (grammar_question_id) WHERE (grammar_question_id IS NOT NULL);
+
+
+--
+-- Name: fill_in_blank_lesson_question_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX fill_in_blank_lesson_question_unique ON public.fill_in_blank_data USING btree (question_id) WHERE (question_id IS NOT NULL);
+
+
+--
+-- Name: idx_grammar_questions_topic; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_grammar_questions_topic ON public.grammar_questions USING btree (grammar_topic_id, order_number);
+
+
+--
+-- Name: idx_lessons_section_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_lessons_section_id ON public.lessons USING btree (section_id);
+
+
+--
+-- Name: idx_questions_lesson_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_questions_lesson_id ON public.questions USING btree (lesson_id);
+
+
+--
+-- Name: idx_sections_level_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_sections_level_id ON public.sections USING btree (level_id);
+
+
+--
+-- Name: idx_user_grammar_progress; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_user_grammar_progress ON public.user_grammar_progress USING btree (user_id, status);
+
+
+--
+-- Name: match_pairs_grammar_question_pair_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX match_pairs_grammar_question_pair_unique ON public.match_pairs_data USING btree (grammar_question_id, pair_number) WHERE (grammar_question_id IS NOT NULL);
+
+
+--
+-- Name: mcq_options_grammar_question_order_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX mcq_options_grammar_question_order_unique ON public.mcq_options USING btree (grammar_question_id, order_number) WHERE (grammar_question_id IS NOT NULL);
+
+
+--
+-- Name: typing_data_grammar_question_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX typing_data_grammar_question_unique ON public.typing_data USING btree (grammar_question_id) WHERE (grammar_question_id IS NOT NULL);
+
+
+--
+-- Name: allowed_emails allowed_emails_added_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowed_emails
+    ADD CONSTRAINT allowed_emails_added_by_fkey FOREIGN KEY (added_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: construct_sentence_word_bank construct_sentence_word_bank_grammar_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.construct_sentence_word_bank
+    ADD CONSTRAINT construct_sentence_word_bank_grammar_question_id_fkey FOREIGN KEY (grammar_question_id) REFERENCES public.grammar_questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: construct_sentence_word_bank construct_sentence_word_bank_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.construct_sentence_word_bank
+    ADD CONSTRAINT construct_sentence_word_bank_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: fill_in_blank_data fill_in_blank_data_grammar_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.fill_in_blank_data
+    ADD CONSTRAINT fill_in_blank_data_grammar_question_id_fkey FOREIGN KEY (grammar_question_id) REFERENCES public.grammar_questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: fill_in_blank_data fill_in_blank_data_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.fill_in_blank_data
+    ADD CONSTRAINT fill_in_blank_data_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: grammar_questions grammar_questions_grammar_topic_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grammar_questions
+    ADD CONSTRAINT grammar_questions_grammar_topic_id_fkey FOREIGN KEY (grammar_topic_id) REFERENCES public.grammar_topics(id) ON DELETE CASCADE;
+
+
+--
+-- Name: lessons lessons_section_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lessons
+    ADD CONSTRAINT lessons_section_id_fkey FOREIGN KEY (section_id) REFERENCES public.sections(id) ON DELETE CASCADE;
+
+
+--
+-- Name: match_pairs_data match_pairs_data_grammar_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.match_pairs_data
+    ADD CONSTRAINT match_pairs_data_grammar_question_id_fkey FOREIGN KEY (grammar_question_id) REFERENCES public.grammar_questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: match_pairs_data match_pairs_data_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.match_pairs_data
+    ADD CONSTRAINT match_pairs_data_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mcq_options mcq_options_grammar_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mcq_options
+    ADD CONSTRAINT mcq_options_grammar_question_id_fkey FOREIGN KEY (grammar_question_id) REFERENCES public.grammar_questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mcq_options mcq_options_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mcq_options
+    ADD CONSTRAINT mcq_options_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: questions questions_lesson_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questions
+    ADD CONSTRAINT questions_lesson_id_fkey FOREIGN KEY (lesson_id) REFERENCES public.lessons(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sections sections_level_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sections
+    ADD CONSTRAINT sections_level_id_fkey FOREIGN KEY (level_id) REFERENCES public.levels(id) ON DELETE CASCADE;
+
+
+--
+-- Name: typing_data typing_data_grammar_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.typing_data
+    ADD CONSTRAINT typing_data_grammar_question_id_fkey FOREIGN KEY (grammar_question_id) REFERENCES public.grammar_questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: typing_data typing_data_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.typing_data
+    ADD CONSTRAINT typing_data_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_grammar_progress user_grammar_progress_grammar_topic_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_grammar_progress
+    ADD CONSTRAINT user_grammar_progress_grammar_topic_id_fkey FOREIGN KEY (grammar_topic_id) REFERENCES public.grammar_topics(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_grammar_progress user_grammar_progress_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_grammar_progress
+    ADD CONSTRAINT user_grammar_progress_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_lesson_progress user_lesson_progress_lesson_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_lesson_progress
+    ADD CONSTRAINT user_lesson_progress_lesson_id_fkey FOREIGN KEY (lesson_id) REFERENCES public.lessons(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_lesson_progress user_lesson_progress_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_lesson_progress
+    ADD CONSTRAINT user_lesson_progress_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_question_attempts user_question_attempts_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_question_attempts
+    ADD CONSTRAINT user_question_attempts_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_question_attempts user_question_attempts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_question_attempts
+    ADD CONSTRAINT user_question_attempts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_streak_history user_streak_history_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_streak_history
+    ADD CONSTRAINT user_streak_history_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: users users_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: users users_last_grammar_topic_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_last_grammar_topic_id_fkey FOREIGN KEY (last_grammar_topic_id) REFERENCES public.grammar_topics(id) ON DELETE SET NULL;
+
+
+--
+-- Name: users users_last_lesson_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_last_lesson_id_fkey FOREIGN KEY (last_lesson_id) REFERENCES public.lessons(id) ON DELETE SET NULL;
+
+
+--
+-- Name: users users_whitelisted_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_whitelisted_email_fkey FOREIGN KEY (whitelisted_email) REFERENCES public.allowed_emails(email);
+
+
+--
+-- Name: grammar_questions Admins can manage grammar questions; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins can manage grammar questions" ON public.grammar_questions USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: user_grammar_progress Admins can read all grammar progress; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins can read all grammar progress" ON public.user_grammar_progress FOR SELECT USING (public.is_admin_user());
+
+
+--
+-- Name: user_lesson_progress Admins can read all lesson progress; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins can read all lesson progress" ON public.user_lesson_progress FOR SELECT USING (public.is_admin_user());
+
+
+--
+-- Name: fill_in_blank_data Admins manage fill in the blanks data; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage fill in the blanks data" ON public.fill_in_blank_data USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: grammar_topics Admins manage grammar_topics; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage grammar_topics" ON public.grammar_topics USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: lessons Admins manage lessons; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage lessons" ON public.lessons USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: levels Admins manage levels; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage levels" ON public.levels USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: construct_sentence_word_bank Admins manage listening_word_bank; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage listening_word_bank" ON public.construct_sentence_word_bank USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: match_pairs_data Admins manage match_pairs; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage match_pairs" ON public.match_pairs_data USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: mcq_options Admins manage mcq_options; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage mcq_options" ON public.mcq_options USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: typing_data Admins manage pure_typing; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage pure_typing" ON public.typing_data USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: questions Admins manage questions; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage questions" ON public.questions USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: sections Admins manage sections; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins manage sections" ON public.sections USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: allowed_emails Enable read access for all users; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Enable read access for all users" ON public.allowed_emails FOR SELECT USING (true);
+
+
+--
+-- Name: fill_in_blank_data Enable read access for all users; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Enable read access for all users" ON public.fill_in_blank_data FOR SELECT USING (true);
+
+
+--
+-- Name: grammar_questions Enable read access for all users; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Enable read access for all users" ON public.grammar_questions FOR SELECT USING (true);
+
+
+--
+-- Name: grammar_topics Public read grammar_topics; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Public read grammar_topics" ON public.grammar_topics FOR SELECT USING (true);
+
+
+--
+-- Name: lessons Public read lessons; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Public read lessons" ON public.lessons FOR SELECT USING (true);
+
+
+--
+-- Name: levels Public read levels; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Public read levels" ON public.levels FOR SELECT USING (true);
+
+
+--
+-- Name: construct_sentence_word_bank Public read listening_word_bank; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Public read listening_word_bank" ON public.construct_sentence_word_bank FOR SELECT USING (true);
+
+
+--
+-- Name: match_pairs_data Public read match_pairs; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Public read match_pairs" ON public.match_pairs_data FOR SELECT USING (true);
+
+
+--
+-- Name: mcq_options Public read mcq_options; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Public read mcq_options" ON public.mcq_options FOR SELECT USING (true);
+
+
+--
+-- Name: typing_data Public read pure_typing; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Public read pure_typing" ON public.typing_data FOR SELECT USING (true);
+
+
+--
+-- Name: questions Public read questions; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Public read questions" ON public.questions FOR SELECT USING (true);
+
+
+--
+-- Name: sections Public read sections; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Public read sections" ON public.sections FOR SELECT USING (true);
+
+
+--
+-- Name: users Users can create themselves; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users can create themselves" ON public.users FOR INSERT WITH CHECK ((auth.uid() = id));
+
+
+--
+-- Name: users Users can view themselves; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users can view themselves" ON public.users FOR SELECT USING ((id = auth.uid()));
+
+
+--
+-- Name: user_grammar_progress Users manage their grammar progress; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users manage their grammar progress" ON public.user_grammar_progress USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: user_lesson_progress Users manage their lesson progress; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users manage their lesson progress" ON public.user_lesson_progress USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: user_question_attempts Users manage their question attempts; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users manage their question attempts" ON public.user_question_attempts USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: user_streak_history Users manage their streak history; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users manage their streak history" ON public.user_streak_history USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: allowed_emails; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.allowed_emails ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: construct_sentence_word_bank; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.construct_sentence_word_bank ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: fill_in_blank_data; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.fill_in_blank_data ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: grammar_questions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.grammar_questions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: grammar_topics; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.grammar_topics ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: lessons; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.lessons ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: levels; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.levels ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: match_pairs_data; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.match_pairs_data ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mcq_options; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mcq_options ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: questions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.questions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: sections; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.sections ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: typing_data; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.typing_data ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: user_grammar_progress; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_grammar_progress ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: user_lesson_progress; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_lesson_progress ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: user_question_attempts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_question_attempts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: user_streak_history; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_streak_history ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: users; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict qwIiSZDfx1xDDLxhrcQfAeOL3OHBzuvlmphPX0BRxMKReCPrFqDmEaeCRQabqy2
+
