@@ -15,6 +15,7 @@ import { FillInBlankQuestion } from "@/components/practice/FillInBlankQuestion";
 import { ConstructSentenceQuestion } from "@/components/practice/ConstructSentenceQuestion";
 import { TypingQuestion } from "@/components/practice/TypingQuestion";
 import { MatchPairsQuestion } from "@/components/practice/MatchPairsQuestion";
+import { EncouragementOverlay } from "@/components/practice/EncouragementOverlay";
 
 export default function GrammarPracticeSession() {
   const { topicId } = useLocalSearchParams<{ topicId: string }>();
@@ -29,13 +30,16 @@ export default function GrammarPracticeSession() {
   const [questions, setQuestions] = useState<GrammarQuestionWithData[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [xp, setXp] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [saving, setSaving] = useState(false);
   const [topicName, setTopicName] = useState("");
+  const [showEncouragement, setShowEncouragement] = useState(false);
 
   // Refs to avoid stale-state reads in finishSession (React batches setState)
   const xpRef = useRef(0);
+  const streakRef = useRef(0);
   const correctCountRef = useRef(0);
 
   useEffect(() => {
@@ -45,10 +49,13 @@ export default function GrammarPracticeSession() {
     setCurrentIdx(0);
     setXp(0);
     xpRef.current = 0;
+    setStreak(0);
+    streakRef.current = 0;
     setCorrectCount(0);
     correctCountRef.current = 0;
     setIsFinished(false);
     setSaving(false);
+    setShowEncouragement(false);
 
     const fetch = async () => {
       setLoading(true);
@@ -105,6 +112,18 @@ export default function GrammarPracticeSession() {
     correctCountRef.current += 1;
     setXp(xpRef.current);
     setCorrectCount(correctCountRef.current);
+  };
+
+  const handleFirstAnswer = (isCorrect: boolean) => {
+    if (isCorrect) {
+      streakRef.current += 1;
+      if ([4, 9, 13, 17].includes(streakRef.current)) {
+        setShowEncouragement(true);
+      }
+    } else {
+      streakRef.current = 0;
+    }
+    setStreak(streakRef.current);
   };
 
   const nextQuestion = () => {
@@ -168,15 +187,15 @@ export default function GrammarPracticeSession() {
 
     switch (question.question_type) {
       case "mcq":
-        return <McqQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <McqQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       case "fill_in_blank":
-        return <FillInBlankQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <FillInBlankQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       case "construct_sentence":
-        return <ConstructSentenceQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <ConstructSentenceQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       case "typing":
-        return <TypingQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <TypingQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       case "match_pairs":
-        return <MatchPairsQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <MatchPairsQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       default:
         return (
           <View className="flex-1 mt-4">
@@ -253,6 +272,12 @@ export default function GrammarPracticeSession() {
       <View className="flex-1 px-4 mt-2">
         {renderQuestion()}
       </View>
+      
+      <EncouragementOverlay 
+        visible={showEncouragement} 
+        streak={streakRef.current} 
+        onFinish={() => setShowEncouragement(false)} 
+      />
     </SafeAreaView>
   );
 }

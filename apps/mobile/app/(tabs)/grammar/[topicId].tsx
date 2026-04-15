@@ -1,8 +1,7 @@
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, useWindowDimensions } from "react-native";
+import { View, Text, TouchableOpacity, ActivityIndicator, useWindowDimensions, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useEffect, useState, useRef } from "react";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
-import { Animated } from "react-native";
 import RenderHtml from "react-native-render-html";
 import { supabase } from "@/lib/supabase";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -22,11 +21,34 @@ export default function GrammarTopicScreen() {
   const [questionCount, setQuestionCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  // Scroll logic for floating button
-  const [showFloatingButton, setShowFloatingButton] = useState(false);
+  // Scroll logic for floating CTA button
   const [bottomButtonY, setBottomButtonY] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const scrollViewRef = useRef<any>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
-  const scrollViewRef = useRef<ScrollView>(null);
+
+  // We only show the floating button if the content is tall enough to push the real CTA off-screen
+  const isContentScrollable = bottomButtonY > 0 && viewportHeight > 0 && bottomButtonY > viewportHeight - 50;
+
+  const floatingOpacity = scrollY.interpolate({
+    inputRange: [
+      -100,
+      0,
+      Math.max(0, bottomButtonY - viewportHeight - 20),
+      Math.max(0, bottomButtonY - viewportHeight + 10)
+    ],
+    outputRange: [1, 1, 1, 0],
+    extrapolate: "clamp",
+  });
+
+  const floatingTranslateY = scrollY.interpolate({
+    inputRange: [
+      Math.max(0, bottomButtonY - viewportHeight - 20),
+      Math.max(0, bottomButtonY - viewportHeight + 10)
+    ],
+    outputRange: [0, 20],
+    extrapolate: "clamp",
+  });
 
   useEffect(() => {
     if (!Number.isFinite(id)) return;
@@ -122,30 +144,19 @@ export default function GrammarTopicScreen() {
         </TouchableOpacity>
       </View>
 
-      <Animated.ScrollView 
-        ref={scrollViewRef as any}
+      <Animated.ScrollView
+        ref={scrollViewRef}
         className="flex-1" 
         contentContainerClassName="px-4 pb-10"
+        onLayout={(event) => {
+          const height = event.nativeEvent.layout.height;
+          setViewportHeight(height);
+        }}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          {
-            useNativeDriver: true,
-            listener: (event: any) => {
-              const y = event.nativeEvent.contentOffset.y;
-              // If the bottom button coordinates are known, hide the floating button when it enters the viewport
-              if (bottomButtonY > 0) {
-                const screenBottom = y + width * 2; // Rough estimate using layout height
-                const isBottomVisible = y + event.nativeEvent.layoutMeasurement.height >= bottomButtonY - 50;
-                setShowFloatingButton(!isBottomVisible);
-              }
-            }
-          }
+          { useNativeDriver: true }
         )}
         scrollEventThrottle={16}
-        onContentSizeChange={(w, h) => {
-           // If content is short enough that everything fits on screen without scrolling, hide it
-           // Otherwise wait until scroll layout decides
-        }}
       >
         {/* Header */}
         <Text className="text-xs font-semibold text-primary uppercase tracking-wider mb-1 mt-2">
@@ -173,12 +184,8 @@ export default function GrammarTopicScreen() {
         {questionCount > 0 ? (
           <TouchableOpacity
             onLayout={(e) => {
-              setBottomButtonY(e.nativeEvent.layout.y);
-              // Show floating button initially if the button is below the screen
-              // (assuming typical screen height ~800, subtract header)
-              if (e.nativeEvent.layout.y > 600) {
-                setShowFloatingButton(true);
-              }
+              const y = e.nativeEvent.layout.y;
+              setBottomButtonY(y);
             }}
             className="bg-primary rounded-2xl py-4 items-center mb-4"
             activeOpacity={0.8}
@@ -195,33 +202,24 @@ export default function GrammarTopicScreen() {
         )}
       </Animated.ScrollView>
 
-      {/* Floating Jump Button */}
-      {showFloatingButton && questionCount > 0 && (
+      {/* Floating Start Practice Button */}
+      {isContentScrollable && questionCount > 0 && (
         <Animated.View 
-          className="absolute bottom-6 left-4 right-4 z-50"
-          style={{
-            opacity: scrollY.interpolate({
-              inputRange: [0, Math.max(1, bottomButtonY - 800)],
-              outputRange: [1, 0],
-              extrapolate: 'clamp'
-            })
+          className="absolute bottom-6 left-4 right-4 z-50 pointer-events-box-none"
+          style={{ 
+            opacity: floatingOpacity,
+            transform: [{ translateY: floatingTranslateY }]
           }}
         >
           <TouchableOpacity
-            className="bg-text-primary rounded-full py-3 px-5 flex-row items-center justify-center shadow-lg"
+            className="bg-primary rounded-2xl py-4 items-center shadow-lg"
             activeOpacity={0.9}
-            style={{ shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 5 }}
-            onPress={() => {
-              const current = scrollViewRef.current as any;
-              if (current?.scrollTo) {
-                current.scrollTo({ y: bottomButtonY, animated: true });
-              } else if (current?.getNode?.()?.scrollTo) {
-                current.getNode().scrollTo({ y: bottomButtonY, animated: true });
-              }
-            }}
+            style={{ shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 }}
+            onPress={() => router.push(`/(tabs)/grammar/practice/${id}` as any)}
           >
-            <IconSymbol name="arrow.down.circle.fill" size={20} color={colorScheme === 'dark' ? '#111827' : '#FFFFFF'} />
-            <Text className="text-bg font-bold ml-2">Jump to questions</Text>
+            <Text className="text-white font-bold text-base">
+              Start Practice · {questionCount} question{questionCount !== 1 ? "s" : ""}
+            </Text>
           </TouchableOpacity>
         </Animated.View>
       )}

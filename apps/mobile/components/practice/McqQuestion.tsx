@@ -8,12 +8,16 @@ import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 interface Props {
   question: QuestionWithMcq;
   onContinue: () => void;
+  streak?: number;
+  onFirstAnswer?: (isCorrect: boolean) => void;
 }
 
-export function McqQuestion({ question, onContinue }: Props) {
+export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [hasAnswered, setHasAnswered] = useState(false);
 
   // Square image properties for the new compact flex-row layout
   const imageSize = 80;
@@ -23,6 +27,8 @@ export function McqQuestion({ question, onContinue }: Props) {
     setSelectedOptionId(null);
     setIsChecking(false);
     setIsCorrect(null);
+    setWrongAttempts(0);
+    setHasAnswered(false);
   }, [question.id]);
 
   useEffect(() => {
@@ -52,6 +58,15 @@ export function McqQuestion({ question, onContinue }: Props) {
 
     setIsChecking(true);
     setIsCorrect(option.is_correct);
+
+    if (!hasAnswered) {
+      setHasAnswered(true);
+      onFirstAnswer?.(option.is_correct);
+    }
+
+    if (!option.is_correct) {
+      setWrongAttempts(prev => prev + 1);
+    }
   };
 
   return (
@@ -71,7 +86,7 @@ export function McqQuestion({ question, onContinue }: Props) {
             let textClass = "text-text-primary";
 
             if (isChecking) {
-              if (isSelected && isCorrect) {
+              if ((isSelected && isCorrect) || (wrongAttempts >= 3 && option.is_correct)) {
                 borderClass = "border-success";
                 bgClass = "bg-success/10";
                 textClass = "text-success";
@@ -131,15 +146,27 @@ export function McqQuestion({ question, onContinue }: Props) {
               size={24}
               color={isCorrect ? "#10B981" : "#EF4444"}
             />
-            <Text className={`ml-3 font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
-              {isCorrect ? "Correct!" : "Not quite, try again."}
-            </Text>
+            <View className="ml-3 flex-1">
+              <Text className={`font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
+                {isCorrect ? "Correct!" : "Not quite, try again."}
+              </Text>
+              {!isCorrect && wrongAttempts < 3 && (
+                <Text className="text-error mt-1">
+                  Answer will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
+                </Text>
+              )}
+              {!isCorrect && wrongAttempts >= 3 && (
+                <Text className="text-error mt-1 font-medium">
+                  The correct answer is highlighted above.
+                </Text>
+              )}
+            </View>
           </View>
         )}
 
         <TouchableOpacity
           className={`rounded-xl py-4 items-center ${selectedOptionId !== null ? "bg-primary" : "bg-surface border border-border"}`}
-          disabled={selectedOptionId === null}
+          disabled={selectedOptionId === null && !isChecking}
           onPress={handleCheck}
         >
           <Text className={`font-bold text-lg ${selectedOptionId !== null ? "text-white" : "text-text-muted"}`}>

@@ -24,12 +24,12 @@ import { ConstructSentenceForm } from '../questions/forms/ConstructSentenceForm'
 import { MatchPairsForm } from '../questions/forms/MatchPairsForm';
 import { TypingForm } from '../questions/forms/TypingForm';
 import type { CreateMcqOption } from '@repo/shared';
-import { CircleDot, Languages, Headphones, Link2, Keyboard } from 'lucide-react';
+import { CircleDot, Type, ListOrdered, Link2, Keyboard } from 'lucide-react';
 
 const typeOptions: { value: QuestionType; label: string; icon: typeof CircleDot; color: string }[] = [
   { value: 'mcq', label: 'Multiple Choice', icon: CircleDot, color: '#3b82f6' },
-  { value: 'fill_in_blank', label: 'Fill In Blank', icon: Languages, color: '#22c55e' },
-  { value: 'construct_sentence', label: 'Construct Sentence', icon: Headphones, color: '#a855f7' },
+  { value: 'fill_in_blank', label: 'Fill In Blank', icon: Type, color: '#22c55e' },
+  { value: 'construct_sentence', label: 'Construct Sentence', icon: ListOrdered, color: '#a855f7' },
   { value: 'match_pairs', label: 'Match Pairs', icon: Link2, color: '#f97316' },
   { value: 'typing', label: 'Typing', icon: Keyboard, color: '#ef4444' },
 ];

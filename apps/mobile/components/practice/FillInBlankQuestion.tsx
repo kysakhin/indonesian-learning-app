@@ -9,12 +9,16 @@ import { fuzzyTextMatch } from "@/utils/text";
 interface Props {
   question: QuestionWithFillInBlank;
   onContinue: () => void;
+  streak?: number;
+  onFirstAnswer?: (isCorrect: boolean) => void;
 }
 
-export function FillInBlankQuestion({ question, onContinue }: Props) {
+export function FillInBlankQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
   const [answer, setAnswer] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [hasAnswered, setHasAnswered] = useState(false);
   const { width: screenWidth } = useWindowDimensions();
 
   const questionImageUrl = question.question_image_url;
@@ -56,6 +60,13 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
     const urls: (string | null | undefined)[] = [];
     urls.push(data.correct_answer_audio_url);
     void preloadAudioUrls(urls);
+    
+    // Reset state on new question
+    setAnswer("");
+    setIsChecking(false);
+    setIsCorrect(null);
+    setWrongAttempts(0);
+    setHasAnswered(false);
   }, [question.question_text, data.correct_answer_audio_url]);
 
   const handleCheck = () => {
@@ -75,6 +86,15 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
     setIsChecking(true);
     const isAnsCorrect = fuzzyTextMatch(answer, data.correct_answer, data.accepted_alternatives || []);
     setIsCorrect(isAnsCorrect);
+
+    if (!hasAnswered) {
+      setHasAnswered(true);
+      onFirstAnswer?.(isAnsCorrect);
+    }
+
+    if (!isAnsCorrect) {
+      setWrongAttempts(prev => prev + 1);
+    }
 
     if (isAnsCorrect && successAudioUrl) {
       void playAudioUrl(successAudioUrl);
@@ -133,7 +153,7 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
           </View>
         </View>
 
-        {isChecking && !isCorrect && (
+        {isChecking && !isCorrect && wrongAttempts >= 3 && (
           <View className="mt-4 bg-surface p-4 rounded-xl border border-border">
             <Text className="text-text-muted text-sm mb-1">Correct Answer:</Text>
             <View className="flex-row items-center">
@@ -158,9 +178,16 @@ export function FillInBlankQuestion({ question, onContinue }: Props) {
               size={24}
               color={isCorrect ? "#10B981" : "#EF4444"}
             />
-            <Text className={`ml-3 font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
-              {isCorrect ? "Correct!" : "Try again"}
-            </Text>
+            <View className="ml-3 flex-1">
+              <Text className={`font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
+                {isCorrect ? "Correct!" : "Try again"}
+              </Text>
+              {!isCorrect && wrongAttempts < 3 && (
+                <Text className="text-error mt-1">
+                  Answer will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
+                </Text>
+              )}
+            </View>
           </View>
         )}
 
