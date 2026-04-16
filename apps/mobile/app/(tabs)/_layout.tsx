@@ -74,6 +74,16 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
+        name="profile/index"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color }) => (
+            <IconSymbol name="person.fill" size={26} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
         name="words/level/[levelId]"
         options={{
           href: null, // hide from tab bar

@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Animated } from 'react-native';
 import LottieView from 'lottie-react-native';
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Text } from 'react-native';
 
 const MESSAGES = [
   "Wow! {streak} in a row!",

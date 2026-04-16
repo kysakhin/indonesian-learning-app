@@ -20,29 +20,29 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
   const [hasAnswered, setHasAnswered] = useState(false);
 
   const data = question.typing_data;
-  if (!data) {
-    return (
-      <View className="flex-1 justify-between flex-col">
-        <View>
-          <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-            {question.question_text || "Typing question"}
-          </Text>
-          <Text className="text-text-muted">
-            This question is missing its typing data. Please re-save it in the admin panel.
-          </Text>
-        </View>
+  // if (!data) {
+  //   return (
+  //     <View className="flex-1 justify-between flex-col">
+  //       <View>
+  //         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
+  //           {question.question_text || "Typing question"}
+  //         </Text>
+  //         <Text className="text-text-muted">
+  //           This question is missing its typing data. Please re-save it in the admin panel.
+  //         </Text>
+  //       </View>
 
-        <View className="mt-8 mb-6">
-          <TouchableOpacity
-            className="bg-primary rounded-xl py-4 items-center"
-            onPress={onContinue}
-          >
-            <Text className="text-white font-bold text-lg">Skip</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
+  //       <View className="mt-8 mb-6">
+  //         <TouchableOpacity
+  //           className="bg-primary rounded-xl py-4 items-center"
+  //           onPress={onContinue}
+  //         >
+  //           <Text className="text-white font-bold text-lg">Skip</Text>
+  //         </TouchableOpacity>
+  //       </View>
+  //     </View>
+  //   );
+  // }
 
   // The audio the student needs to listen to and type out.
   const listeningAudioUrl = data.correct_indonesian_audio_url;

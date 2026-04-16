@@ -8,6 +8,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuth } from "@/context/AuthContext";
 import type { QuestionWithData } from "@repo/shared";
 import { cleanupAudioCache, configureAudioUrls } from "@/lib/audio";
+import { updateUserActivity } from "@/lib/progress";
 
 import { McqQuestion } from "@/components/practice/McqQuestion";
 import { FillInBlankQuestion } from "@/components/practice/FillInBlankQuestion";
@@ -111,9 +112,11 @@ export default function LessonPracticeSession() {
   };
 
   const getTriggerPoints = (lessonLength: number) => {
-    const percentages = [0.2, 0.4, 0.7, 0.9];
+    const early = [2];
+    const percentages = [0.35, 0.6, 0.85];
 
-    return percentages.map((percentage) => Math.max(1, Math.floor(lessonLength * percentage)));
+    const dynamic = percentages.map(p => Math.round(lessonLength * p));
+    return [...new Set([...early, ...dynamic])].sort((a, b) => a - b);
   }
 
   const triggerPoints = getTriggerPoints(questions.length);
@@ -166,7 +169,11 @@ export default function LessonPracticeSession() {
           completed_at: new Date().toISOString(),
         });
 
-      // Also update total XP in user profile. For now, we'll let existing triggers or logic handle total XP if needed.
+      await updateUserActivity({
+        userId,
+        xpEarned: xpRef.current,
+        lastLessonId: Number(id),
+      });
     } catch (e) {
       console.error("Error saving progress:", e);
     } finally {

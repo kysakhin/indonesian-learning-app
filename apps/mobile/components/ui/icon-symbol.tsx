@@ -31,6 +31,7 @@ const MAPPING = {
   'text.book.closed.fill': 'menu-book',
   'checkmark.seal.fill': 'verified',
   'checkmark.circle.fill': 'check-circle',
+  'person.fill': 'person',
 } as IconMapping;
 
 /**

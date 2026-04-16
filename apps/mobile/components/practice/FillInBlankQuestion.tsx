@@ -27,29 +27,29 @@ export function FillInBlankQuestion({ question, onContinue, streak = 0, onFirstA
   const imageHeight = 160;
 
   const data = question.fill_in_blank_data;
-  if (!data) {
-    return (
-      <View className="flex-1 justify-between flex-col">
-        <View>
-          <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-            Fill in the blank
-          </Text>
-          <Text className="text-text-muted">
-            This question is missing its fill-in-blank data. Please re-save it in the admin panel.
-          </Text>
-        </View>
+  // if (!data) {
+  //   return (
+  //     <View className="flex-1 justify-between flex-col">
+  //       <View>
+  //         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
+  //           Fill in the blank
+  //         </Text>
+  //         <Text className="text-text-muted">
+  //           This question is missing its fill-in-blank data. Please re-save it in the admin panel.
+  //         </Text>
+  //       </View>
 
-        <View className="mt-8 mb-6">
-          <TouchableOpacity
-            className="bg-primary rounded-xl py-4 items-center"
-            onPress={onContinue}
-          >
-            <Text className="text-white font-bold text-lg">Skip</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
+  //       <View className="mt-8 mb-6">
+  //         <TouchableOpacity
+  //           className="bg-primary rounded-xl py-4 items-center"
+  //           onPress={onContinue}
+  //         >
+  //           <Text className="text-white font-bold text-lg">Skip</Text>
+  //         </TouchableOpacity>
+  //       </View>
+  //     </View>
+  //   );
+  // }
   const sentenceTemplate = question.question_text?.trim() || "___";
   const successAudioUrl = data.correct_answer_audio_url;
 

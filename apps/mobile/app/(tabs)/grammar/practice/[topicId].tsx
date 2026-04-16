@@ -8,6 +8,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuth } from "@/context/AuthContext";
 import type { GrammarQuestionWithData } from "@repo/shared";
 import { cleanupAudioCache, configureAudioUrls } from "@/lib/audio";
+import { updateUserActivity } from "@/lib/progress";
 
 // Reuse the same question UI components as lessons
 import { McqQuestion } from "@/components/practice/McqQuestion";
@@ -164,11 +165,11 @@ export default function GrammarPracticeSession() {
         completed_at: status === "completed" ? new Date().toISOString() : null,
       });
 
-      // Update last_grammar_topic_id on the user record
-      await supabase
-        .from("users")
-        .update({ last_grammar_topic_id: id })
-        .eq("id", userId);
+      await updateUserActivity({
+        userId,
+        xpEarned: finalXpEarned,
+        lastGrammarTopicId: id,
+      });
     } catch (e) {
       console.error("Error saving grammar progress:", e);
     } finally {

@@ -13,7 +13,6 @@ interface Props {
 }
 
 export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
-  const { width: screenWidth } = useWindowDimensions();
   // Fixed square size for match pair images
   const imageSize = 90;
 
