@@ -7,9 +7,9 @@ import { DashboardPage } from './pages/DashboardPage';
 import { StatsPage } from './pages/StatsPage';
 import { PracticePage } from './pages/practice/PracticePage';
 import { LevelsPage } from './pages/levels/LevelsPage';
-import { LevelDetailPage } from './pages/levels/LevelDetailPage';
-import { SectionDetailPage } from './pages/sections/SectionDetailPage';
+import { VocabularyPage } from './pages/levels/VocabularyPage';
 import { LessonDetailPage } from './pages/lessons/LessonDetailPage';
+import { LessonPreviewPage } from './pages/lessons/LessonPreviewPage';
 import { QuestionCreatePage } from './pages/questions/QuestionCreatePage';
 import { QuestionEditPage } from './pages/questions/QuestionEditPage';
 import { GrammarTopicsPage } from './pages/grammar/GrammarTopicsPage';
@@ -38,9 +38,9 @@ function App() {
             <Route path="/grammar/questions/:id/edit" element={<GrammarQuestionEditPage />} />
             <Route path="/practice" element={<PracticePage />} />
             <Route path="/levels" element={<LevelsPage />} />
-            <Route path="/levels/:id" element={<LevelDetailPage />} />
-            <Route path="/levels/:id/sections/:sectionId" element={<SectionDetailPage />} />
+            <Route path="/vocabulary" element={<VocabularyPage />} />
             <Route path="/lessons/:lessonId" element={<LessonDetailPage />} />
+            <Route path="/lessons/:lessonId/preview" element={<LessonPreviewPage />} />
             <Route path="/questions/new" element={<QuestionCreatePage />} />
             <Route path="/questions/:id/edit" element={<QuestionEditPage />} />
           </Route>

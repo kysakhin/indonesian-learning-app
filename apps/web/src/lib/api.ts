@@ -23,6 +23,20 @@ function unwrap<T>(result: { data: T | null; error: unknown }): T {
 
 // ─── Levels ─────────────────────────────────────────────────────
 
+export type LevelWithSections = Level & {
+  sections: (Section & { lessons: Lesson[] })[];
+};
+
+export async function getCurriculum(): Promise<LevelWithSections[]> {
+  const { data, error } = await supabase.from('levels').select('*, sections(*, lessons(*))').order('order_number');
+  if (error) throw error;
+  return (data as any[]).map(l => ({
+    ...l,
+    sections: (l.sections || []).sort((a: Section, b: Section) => a.order_number - b.order_number)
+      .map((s: any) => ({ ...s, lessons: (s.lessons || []).sort((a: Lesson, b: Lesson) => a.order_number - b.order_number) }))
+  }));
+}
+
 export async function getLevels(): Promise<Level[]> {
   return unwrap(await supabase.from('levels').select('*').order('order_number'));
 }
