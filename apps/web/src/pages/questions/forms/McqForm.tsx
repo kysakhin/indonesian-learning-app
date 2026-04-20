@@ -28,6 +28,7 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
     ]
   );
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const updateOption = (index: number, patch: Partial<Omit<CreateMcqOption, 'question_id'>>) => {
     setOptions((prev) => prev.map((o, i) => (i === index ? { ...o, ...patch } : o)));
@@ -43,11 +44,25 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    const trimmed = options.map((o) => ({ ...o, option_text: o.option_text.trim() }));
+    const filled = trimmed.filter((o) => o.option_text.length > 0);
+    if (filled.length < 2) {
+      setFormError('Add at least two answer options with text.');
+      return;
+    }
+    if (!filled.some((o) => o.is_correct)) {
+      setFormError('Mark at least one option as correct.');
+      return;
+    }
+
+    const normalized = filled.map((o, i) => ({ ...o, order_number: i + 1 }));
     setSaving(true);
     try {
       const optionsWithAudio = await Promise.all(
-        options.map(async (option) => {
-          if (option.option_audio_url || !option.option_text.trim()) {
+        normalized.map(async (option) => {
+          if (option.option_audio_url || !option.option_text) {
             return option;
           }
 
@@ -72,8 +87,9 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-3" noValidate>
       <h3 className="text-sm font-semibold text-gray-700">Answer options</h3>
+      {formError && <p className="text-sm text-red-600">{formError}</p>}
 
       <div className="space-y-2">
         {options.map((opt, i) => (
@@ -95,7 +111,6 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
               value={opt.option_text}
               onChange={(e) => updateOption(i, { option_text: e.target.value })}
               placeholder={`Option ${i + 1}`}
-              required
               className="h-8 flex-1 text-sm"
             />
             <label className="flex items-center gap-1.5 pr-1 text-xs text-gray-600 whitespace-nowrap">

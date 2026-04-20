@@ -3,13 +3,18 @@ import type { ReactNode } from 'react';
 interface FormFieldProps {
   label: string;
   error?: string;
+  /** When true, label shows a required indicator (use with matching `required` on the control). */
+  required?: boolean;
   children: ReactNode;
 }
 
-export function FormField({ label, error, children }: FormFieldProps) {
+export function FormField({ label, error, required, children }: FormFieldProps) {
   return (
     <div className="mb-4">
-      <label className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
+      <label className="mb-1 block text-sm font-medium text-gray-700">
+        {label}
+        {required ? <span className="text-red-500"> *</span> : null}
+      </label>
       {children}
       {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
     </div>

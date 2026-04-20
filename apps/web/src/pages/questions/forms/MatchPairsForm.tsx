@@ -31,6 +31,7 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
     initial ?? Array.from({ length: 5 }, (_, i) => emptyPair(i + 1))
   );
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const updatePair = (index: number, patch: Partial<Pair>) => {
     setPairs((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
@@ -48,20 +49,37 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    const complete = pairs
+      .map((p) => ({
+        ...p,
+        dutch_word: p.dutch_word.trim(),
+        indonesian_word: p.indonesian_word.trim(),
+      }))
+      .filter((p) => p.dutch_word.length > 0 && p.indonesian_word.length > 0);
+
+    if (complete.length < 2) {
+      setFormError('Add at least two pairs with both Dutch and Indonesian text.');
+      return;
+    }
+
     setSaving(true);
     try {
-      await onSave(pairs);
+      await onSave(complete);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Match Pairs</h3>
       <p className="text-xs text-gray-400">
-        Define Dutch ↔ Indonesian word pairs for matching. Audio will be generated automatically on save.
+        Define Dutch ↔ Indonesian word pairs for matching. Audio will be generated automatically on save. Empty rows are
+        ignored.
       </p>
+      {formError && <p className="text-sm text-red-600">{formError}</p>}
 
       {pairs.map((pair, i) => (
         <div key={i} className="rounded-lg border border-gray-200 bg-gray-50 p-4">
@@ -78,14 +96,12 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
               <Input
                 value={pair.dutch_word}
                 onChange={(e) => updatePair(i, { dutch_word: e.target.value })}
-                required
               />
             </FormField>
             <FormField label="Indonesian Word">
               <Input
                 value={pair.indonesian_word}
                 onChange={(e) => updatePair(i, { indonesian_word: e.target.value })}
-                required
               />
             </FormField>
           </div>

@@ -67,6 +67,8 @@ export function GrammarQuestionEditPage() {
   const [loading, setLoading] = useState(true);
   const [questionText, setQuestionText] = useState('');
   const [points, setPoints] = useState(10);
+  const [fillBlankSentenceError, setFillBlankSentenceError] = useState('');
+  const [editContextError, setEditContextError] = useState('');
   const [questionImageUrl, setQuestionImageUrl] = useState<string | null>(null);
   const [imageCropData, setImageCropData] = useState<ImageCropData | null>(null);
 
@@ -175,7 +177,17 @@ export function GrammarQuestionEditPage() {
     });
   };
 
+  const validateEditContext = (): boolean => {
+    setEditContextError('');
+    if (!Number.isFinite(points) || points < 1) {
+      setEditContextError('Points must be at least 1.');
+      return false;
+    }
+    return true;
+  };
+
   const handleMcqSave = async (options: Omit<CreateMcqOption, 'question_id'>[]) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteGrammarMcqOptions(questionId);
     await createGrammarMcqOptions(questionId, options);
@@ -183,6 +195,7 @@ export function GrammarQuestionEditPage() {
   };
 
   const handleFillInBlankSave = async (data: { correct_answer: string; accepted_alternatives: string[] }) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteGrammarFillInBlankData(questionId);
     await createGrammarFillInBlankData(questionId, {
@@ -200,6 +213,7 @@ export function GrammarQuestionEditPage() {
   };
 
   const handleConstructSentenceSave = async (data: { word_bank: { word: string; correct_position: number; is_distractor: boolean }[] }) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteGrammarConstructSentenceWordBank(questionId);
     const savedWords = await createGrammarConstructSentenceWordBank(questionId, data.word_bank);
@@ -220,6 +234,7 @@ export function GrammarQuestionEditPage() {
     indonesian_image_url?: string | null;
     image_crop_data?: ImageCropData | null;
   }[]) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteGrammarMatchPairs(questionId);
     const savedPairs = await createGrammarMatchPairs(
@@ -245,6 +260,7 @@ export function GrammarQuestionEditPage() {
   };
 
   const handleTypingSave = async (data: { correct_indonesian: string; accepted_alternatives: string[] }) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteGrammarTypingData(questionId);
     await createGrammarTypingData(questionId, {
@@ -275,10 +291,17 @@ export function GrammarQuestionEditPage() {
       <p className="text-sm text-gray-500 mb-6">{TYPE_LABELS[question.question_type]}</p>
 
       <div className="space-y-4 mb-8">
-        <FormField label={question.question_type === 'fill_in_blank' ? 'Sentence (use ___ for the blank)' : 'Question Text'}>
+        <FormField
+          label={question.question_type === 'fill_in_blank' ? 'Sentence (use ___ for the blank)' : 'Question Text'}
+          required={question.question_type === 'fill_in_blank'}
+          error={question.question_type === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
+        >
           <Input
             value={questionText}
-            onChange={(e) => setQuestionText(e.target.value)}
+            onChange={(e) => {
+              setQuestionText(e.target.value);
+              if (fillBlankSentenceError) setFillBlankSentenceError('');
+            }}
             placeholder={question.question_type === 'fill_in_blank' ? '_____ berwarna merah.' : 'Question text'}
             required={question.question_type === 'fill_in_blank'}
           />
@@ -299,8 +322,17 @@ export function GrammarQuestionEditPage() {
         )}
 
         <div className="grid grid-cols-2 gap-4">
-          <FormField label="Points">
-            <Input type="number" min={1} value={points} onChange={(e) => setPoints(Number(e.target.value))} required />
+          <FormField label="Points" required error={editContextError || undefined}>
+            <Input
+              type="number"
+              min={1}
+              value={points}
+              onChange={(e) => {
+                setPoints(Number(e.target.value));
+                if (editContextError) setEditContextError('');
+              }}
+              required
+            />
           </FormField>
         </div>
       </div>
@@ -309,7 +341,12 @@ export function GrammarQuestionEditPage() {
         <McqForm onSave={handleMcqSave} initialOptions={mcqInitial} />
       )}
       {question.question_type === 'fill_in_blank' && fillInBlankInitial && (
-        <FillInBlankForm onSave={handleFillInBlankSave} initial={fillInBlankInitial} />
+        <FillInBlankForm
+          onSave={handleFillInBlankSave}
+          initial={fillInBlankInitial}
+          blankSentence={questionText}
+          onBlankSentenceError={(msg) => setFillBlankSentenceError(msg ?? '')}
+        />
       )}
       {question.question_type === 'construct_sentence' && constructSentenceInitial && (
         <ConstructSentenceForm onSave={handleConstructSentenceSave} initial={constructSentenceInitial} />

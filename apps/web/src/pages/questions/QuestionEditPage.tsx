@@ -68,6 +68,8 @@ export function QuestionEditPage() {
   const [loading, setLoading] = useState(true);
   const [questionText, setQuestionText] = useState('');
   const [points, setPoints] = useState(10);
+  const [fillBlankSentenceError, setFillBlankSentenceError] = useState('');
+  const [editContextError, setEditContextError] = useState('');
 
   // Question-level image (for fill_in_blank)
   const [questionImageUrl, setQuestionImageUrl] = useState<string | null>(null);
@@ -184,7 +186,17 @@ export function QuestionEditPage() {
     });
   };
 
+  const validateEditContext = (): boolean => {
+    setEditContextError('');
+    if (!Number.isFinite(points) || points < 1) {
+      setEditContextError('Points must be at least 1.');
+      return false;
+    }
+    return true;
+  };
+
   const handleMcqSave = async (options: Omit<CreateMcqOption, 'question_id'>[]) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteMcqOptions(questionId);
     await createMcqOptions(options.map((o) => ({ ...o, question_id: questionId })));
@@ -195,6 +207,7 @@ export function QuestionEditPage() {
     correct_answer: string;
     accepted_alternatives: string[];
   }) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteFillInBlankData(questionId);
     await createFillInBlankData({
@@ -220,6 +233,7 @@ export function QuestionEditPage() {
   };
 
   const handleConstructSentenceSave = async (data: { word_bank: { word: string; correct_position: number; is_distractor: boolean }[] }) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteConstructSentenceWordBank(questionId);
 
@@ -248,6 +262,7 @@ export function QuestionEditPage() {
     indonesian_image_url?: string | null;
     image_crop_data?: ImageCropData | null;
   }[]) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteMatchPairs(questionId);
     const savedPairs = await createMatchPairs(
@@ -281,6 +296,7 @@ export function QuestionEditPage() {
     correct_indonesian: string;
     accepted_alternatives: string[];
   }) => {
+    if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteTypingData(questionId);
     await createTypingData({
@@ -319,10 +335,15 @@ export function QuestionEditPage() {
       <div className="space-y-4 mb-8">
         <FormField
           label={question.question_type === 'fill_in_blank' ? 'Sentence (use ___ for the blank)' : 'Question Text'}
+          required={question.question_type === 'fill_in_blank'}
+          error={question.question_type === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
         >
           <Input
             value={questionText}
-            onChange={(e) => setQuestionText(e.target.value)}
+            onChange={(e) => {
+              setQuestionText(e.target.value);
+              if (fillBlankSentenceError) setFillBlankSentenceError('');
+            }}
             placeholder={
               question.question_type === 'fill_in_blank' ? '_____ berwarna merah.' : 'Question text'
             }
@@ -346,8 +367,17 @@ export function QuestionEditPage() {
         )}
 
         <div className="grid grid-cols-2 gap-4">
-          <FormField label="Points">
-            <Input type="number" min={1} value={points} onChange={(e) => setPoints(Number(e.target.value))} required />
+          <FormField label="Points" required error={editContextError || undefined}>
+            <Input
+              type="number"
+              min={1}
+              value={points}
+              onChange={(e) => {
+                setPoints(Number(e.target.value));
+                if (editContextError) setEditContextError('');
+              }}
+              required
+            />
           </FormField>
         </div>
       </div>
@@ -357,7 +387,12 @@ export function QuestionEditPage() {
         <McqForm onSave={handleMcqSave} initialOptions={mcqInitial} />
       )}
       {question.question_type === 'fill_in_blank' && fillInBlankInitial && (
-        <FillInBlankForm onSave={handleFillInBlankSave} initial={fillInBlankInitial} />
+        <FillInBlankForm
+          onSave={handleFillInBlankSave}
+          initial={fillInBlankInitial}
+          blankSentence={questionText}
+          onBlankSentenceError={(msg) => setFillBlankSentenceError(msg ?? '')}
+        />
       )}
       {question.question_type === 'construct_sentence' && constructSentenceInitial && (
         <ConstructSentenceForm onSave={handleConstructSentenceSave} initial={constructSentenceInitial} />

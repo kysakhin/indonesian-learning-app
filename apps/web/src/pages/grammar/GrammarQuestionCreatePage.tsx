@@ -59,6 +59,7 @@ export function GrammarQuestionCreatePage() {
   const [questionText, setQuestionText] = useState('');
   const [points, setPoints] = useState(10);
   const [fillBlankSentenceError, setFillBlankSentenceError] = useState('');
+  const [commonSaveError, setCommonSaveError] = useState('');
 
   const [questionImageUrl, setQuestionImageUrl] = useState<string | null>(null);
   const [imageCropData, setImageCropData] = useState<ImageCropData | null>(null);
@@ -66,6 +67,19 @@ export function GrammarQuestionCreatePage() {
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
     setStep('data');
+  };
+
+  const validateCreateContext = (): boolean => {
+    setCommonSaveError('');
+    if (!Number.isFinite(topicId) || topicId <= 0) {
+      setCommonSaveError('Invalid grammar topic. Open this screen from a topic again.');
+      return false;
+    }
+    if (!Number.isFinite(points) || points < 1) {
+      setCommonSaveError('Points must be at least 1.');
+      return false;
+    }
+    return true;
   };
 
   const createBaseQuestion = async () => {
@@ -82,6 +96,7 @@ export function GrammarQuestionCreatePage() {
   };
 
   const handleMcqSave = async (options: Omit<CreateMcqOption, 'question_id'>[]) => {
+    if (!validateCreateContext()) return;
     const q = await createBaseQuestion();
     await createGrammarMcqOptions(q.id, options);
     navigate(`/grammar/${topicId}`);
@@ -91,11 +106,7 @@ export function GrammarQuestionCreatePage() {
     correct_answer: string;
     accepted_alternatives: string[];
   }) => {
-    if (!questionText.trim()) {
-      setFillBlankSentenceError('Enter the sentence with ___ where the blank goes.');
-      return;
-    }
-    setFillBlankSentenceError('');
+    if (!validateCreateContext()) return;
     const q = await createBaseQuestion();
     await createGrammarFillInBlankData(q.id, {
       correct_answer: data.correct_answer,
@@ -115,6 +126,7 @@ export function GrammarQuestionCreatePage() {
   const handleConstructSentenceSave = async (data: {
     word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
   }) => {
+    if (!validateCreateContext()) return;
     const q = await createBaseQuestion();
     const savedWords = await createGrammarConstructSentenceWordBank(q.id, data.word_bank);
     await Promise.all(
@@ -136,6 +148,7 @@ export function GrammarQuestionCreatePage() {
       image_crop_data?: ImageCropData | null;
     }[]
   ) => {
+    if (!validateCreateContext()) return;
     const q = await createBaseQuestion();
     const savedPairs = await createGrammarMatchPairs(
       q.id,
@@ -161,6 +174,7 @@ export function GrammarQuestionCreatePage() {
     correct_indonesian: string;
     accepted_alternatives: string[];
   }) => {
+    if (!validateCreateContext()) return;
     const q = await createBaseQuestion();
     await createGrammarTypingData(q.id, {
       correct_indonesian: data.correct_indonesian,
@@ -216,12 +230,17 @@ export function GrammarQuestionCreatePage() {
           </div>
 
           <div className="space-y-4 rounded-lg border border-gray-200 p-4">
-            <FormField label="Question Text">
+            <FormField
+              label="Question Text"
+              required={selectedType === 'fill_in_blank'}
+              error={selectedType === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
+            >
               <Input
                 value={questionText}
                 onChange={(e) => {
                   setQuestionText(e.target.value);
                   if (fillBlankSentenceError) setFillBlankSentenceError('');
+                  if (commonSaveError) setCommonSaveError('');
                 }}
                 placeholder={
                   selectedType === 'fill_in_blank'
@@ -230,9 +249,6 @@ export function GrammarQuestionCreatePage() {
                 }
                 required={selectedType === 'fill_in_blank'}
               />
-              {selectedType === 'fill_in_blank' && fillBlankSentenceError && (
-                <p className="mt-1 text-sm text-red-600">{fillBlankSentenceError}</p>
-              )}
             </FormField>
 
             {selectedType === 'fill_in_blank' && (
@@ -250,12 +266,15 @@ export function GrammarQuestionCreatePage() {
             )}
 
             <div className="grid grid-cols-2 gap-4">
-              <FormField label="Points">
+              <FormField label="Points" required>
                 <Input
                   type="number"
                   min={1}
                   value={points}
-                  onChange={(e) => setPoints(Number(e.target.value))}
+                  onChange={(e) => {
+                    setPoints(Number(e.target.value));
+                    if (commonSaveError) setCommonSaveError('');
+                  }}
                   required
                 />
               </FormField>
@@ -268,8 +287,16 @@ export function GrammarQuestionCreatePage() {
             </Button>
           </div>
 
+          {commonSaveError && <p className="text-sm text-red-600">{commonSaveError}</p>}
+
           {selectedType === 'mcq' && <McqForm onSave={handleMcqSave} />}
-          {selectedType === 'fill_in_blank' && <FillInBlankForm onSave={handleFillInBlankSave} />}
+          {selectedType === 'fill_in_blank' && (
+            <FillInBlankForm
+              onSave={handleFillInBlankSave}
+              blankSentence={questionText}
+              onBlankSentenceError={(msg) => setFillBlankSentenceError(msg ?? '')}
+            />
+          )}
           {selectedType === 'construct_sentence' && (
             <ConstructSentenceForm onSave={handleConstructSentenceSave} />
           )}

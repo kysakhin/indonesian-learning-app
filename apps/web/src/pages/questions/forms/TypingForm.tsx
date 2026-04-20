@@ -17,6 +17,7 @@ export function TypingForm({ onSave, initial }: TypingFormProps) {
   const [correctIndo, setCorrectIndo] = useState(initial?.correct_indonesian ?? '');
   const [alternatives, setAlternatives] = useState<string[]>(initial?.accepted_alternatives ?? []);
   const [saving, setSaving] = useState(false);
+  const [answerError, setAnswerError] = useState<string | null>(null);
 
   const addAlternative = () => setAlternatives((prev) => [...prev, '']);
   const removeAlternative = (i: number) => setAlternatives((prev) => prev.filter((_, idx) => idx !== i));
@@ -25,10 +26,18 @@ export function TypingForm({ onSave, initial }: TypingFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAnswerError(null);
+
+    const trimmed = correctIndo.trim();
+    if (!trimmed) {
+      setAnswerError('Correct Indonesian text is required.');
+      return;
+    }
+
     setSaving(true);
     try {
       await onSave({
-        correct_indonesian: correctIndo,
+        correct_indonesian: trimmed,
         accepted_alternatives: alternatives.map((a) => a.trim()).filter(Boolean),
       });
     } finally {
@@ -37,14 +46,21 @@ export function TypingForm({ onSave, initial }: TypingFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Typing</h3>
       <p className="text-xs text-gray-400">
         Enter the Indonesian text. Audio will be generated automatically on save. Students will hear the audio and type what they hear.
       </p>
 
-      <FormField label="Correct Indonesian Text">
-        <Input value={correctIndo} onChange={(e) => setCorrectIndo(e.target.value)} placeholder="Selamat pagi" required />
+      <FormField label="Correct Indonesian Text" required error={answerError ?? undefined}>
+        <Input
+          value={correctIndo}
+          onChange={(e) => {
+            setCorrectIndo(e.target.value);
+            if (answerError) setAnswerError(null);
+          }}
+          placeholder="Selamat pagi"
+        />
       </FormField>
 
       <div>

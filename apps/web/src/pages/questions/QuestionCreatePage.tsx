@@ -59,6 +59,7 @@ export function QuestionCreatePage() {
   const [questionText, setQuestionText] = useState('');
   const [points, setPoints] = useState(10);
   const [fillBlankSentenceError, setFillBlankSentenceError] = useState('');
+  const [commonSaveError, setCommonSaveError] = useState('');
 
   // Question-level image (used for fill_in_blank)
   const [questionImageUrl, setQuestionImageUrl] = useState<string | null>(null);
@@ -67,6 +68,19 @@ export function QuestionCreatePage() {
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
     setStep('data');
+  };
+
+  const validateCreateContext = (): boolean => {
+    setCommonSaveError('');
+    if (!Number.isFinite(lessonId) || lessonId <= 0) {
+      setCommonSaveError('Invalid lesson. Open this screen from a lesson again.');
+      return false;
+    }
+    if (!Number.isFinite(points) || points < 1) {
+      setCommonSaveError('Points must be at least 1.');
+      return false;
+    }
+    return true;
   };
 
   const createBaseQuestion = async () => {
@@ -83,6 +97,7 @@ export function QuestionCreatePage() {
   };
 
   const handleMcqSave = async (options: Omit<CreateMcqOption, 'question_id'>[]) => {
+    if (!validateCreateContext()) return;
     const question = await createBaseQuestion();
     await createMcqOptions(options.map((o) => ({ ...o, question_id: question.id })));
     navigate(`/lessons/${lessonId}`);
@@ -92,11 +107,7 @@ export function QuestionCreatePage() {
     correct_answer: string;
     accepted_alternatives: string[];
   }) => {
-    if (!questionText.trim()) {
-      setFillBlankSentenceError('Enter the sentence with ___ where the blank goes.');
-      return;
-    }
-    setFillBlankSentenceError('');
+    if (!validateCreateContext()) return;
     const question = await createBaseQuestion();
     await createFillInBlankData({
       question_id: question.id,
@@ -121,6 +132,7 @@ export function QuestionCreatePage() {
   const handleConstructSentenceSave = async (data: {
     word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
   }) => {
+    if (!validateCreateContext()) return;
     const question = await createBaseQuestion();
     const savedWords = await createConstructSentenceWordBank(
       data.word_bank.map((w) => ({ ...w, question_id: question.id }))
@@ -149,6 +161,7 @@ export function QuestionCreatePage() {
       image_crop_data?: ImageCropData | null;
     }[]
   ) => {
+    if (!validateCreateContext()) return;
     const question = await createBaseQuestion();
     const savedPairs = await createMatchPairs(
       pairs.map((p) => ({
@@ -179,6 +192,7 @@ export function QuestionCreatePage() {
     correct_indonesian: string;
     accepted_alternatives: string[];
   }) => {
+    if (!validateCreateContext()) return;
     const question = await createBaseQuestion();
     await createTypingData({
       question_id: question.id,
@@ -241,12 +255,17 @@ export function QuestionCreatePage() {
           </div>
 
           <div className="space-y-4 rounded-lg border border-gray-200 p-4">
-            <FormField label="Question Text">
+            <FormField
+              label="Question Text"
+              required={selectedType === 'fill_in_blank'}
+              error={selectedType === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
+            >
               <Input
                 value={questionText}
                 onChange={(e) => {
                   setQuestionText(e.target.value);
                   if (fillBlankSentenceError) setFillBlankSentenceError('');
+                  if (commonSaveError) setCommonSaveError('');
                 }}
                 placeholder={
                   selectedType === 'fill_in_blank'
@@ -255,9 +274,6 @@ export function QuestionCreatePage() {
                 }
                 required={selectedType === 'fill_in_blank'}
               />
-              {selectedType === 'fill_in_blank' && fillBlankSentenceError && (
-                <p className="mt-1 text-sm text-red-600">{fillBlankSentenceError}</p>
-              )}
             </FormField>
 
             {/* Question-level image — only for fill_in_blank */}
@@ -276,12 +292,15 @@ export function QuestionCreatePage() {
             )}
 
             <div className="grid grid-cols-2 gap-4">
-              <FormField label="Points">
+              <FormField label="Points" required>
                 <Input
                   type="number"
                   min={1}
                   value={points}
-                  onChange={(e) => setPoints(Number(e.target.value))}
+                  onChange={(e) => {
+                    setPoints(Number(e.target.value));
+                    if (commonSaveError) setCommonSaveError('');
+                  }}
                   required
                 />
               </FormField>
@@ -294,11 +313,17 @@ export function QuestionCreatePage() {
             </Button>
           </div>
 
+          {commonSaveError && <p className="text-sm text-red-600">{commonSaveError}</p>}
+
           {selectedType === 'mcq' && (
             <McqForm onSave={handleMcqSave} />
           )}
           {selectedType === 'fill_in_blank' && (
-            <FillInBlankForm onSave={handleFillInBlankSave} />
+            <FillInBlankForm
+              onSave={handleFillInBlankSave}
+              blankSentence={questionText}
+              onBlankSentenceError={(msg) => setFillBlankSentenceError(msg ?? '')}
+            />
           )}
           {selectedType === 'construct_sentence' && (
             <ConstructSentenceForm onSave={handleConstructSentenceSave} />

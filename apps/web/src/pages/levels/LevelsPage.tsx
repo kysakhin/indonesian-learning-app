@@ -373,7 +373,7 @@ function LevelAccordion({
           <div className="text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-0.5">
             Level {level.order_number}
           </div>
-          <h2 className="text-lg font-bold text-gray-800 break-words line-clamp-1">
+          <h2 className="text-lg font-bold text-gray-800 wrap-break-word line-clamp-1">
             {level.name}
           </h2>
         </div>
@@ -508,7 +508,7 @@ function SectionAccordion({
           <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">
             Section {section.order_number}
           </div>
-          <h3 className="text-base font-bold text-gray-800 break-words">
+          <h3 className="text-base font-bold text-gray-800 wrap-break-word">
             {section.name}
           </h3>
         </div>
@@ -568,7 +568,7 @@ function SectionAccordion({
                     <div className="bg-blue-100 text-blue-700 h-6 w-6 rounded flex items-center justify-center text-xs font-bold shrink-0">
                       {lesson.order_number}
                     </div>
-                    <h4 className="text-sm font-semibold text-gray-800 break-words line-clamp-2">
+                    <h4 className="text-sm font-semibold text-gray-800 wrap-break-word line-clamp-2">
                       {lesson.name}
                     </h4>
                   </div>

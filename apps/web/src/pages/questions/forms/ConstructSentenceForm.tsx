@@ -23,6 +23,7 @@ export function ConstructSentenceForm({ onSave, initial }: ConstructSentenceForm
     initial?.word_bank ?? [{ word: '', correct_position: 0, is_distractor: false }]
   );
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const addWord = () => {
     setWords((prev) => [...prev, { word: '', correct_position: prev.length, is_distractor: false }]);
@@ -42,12 +43,20 @@ export function ConstructSentenceForm({ onSave, initial }: ConstructSentenceForm
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    const cleaned = words
+      .map((w) => ({ ...w, word: w.word.trim() }))
+      .filter((w) => w.word.length > 0)
+      .map((w, i) => ({ ...w, correct_position: i }));
+
+    if (cleaned.length < 2) {
+      setFormError('Add at least two words in the word bank (distractors count).');
+      return;
+    }
+
     setSaving(true);
     try {
-      const cleaned = words
-        .map((w) => ({ ...w, word: w.word.trim() }))
-        .filter((w) => w.word.length > 0)
-        .map((w, i) => ({ ...w, correct_position: i }));
       await onSave({ word_bank: cleaned });
     } finally {
       setSaving(false);
@@ -55,13 +64,14 @@ export function ConstructSentenceForm({ onSave, initial }: ConstructSentenceForm
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">
         Construct Sentence
       </h3>
       <p className="text-xs text-gray-400">
         Add words in order. Mark distractors to include extra incorrect choices.
       </p>
+      {formError && <p className="text-sm text-red-600">{formError}</p>}
 
       <div>
         <h4 className="text-sm font-medium text-gray-700 mb-2">Word Bank</h4>
@@ -72,7 +82,6 @@ export function ConstructSentenceForm({ onSave, initial }: ConstructSentenceForm
               value={w.word}
               onChange={(e) => updateWord(i, { word: e.target.value })}
               placeholder="Word"
-              required
             />
             <label className="flex items-center gap-1.5 text-xs text-gray-600 whitespace-nowrap">
               <input
