@@ -10,6 +10,8 @@ import type {
   MatchPairData, CreateMatchPairData,
   TypingData, CreateTypingData,
   User,
+  AllowedEmail,
+  AllowedEmailUpsert,
   GenerateTtsRequest,
   GenerateTtsResponse,
 } from '@repo/shared';
@@ -302,6 +304,42 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!user) return null;
   const { data } = await supabase.from('users').select('*').eq('id', user.id).single();
   return data;
+}
+
+// ─── App access (allowed_emails) ───────────────────────────────
+
+export async function listAllowedEmails(): Promise<AllowedEmail[]> {
+  const { data, error } = await supabase
+    .from('allowed_emails')
+    .select('*')
+    .order('email', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as AllowedEmail[];
+}
+
+export async function upsertAllowedEmail(row: AllowedEmailUpsert): Promise<AllowedEmail> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const payload: Record<string, unknown> = {
+    email: row.email.trim().toLowerCase(),
+    student_name: row.student_name ?? null,
+    access_starts_at: row.access_starts_at ?? new Date().toISOString(),
+    access_ends_at: row.access_ends_at ?? null,
+    is_trial: row.is_trial ?? false,
+    revoked_at: row.revoked_at ?? null,
+  };
+  if (user?.id) {
+    payload.added_by = user.id;
+  }
+  return unwrap(
+    await supabase.from('allowed_emails').upsert(payload, { onConflict: 'email' }).select().single()
+  ) as AllowedEmail;
+}
+
+export async function deleteAllowedEmail(email: string): Promise<void> {
+  const { error } = await supabase.from('allowed_emails').delete().eq('email', email.trim().toLowerCase());
+  if (error) throw error;
 }
 
 // ─── TTS ───────────────────────────────────────────────────────

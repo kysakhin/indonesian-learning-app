@@ -215,7 +215,7 @@ export function LevelsPage() {
   return (
     <div>
       <Breadcrumbs crumbs={[{ label: "Curriculum" }]} />
-      <div className="mt-4 mb-6 flex items-center justify-between">
+      <div className="mt-4 px-3 mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-800">Curriculum</h1>
         <button
           onClick={openCreateLevel}
@@ -417,7 +417,7 @@ function LevelAccordion({
 
       {/* Expanded Sections */}
       {expanded && (
-        <div className="border-t border-gray-200 bg-gray-50 p-4 space-y-4">
+        <div className="border-t border-gray-200 bg-gray-50 p-2 py-4 space-y-4">
           {sections.length === 0 ? (
             <div className="text-center py-6 text-gray-500">
               No sections yet.
@@ -487,7 +487,7 @@ function SectionAccordion({
   onManageQuestions,
 }: SectionAccordionProps) {
   return (
-    <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm ml-2 md:ml-4">
+    <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
       {/* Section Header */}
       <div className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer group transition">
         <button

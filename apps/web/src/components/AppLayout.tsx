@@ -7,6 +7,7 @@ import {
   Home,
   BookMarked,
   Pencil,
+  Users,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -22,6 +23,21 @@ type BottomTab = {
   icon: typeof Home;
   isActive: (pathname: string) => boolean;
 };
+
+/** Sidebar + bottom nav: content CMS (not App access, not Stats). */
+function isManageSection(pathname: string): boolean {
+  if (pathname.startsWith("/stats")) return false;
+  if (pathname.startsWith("/students")) return false;
+  return (
+    pathname === "/" ||
+    pathname.startsWith("/levels") ||
+    pathname.startsWith("/lessons") ||
+    pathname.startsWith("/questions") ||
+    pathname.startsWith("/grammar") ||
+    pathname.startsWith("/practice") ||
+    pathname.startsWith("/vocabulary")
+  );
+}
 
 const bottomTabs: BottomTab[] = [
   {
@@ -57,7 +73,7 @@ export function AppLayout() {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
   const isStatsShell = pathname.startsWith("/stats");
-  const manageSidebarActive = !isStatsShell;
+  const isStudentsShell = pathname.startsWith("/students");
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -71,11 +87,21 @@ export function AppLayout() {
           <NavLink
             to="/"
             className={() =>
-              `${sidebarLinkBase} ${manageSidebarActive ? sidebarLinkActive : sidebarLinkInactive}`
+              `${sidebarLinkBase} ${isManageSection(pathname) ? sidebarLinkActive : sidebarLinkInactive}`
             }
           >
             <LayoutGrid className="h-4.5 w-4.5 shrink-0" />
             Manage
+          </NavLink>
+
+          <NavLink
+            to="/students"
+            className={({ isActive }) =>
+              `${sidebarLinkBase} ${isActive ? sidebarLinkActive : sidebarLinkInactive}`
+            }
+          >
+            <Users className="h-4.5 w-4.5 shrink-0" />
+            App access
           </NavLink>
 
           <NavLink
@@ -108,10 +134,14 @@ export function AppLayout() {
         <main className="min-h-0 flex-1 overflow-y-auto p-8">
           <Outlet />
         </main>
+      ) : isStudentsShell ? (
+        <main className="min-h-0 flex-1 overflow-y-auto bg-gray-50 p-6">
+          <Outlet />
+        </main>
       ) : (
         <main className="flex min-h-0 flex-1 flex-col items-center overflow-hidden bg-gray-100/80 py-4 pl-4 pr-6">
-          <div className="flex h-full min-h-0 w-full max-w-[800px] flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 sm:px-6 py-6">
+          <div className="flex h-full min-h-0 w-full max-w-[500px] flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-6">
               <Outlet />
             </div>
             <nav

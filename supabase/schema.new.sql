@@ -6,8 +6,13 @@ CREATE TABLE public.allowed_emails (
   student_name character varying,
   added_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
   added_by uuid,
+  access_starts_at timestamp with time zone NOT NULL DEFAULT now(),
+  access_ends_at timestamp with time zone,
+  is_trial boolean NOT NULL DEFAULT false,
+  revoked_at timestamp with time zone,
   CONSTRAINT allowed_emails_pkey PRIMARY KEY (email),
-  CONSTRAINT allowed_emails_added_by_fkey FOREIGN KEY (added_by) REFERENCES public.users(id)
+  CONSTRAINT allowed_emails_added_by_fkey FOREIGN KEY (added_by) REFERENCES public.users(id) ON DELETE SET NULL,
+  CONSTRAINT allowed_emails_access_window_chk CHECK (access_ends_at IS NULL OR access_ends_at >= access_starts_at)
 );
 CREATE TABLE public.construct_sentence_word_bank (
   id integer NOT NULL DEFAULT nextval('listening_word_bank_id_seq'::regclass),

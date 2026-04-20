@@ -16,6 +16,7 @@ import { GrammarTopicsPage } from './pages/grammar/GrammarTopicsPage';
 import { GrammarTopicDetailPage } from './pages/grammar/GrammarTopicDetailPage';
 import { GrammarQuestionCreatePage } from './pages/grammar/GrammarQuestionCreatePage';
 import { GrammarQuestionEditPage } from './pages/grammar/GrammarQuestionEditPage';
+import { StudentsAccessPage } from './pages/students/StudentsAccessPage';
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
             }
           >
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/students" element={<StudentsAccessPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/grammar" element={<GrammarTopicsPage />} />
             <Route path="/grammar/:topicId" element={<GrammarTopicDetailPage />} />

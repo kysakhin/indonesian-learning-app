@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict qwIiSZDfx1xDDLxhrcQfAeOL3OHBzuvlmphPX0BRxMKReCPrFqDmEaeCRQabqy2
+\restrict acdALsqB03TCF9UVkt7PaZxyAIngMGnDVaJ2voR3bHzYnqQ5teeTwqYEdpvgkXI
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 18.3
@@ -34,27 +34,140 @@ COMMENT ON SCHEMA public IS 'standard public schema';
 
 
 --
+-- Name: allowed_emails_normalize_email(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.allowed_emails_normalize_email() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  NEW.email := lower(trim(NEW.email));
+  IF NEW.email = '' THEN
+    RAISE EXCEPTION 'Email cannot be empty';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: get_my_app_access(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.get_my_app_access() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  norm_email text;
+  r public.allowed_emails%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN jsonb_build_object(
+      'allowed', false,
+      'reason', 'not_authenticated',
+      'is_trial', false,
+      'access_ends_at', NULL
+    );
+  END IF;
+
+  SELECT lower(trim(u.email)) INTO norm_email
+  FROM public.users u
+  WHERE u.id = auth.uid();
+
+  IF norm_email IS NULL OR norm_email = '' THEN
+    RETURN jsonb_build_object(
+      'allowed', false,
+      'reason', 'no_profile',
+      'is_trial', false,
+      'access_ends_at', NULL
+    );
+  END IF;
+
+  SELECT * INTO r
+  FROM public.allowed_emails ae
+  WHERE ae.email = norm_email;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object(
+      'allowed', false,
+      'reason', 'not_whitelisted',
+      'is_trial', false,
+      'access_ends_at', NULL
+    );
+  END IF;
+
+  IF r.revoked_at IS NOT NULL THEN
+    RETURN jsonb_build_object(
+      'allowed', false,
+      'reason', 'revoked',
+      'is_trial', r.is_trial,
+      'access_ends_at', r.access_ends_at
+    );
+  END IF;
+
+  IF now() < r.access_starts_at THEN
+    RETURN jsonb_build_object(
+      'allowed', false,
+      'reason', 'not_started',
+      'is_trial', r.is_trial,
+      'access_ends_at', r.access_ends_at,
+      'access_starts_at', r.access_starts_at
+    );
+  END IF;
+
+  IF r.access_ends_at IS NOT NULL AND now() >= r.access_ends_at THEN
+    RETURN jsonb_build_object(
+      'allowed', false,
+      'reason', 'expired',
+      'is_trial', r.is_trial,
+      'access_ends_at', r.access_ends_at
+    );
+  END IF;
+
+  RETURN jsonb_build_object(
+    'allowed', true,
+    'reason', 'ok',
+    'is_trial', r.is_trial,
+    'access_ends_at', r.access_ends_at
+  );
+END;
+$$;
+
+
+--
 -- Name: handle_new_user(); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.handle_new_user() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
     AS $$
+DECLARE
+  norm_email text;
 BEGIN
-  -- Check if email is in whitelist
-  IF NOT EXISTS (SELECT 1 FROM public.allowed_emails WHERE email = NEW.email) THEN
+  norm_email := lower(trim(NEW.email));
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.allowed_emails ae
+    WHERE ae.email = norm_email
+      AND ae.revoked_at IS NULL
+      AND now() >= ae.access_starts_at
+      AND (ae.access_ends_at IS NULL OR now() < ae.access_ends_at)
+  ) THEN
     RAISE EXCEPTION 'Email % is not authorized to register', NEW.email;
   END IF;
 
-  -- Create user record
   INSERT INTO public.users (id, email, name, whitelisted_email)
   VALUES (
-    NEW.id, 
-    NEW.email, 
+    NEW.id,
+    NEW.email,
     COALESCE(NEW.raw_user_meta_data->>'name', ''),
-    NEW.email
+    norm_email
   );
-  
+
   RETURN NEW;
 END;
 $$;
@@ -88,7 +201,12 @@ CREATE TABLE public.allowed_emails (
     email character varying NOT NULL,
     student_name character varying,
     added_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    added_by uuid
+    added_by uuid,
+    access_starts_at timestamp with time zone DEFAULT now() NOT NULL,
+    access_ends_at timestamp with time zone,
+    is_trial boolean DEFAULT false NOT NULL,
+    revoked_at timestamp with time zone,
+    CONSTRAINT allowed_emails_access_window_chk CHECK (((access_ends_at IS NULL) OR (access_ends_at >= access_starts_at)))
 );
 
 
@@ -949,6 +1067,13 @@ CREATE UNIQUE INDEX typing_data_grammar_question_unique ON public.typing_data US
 
 
 --
+-- Name: allowed_emails allowed_emails_normalize_email_trg; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER allowed_emails_normalize_email_trg BEFORE INSERT OR UPDATE OF email ON public.allowed_emails FOR EACH ROW EXECUTE FUNCTION public.allowed_emails_normalize_email();
+
+
+--
 -- Name: allowed_emails allowed_emails_added_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1248,13 +1373,6 @@ CREATE POLICY "Admins manage sections" ON public.sections USING (public.is_admin
 
 
 --
--- Name: allowed_emails Enable read access for all users; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "Enable read access for all users" ON public.allowed_emails FOR SELECT USING (true);
-
-
---
 -- Name: fill_in_blank_data Enable read access for all users; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1339,6 +1457,13 @@ CREATE POLICY "Users can create themselves" ON public.users FOR INSERT WITH CHEC
 
 
 --
+-- Name: users Users can manage themselves; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users can manage themselves" ON public.users USING ((id = auth.uid())) WITH CHECK ((id = auth.uid()));
+
+
+--
 -- Name: users Users can view themselves; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1378,6 +1503,34 @@ CREATE POLICY "Users manage their streak history" ON public.user_streak_history 
 --
 
 ALTER TABLE public.allowed_emails ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: allowed_emails allowed_emails_delete_admins; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY allowed_emails_delete_admins ON public.allowed_emails FOR DELETE USING (public.is_admin_user());
+
+
+--
+-- Name: allowed_emails allowed_emails_insert_admins; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY allowed_emails_insert_admins ON public.allowed_emails FOR INSERT WITH CHECK (public.is_admin_user());
+
+
+--
+-- Name: allowed_emails allowed_emails_select_admins; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY allowed_emails_select_admins ON public.allowed_emails FOR SELECT USING (public.is_admin_user());
+
+
+--
+-- Name: allowed_emails allowed_emails_update_admins; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY allowed_emails_update_admins ON public.allowed_emails FOR UPDATE USING (public.is_admin_user()) WITH CHECK (public.is_admin_user());
+
 
 --
 -- Name: construct_sentence_word_bank; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1479,5 +1632,5 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict qwIiSZDfx1xDDLxhrcQfAeOL3OHBzuvlmphPX0BRxMKReCPrFqDmEaeCRQabqy2
+\unrestrict acdALsqB03TCF9UVkt7PaZxyAIngMGnDVaJ2voR3bHzYnqQ5teeTwqYEdpvgkXI
 

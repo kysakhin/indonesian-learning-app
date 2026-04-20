@@ -173,6 +173,38 @@ export interface AllowedEmail {
   student_name: string | null;
   added_at: string;
   added_by: string | null;
+  access_starts_at: string;
+  access_ends_at: string | null;
+  is_trial: boolean;
+  revoked_at: string | null;
+}
+
+/** Payload for creating/updating a row in the CMS (email is normalized server-side). */
+export interface AllowedEmailUpsert {
+  email: string;
+  student_name?: string | null;
+  access_starts_at?: string;
+  access_ends_at?: string | null;
+  is_trial?: boolean;
+  revoked_at?: string | null;
+}
+
+export type AppAccessReason =
+  | 'ok'
+  | 'not_authenticated'
+  | 'no_profile'
+  | 'not_whitelisted'
+  | 'revoked'
+  | 'not_started'
+  | 'expired'
+  | 'unknown';
+
+export interface AppAccessResult {
+  allowed: boolean;
+  reason: AppAccessReason;
+  is_trial: boolean;
+  access_ends_at: string | null;
+  access_starts_at?: string | null;
 }
 
 export interface UserLessonProgress {
