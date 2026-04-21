@@ -9,17 +9,25 @@ import {
 
 const PRIMARY = '#0D9488';
 
-function toDatetimeLocalValue(iso: string | null | undefined): string {
+function toDateInputValue(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function fromDatetimeLocalValue(v: string): string | null {
+function fromDateInputValue(v: string): string | null {
   if (!v.trim()) return null;
-  const d = new Date(v);
+  let d: Date;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    // If it's a pure date from the input, set time to 23:59:59 local
+    d = new Date(`${v}T23:59:59`);
+  } else {
+    // Fallback for full datetime strings (e.g. from import)
+    d = new Date(v);
+    d.setHours(23, 59, 59, 999);
+  }
   if (Number.isNaN(d.getTime())) return null;
   return d.toISOString();
 }
@@ -148,9 +156,9 @@ export function StudentsAccessPage() {
       }
       const student_name = parts[1] || null;
       const access_starts_at = parts[2]
-        ? fromDatetimeLocalValue(parts[2]) || new Date().toISOString()
+        ? fromDateInputValue(parts[2]) || new Date().toISOString()
         : new Date().toISOString();
-      const access_ends_at = parts[3] ? fromDatetimeLocalValue(parts[3]) : null;
+      const access_ends_at = parts[3] ? fromDateInputValue(parts[3]) : null;
       const is_trial = /^y|yes|1|true$/i.test(parts[4] || '');
       const revoked = /^y|yes|1|true$/i.test(parts[5] || '');
       try {
@@ -255,24 +263,26 @@ export function StudentsAccessPage() {
                 </td>
                 <td className="px-2 py-1.5">
                   <input
-                    type="datetime-local"
-                    className="w-40 rounded border border-gray-200 px-1 py-1 text-xs"
-                    value={toDatetimeLocalValue(r.access_starts_at)}
+                    type="date"
+                    className="w-32 rounded border border-gray-200 px-1 py-1 text-xs"
+                    value={toDateInputValue(r.access_starts_at)}
                     onChange={(e) => {
-                      const iso = fromDatetimeLocalValue(e.target.value);
+                      if (e.target.validity.badInput) return;
+                      const iso = fromDateInputValue(e.target.value);
                       if (iso) updateRow(r._clientId, { access_starts_at: iso });
                     }}
                   />
                 </td>
                 <td className="px-2 py-1.5">
                   <input
-                    type="datetime-local"
-                    className="w-40 rounded border border-gray-200 px-1 py-1 text-xs"
-                    value={toDatetimeLocalValue(r.access_ends_at)}
+                    type="date"
+                    className="w-32 rounded border border-gray-200 px-1 py-1 text-xs"
+                    value={toDateInputValue(r.access_ends_at)}
                     onChange={(e) => {
+                      if (e.target.validity.badInput) return;
                       const v = e.target.value;
                       updateRow(r._clientId, {
-                        access_ends_at: v ? fromDatetimeLocalValue(v) : null,
+                        access_ends_at: v ? fromDateInputValue(v) : null,
                       });
                     }}
                   />

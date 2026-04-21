@@ -453,3 +453,38 @@ export async function uploadImage(file: File, typePath: string): Promise<string>
 
   return urlData.publicUrl;
 }
+
+// ─── Admin Stats ────────────────────────────────────────────────
+
+export type AdminStats = {
+  learning_this_week: {
+    total_active: number;
+    daily_active: { date: string; active_users: number }[];
+  };
+  likely_stuck: {
+    user_id: string;
+    name: string;
+    email: string;
+    total_attempts: number;
+    success_rate: number;
+  }[];
+  attention_soon: {
+    email: string;
+    student_name: string | null;
+    access_ends_at: string;
+    is_trial: boolean;
+  }[];
+  doing_well: {
+    user_id: string;
+    name: string;
+    email: string;
+    current_streak: number;
+    total_xp: number;
+  }[];
+};
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const { data, error } = await supabase.rpc('get_admin_stats');
+  if (error) throw error;
+  return data as AdminStats;
+}
