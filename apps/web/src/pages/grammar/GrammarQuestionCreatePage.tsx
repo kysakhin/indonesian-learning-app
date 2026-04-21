@@ -14,7 +14,6 @@ import {
   createGrammarTypingData,
   updateGrammarTypingDataAudioUrl,
 } from '../../lib/api.grammar';
-import { generateTtsAudio } from '../../lib/api';
 import { FormField, Input, Button } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { ImageUploader } from '../../components/ImageUploader';
@@ -25,6 +24,9 @@ import { MatchPairsForm } from '../questions/forms/MatchPairsForm';
 import { TypingForm } from '../questions/forms/TypingForm';
 import type { CreateMcqOption } from '@repo/shared';
 import { CircleDot, Type, ListOrdered, Link2, Keyboard } from 'lucide-react';
+import { tryGenerateTts } from '../../lib/tts';
+import { notifyTtsIfNoAudio } from '../../lib/ttsNotify';
+import { OptionalRecordedAudioField } from '../../components/OptionalRecordedAudioField';
 
 const typeOptions: { value: QuestionType; label: string; icon: typeof CircleDot; color: string }[] = [
   { value: 'mcq', label: 'Multiple Choice', icon: CircleDot, color: '#3b82f6' },
@@ -33,21 +35,6 @@ const typeOptions: { value: QuestionType; label: string; icon: typeof CircleDot;
   { value: 'match_pairs', label: 'Match Pairs', icon: Link2, color: '#f97316' },
   { value: 'typing', label: 'Typing', icon: Keyboard, color: '#ef4444' },
 ];
-
-async function generateTtsIfNeeded(
-  text: string | null | undefined,
-  languageCode: 'id-ID' | 'nl-NL',
-  prefix: string
-): Promise<string | null> {
-  if (!text?.trim()) return null;
-  try {
-    const result = await generateTtsAudio({ text: text.trim(), languageCode, prefix });
-    return result.audioUrl;
-  } catch (err) {
-    console.error(`TTS generation failed for "${text}":`, err);
-    return null;
-  }
-}
 
 export function GrammarQuestionCreatePage() {
   const { topicId: topicIdStr } = useParams<{ topicId: string }>();
@@ -63,6 +50,9 @@ export function GrammarQuestionCreatePage() {
 
   const [questionImageUrl, setQuestionImageUrl] = useState<string | null>(null);
   const [imageCropData, setImageCropData] = useState<ImageCropData | null>(null);
+
+  const [fillBlankManualAudioUrl, setFillBlankManualAudioUrl] = useState<string | null>(null);
+  const [typingManualAudioUrl, setTypingManualAudioUrl] = useState<string | null>(null);
 
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
@@ -111,31 +101,56 @@ export function GrammarQuestionCreatePage() {
     await createGrammarFillInBlankData(q.id, {
       correct_answer: data.correct_answer,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
-      correct_answer_audio_url: null,
+      correct_answer_audio_url: fillBlankManualAudioUrl,
     });
 
-    const audioUrl = await generateTtsIfNeeded(
-      buildFillInBlankTtsText(questionText, data.correct_answer),
-      'id-ID',
-      'fill-blank-answer'
-    );
-    if (audioUrl) await updateGrammarFillInBlankAudioUrl(q.id, audioUrl);
+    if (!fillBlankManualAudioUrl) {
+      const { audioUrl, errorMessage } = await tryGenerateTts({
+        text: buildFillInBlankTtsText(questionText, data.correct_answer),
+        languageCode: 'id-ID',
+        prefix: 'fill-blank-answer',
+      });
+      if (audioUrl) await updateGrammarFillInBlankAudioUrl(q.id, audioUrl);
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
+    }
     navigate(`/grammar/${topicId}`);
   };
 
   const handleConstructSentenceSave = async (data: {
-    word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
+    word_bank: { word: string; correct_position: number; is_distractor: boolean; word_audio_url?: string | null }[];
   }) => {
     if (!validateCreateContext()) return;
     const q = await createBaseQuestion();
     const savedWords = await createGrammarConstructSentenceWordBank(q.id, data.word_bank);
+    let firstTtsError: string | null = null;
+    let anyStillMissing = false;
     await Promise.all(
-      savedWords.map(async (w) => {
+      savedWords.map(async (w, i) => {
+        const pending = data.word_bank[i]?.word_audio_url;
+        if (pending) {
+          if (!w.word_audio_url) await updateGrammarConstructSentenceWordAudioUrl(w.id, pending);
+          return;
+        }
         if (w.word_audio_url) return;
-        const audioUrl = await generateTtsIfNeeded(w.word, 'id-ID', 'construct-word');
+        const { audioUrl, errorMessage } = await tryGenerateTts({
+          text: w.word,
+          languageCode: 'id-ID',
+          prefix: 'construct-word',
+        });
         if (audioUrl) await updateGrammarConstructSentenceWordAudioUrl(w.id, audioUrl);
+        else {
+          anyStillMissing = true;
+          if (errorMessage && !firstTtsError) firstTtsError = errorMessage;
+        }
       })
     );
+    if (anyStillMissing) {
+      notifyTtsIfNoAudio({
+        audioUrl: null,
+        errorMessage: firstTtsError ?? 'At least one word is still missing audio.',
+        intro: 'Some word bank clips could not be created.',
+      });
+    }
     navigate(`/grammar/${topicId}`);
   };
 
@@ -146,6 +161,7 @@ export function GrammarQuestionCreatePage() {
       pair_number: number;
       indonesian_image_url?: string | null;
       image_crop_data?: ImageCropData | null;
+      indonesian_audio_url?: string | null;
     }[]
   ) => {
     if (!validateCreateContext()) return;
@@ -156,17 +172,35 @@ export function GrammarQuestionCreatePage() {
         dutch_word: p.dutch_word,
         indonesian_word: p.indonesian_word,
         pair_number: p.pair_number,
-        indonesian_audio_url: null,
+        indonesian_audio_url: p.indonesian_audio_url ?? null,
         indonesian_image_url: p.indonesian_image_url ?? null,
         image_crop_data: p.image_crop_data ?? null,
       }))
     );
+    let firstTtsError: string | null = null;
+    let anyStillMissing = false;
     await Promise.all(
       savedPairs.map(async (pair) => {
-        const audioUrl = await generateTtsIfNeeded(pair.indonesian_word, 'id-ID', 'match-pair-indo');
+        if (pair.indonesian_audio_url) return;
+        const { audioUrl, errorMessage } = await tryGenerateTts({
+          text: pair.indonesian_word,
+          languageCode: 'id-ID',
+          prefix: 'match-pair-indo',
+        });
         if (audioUrl) await updateGrammarMatchPairAudioUrls(pair.id, { indonesian_audio_url: audioUrl });
+        else {
+          anyStillMissing = true;
+          if (errorMessage && !firstTtsError) firstTtsError = errorMessage;
+        }
       })
     );
+    if (anyStillMissing) {
+      notifyTtsIfNoAudio({
+        audioUrl: null,
+        errorMessage: firstTtsError ?? 'At least one Indonesian word is still missing audio.',
+        intro: 'Some match-pair clips could not be created.',
+      });
+    }
     navigate(`/grammar/${topicId}`);
   };
 
@@ -178,11 +212,18 @@ export function GrammarQuestionCreatePage() {
     const q = await createBaseQuestion();
     await createGrammarTypingData(q.id, {
       correct_indonesian: data.correct_indonesian,
-      correct_indonesian_audio_url: null,
+      correct_indonesian_audio_url: typingManualAudioUrl,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
     });
-    const audioUrl = await generateTtsIfNeeded(data.correct_indonesian, 'id-ID', 'typing-answer');
-    if (audioUrl) await updateGrammarTypingDataAudioUrl(q.id, audioUrl);
+    if (!typingManualAudioUrl) {
+      const { audioUrl, errorMessage } = await tryGenerateTts({
+        text: data.correct_indonesian,
+        languageCode: 'id-ID',
+        prefix: 'typing-answer',
+      });
+      if (audioUrl) await updateGrammarTypingDataAudioUrl(q.id, audioUrl);
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
+    }
     navigate(`/grammar/${topicId}`);
   };
 
@@ -265,6 +306,16 @@ export function GrammarQuestionCreatePage() {
               </FormField>
             )}
 
+            {selectedType === 'fill_in_blank' && (
+              <OptionalRecordedAudioField
+                label="Answer audio (optional)"
+                hint="Record the full sentence with the blank filled in. If you skip this, computer speech is used when the speech service is available."
+                audioUrl={fillBlankManualAudioUrl}
+                onAudioUrlChange={setFillBlankManualAudioUrl}
+                storageFolder="cms-voice/grammar-fill-blank-answer"
+              />
+            )}
+
             <div className="grid grid-cols-2 gap-4">
               <FormField label="Points" required>
                 <Input
@@ -288,6 +339,16 @@ export function GrammarQuestionCreatePage() {
           </div>
 
           {commonSaveError && <p className="text-sm text-red-600">{commonSaveError}</p>}
+
+          {selectedType === 'typing' && (
+            <OptionalRecordedAudioField
+              label="Answer audio (optional)"
+              hint="Record the Indonesian sentence students will type. If you skip this, computer speech is used when the speech service is available."
+              audioUrl={typingManualAudioUrl}
+              onAudioUrlChange={setTypingManualAudioUrl}
+              storageFolder="cms-voice/grammar-typing-answer"
+            />
+          )}
 
           {selectedType === 'mcq' && <McqForm onSave={handleMcqSave} />}
           {selectedType === 'fill_in_blank' && (

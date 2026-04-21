@@ -183,14 +183,13 @@ export function StudentsAccessPage() {
             <Users className="h-6 w-6" style={{ color: PRIMARY }} />
             <h1 className="text-2xl font-bold text-gray-900">App access</h1>
           </div>
-          <p className="max-w-xl text-sm text-gray-600">
+          <p className="max-w-2xl text-sm text-gray-600">
             Who may use the mobile app. Leave <strong>Ends</strong> empty for no end date. Check{' '}
-            <strong>Revoked</strong> to block access (time is saved automatically). Dates use your computer&apos;s
-            local time.
+            <strong>Revoked</strong> to block access. 
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
+          {/* <button
             type="button"
             onClick={() => {
               setImportOpen(true);
@@ -201,7 +200,7 @@ export function StudentsAccessPage() {
           >
             <ClipboardPaste className="h-4 w-4" />
             Paste from spreadsheet
-          </button>
+          </button> */}
           <button
             type="button"
             onClick={() => setRows((p) => [makeNewRow(), ...p])}
@@ -228,8 +227,8 @@ export function StudentsAccessPage() {
               <th className="px-2 py-2">Name</th>
               <th className="px-2 py-2">Starts</th>
               <th className="px-2 py-2">Ends</th>
-              <th className="px-2 py-2">Trial</th>
-              <th className="px-2 py-2">Revoked</th>
+              <th className="px-2 py-2 text-center">Trial</th>
+              <th className="px-2 py-2 text-center">Revoked</th>
               <th className="px-2 py-2 w-28" />
             </tr>
           </thead>
@@ -278,7 +277,7 @@ export function StudentsAccessPage() {
                     }}
                   />
                 </td>
-                <td className="px-2 py-1.5">
+                <td className="px-2 py-1.5 text-center align-middle">
                   <input
                     type="checkbox"
                     checked={r.is_trial}
@@ -286,7 +285,7 @@ export function StudentsAccessPage() {
                     className="h-4 w-4"
                   />
                 </td>
-                <td className="px-2 py-1.5">
+                <td className="px-2 py-1.5 text-center align-middle">
                   <input
                     type="checkbox"
                     checked={!!r.revoked_at}

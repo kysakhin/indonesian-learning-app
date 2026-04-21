@@ -46,13 +46,8 @@ Env file loading:
 
 Voice behavior:
 
-- ENV=development -> Standard voice
-- ENV=production -> WaveNet voice
-
-Voice name is resolved as <languageCode>-<tier>-A, for example:
-
-- id-ID-Standard-A in development
-- id-ID-Wavenet-A in production
+- Default voice is **Google Cloud Chirp 3 HD** with the **Aoede** persona: `id-ID-Chirp3-HD-Aoede` (and the same suffix for other `languageCode` values, for example `nl-NL-Chirp3-HD-Aoede`).
+- Override the full voice resource name with `GOOGLE_TTS_VOICE_NAME` (optional), or override only the Chirp3 suffix (default `Aoede`) with `GOOGLE_TTS_CHIRP3_VOICE_SUFFIX`.
 
 Google credentials (choose one):
 

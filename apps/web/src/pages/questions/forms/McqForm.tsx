@@ -4,7 +4,9 @@ import { Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { ImageUploader } from '../../../components/ImageUploader';
 import { Trash2 } from 'lucide-react';
-import { generateTtsAudio } from '../../../lib/api';
+import { tryGenerateTts } from '../../../lib/tts';
+import { notifyTtsIfNoAudio } from '../../../lib/ttsNotify';
+import { AudioModalButton } from '../../../components/AudioModalButton';
 
 interface McqFormProps {
   onSave: (options: Omit<CreateMcqOption, 'question_id'>[]) => Promise<void>;
@@ -60,27 +62,39 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
     const normalized = filled.map((o, i) => ({ ...o, order_number: i + 1 }));
     setSaving(true);
     try {
+      let firstTtsError: string | null = null;
       const optionsWithAudio = await Promise.all(
         normalized.map(async (option) => {
           if (option.option_audio_url || !option.option_text) {
             return option;
           }
 
-          const result = await generateTtsAudio({
+          const { audioUrl, errorMessage } = await tryGenerateTts({
             text: option.option_text,
             languageCode: 'id-ID',
             prefix: 'mcq-option',
           });
 
+          if (!audioUrl && errorMessage && !firstTtsError) firstTtsError = errorMessage;
+
           return {
             ...option,
-            option_audio_url: result.audioUrl,
+            option_audio_url: audioUrl,
           };
         })
       );
 
       setOptions(optionsWithAudio);
       await onSave(optionsWithAudio);
+
+      const missingComputerSpeech = optionsWithAudio.some((o) => o.option_text.trim() && !o.option_audio_url);
+      if (missingComputerSpeech) {
+        notifyTtsIfNoAudio({
+          audioUrl: null,
+          errorMessage: firstTtsError ?? 'Computer speech was not created for at least one option.',
+          intro: 'One or more answer options have no audio clip yet.',
+        });
+      }
     } finally {
       setSaving(false);
     }
@@ -122,6 +136,13 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
               />
               Correct
             </label>
+            
+            <AudioModalButton
+              audioUrl={opt.option_audio_url}
+              onAudioUrlChange={(url) => updateOption(i, { option_audio_url: url })}
+              storageFolder="cms-voice/mcq-option"
+            />
+
             {options.length > 2 && (
               <button
                 type="button"

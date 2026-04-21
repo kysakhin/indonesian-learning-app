@@ -4,6 +4,7 @@ import { CreateBox } from '../../../components/CreateBox';
 import { ImageUploader } from '../../../components/ImageUploader';
 import { Trash2 } from 'lucide-react';
 import type { ImageCropData } from '@repo/shared';
+import { AudioModalButton } from '../../../components/AudioModalButton';
 
 interface Pair {
   dutch_word: string;
@@ -11,6 +12,7 @@ interface Pair {
   pair_number: number;
   indonesian_image_url?: string | null;
   image_crop_data?: ImageCropData | null;
+  indonesian_audio_url?: string | null;
 }
 
 interface MatchPairsFormProps {
@@ -24,6 +26,7 @@ const emptyPair = (n: number): Pair => ({
   pair_number: n,
   indonesian_image_url: null,
   image_crop_data: null,
+  indonesian_audio_url: null,
 });
 
 export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
@@ -76,8 +79,8 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Match Pairs</h3>
       <p className="text-xs text-gray-400">
-        Define Dutch ↔ Indonesian word pairs for matching. Audio will be generated automatically on save. Empty rows are
-        ignored.
+        Define Dutch ↔ Indonesian word pairs for matching. On save, computer speech is added when the speech service is
+        available, unless you record your own clip for the Indonesian side. Empty rows are ignored.
       </p>
       {formError && <p className="text-sm text-red-600">{formError}</p>}
 
@@ -91,7 +94,7 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
               </button>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[1fr_1fr_auto] gap-3 items-start">
             <FormField label="Dutch Word">
               <Input
                 value={pair.dutch_word}
@@ -104,6 +107,13 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
                 onChange={(e) => updatePair(i, { indonesian_word: e.target.value })}
               />
             </FormField>
+            <div className="pt-7">
+              <AudioModalButton
+                audioUrl={pair.indonesian_audio_url ?? null}
+                onAudioUrlChange={(url) => updatePair(i, { indonesian_audio_url: url })}
+                storageFolder="cms-voice/match-pair-indo"
+              />
+            </div>
           </div>
           <div className="mt-3">
             <label className="mb-1 block text-sm font-medium text-gray-700">Indonesian Image (optional)</label>

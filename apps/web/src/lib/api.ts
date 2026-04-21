@@ -345,7 +345,7 @@ export async function deleteAllowedEmail(email: string): Promise<void> {
 // ─── TTS ───────────────────────────────────────────────────────
 
 export async function generateTtsAudio(payload: GenerateTtsRequest): Promise<GenerateTtsResponse> {
-  const baseUrl = import.meta.env.VITE_TTS_API_URL as string | undefined;
+  const baseUrl = (import.meta.env.VITE_TTS_API_URL as string | undefined)?.trim();
   if (!baseUrl) {
     throw new Error('Missing VITE_TTS_API_URL in web environment');
   }
@@ -355,28 +355,79 @@ export async function generateTtsAudio(payload: GenerateTtsRequest): Promise<Gen
   } = await supabase.auth.getSession();
 
   if (!session?.access_token) {
-    throw new Error('You must be signed in to generate TTS');
+    throw new Error('You must be signed in to generate speech');
   }
 
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/tts/generate`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.access_token}`,
-    },
-    body: JSON.stringify(payload),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl.replace(/\/$/, '')}/tts/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (e) {
+    if (e instanceof TypeError) {
+      throw new Error(
+        'Could not reach the speech server. If you are working locally, start the speech service and check the speech server address in your web app settings.'
+      );
+    }
+    throw e;
+  }
 
-  const data = (await response.json()) as GenerateTtsResponse | { error: string };
+  let data: GenerateTtsResponse | { error: string };
+  try {
+    data = (await response.json()) as GenerateTtsResponse | { error: string };
+  } catch {
+    throw new Error(
+      response.status === 502 || response.status === 503
+        ? 'The speech server returned an invalid response. It may be overloaded or misconfigured.'
+        : 'The speech server returned an invalid response.'
+    );
+  }
+
   if (!response.ok) {
-    throw new Error('error' in data ? data.error : 'Failed to generate audio');
+    const msg =
+      typeof data === 'object' && data && 'error' in data && typeof data.error === 'string'
+        ? data.error
+        : `Speech generation failed (${response.status})`;
+    throw new Error(msg);
   }
 
-  if (!('audioUrl' in data)) {
-    throw new Error('Invalid TTS API response payload');
+  if (!('audioUrl' in data) || typeof data.audioUrl !== 'string' || !data.audioUrl) {
+    throw new Error('The speech server did not return an audio link.');
   }
 
   return data;
+}
+
+const QUESTION_AUDIO_BUCKET = 'question-audio';
+
+/** Upload a recorded clip to the same public bucket used by the speech service (WAV recommended). */
+export async function uploadQuestionAudio(
+  file: Blob,
+  storageFolder: string,
+  filenameExt: string,
+  contentType: string
+): Promise<string> {
+  const safeFolder = storageFolder.replace(/^\/+|\/+$/g, '').replace(/\.\./g, '');
+  const ext = filenameExt.replace(/^\./, '');
+  const timestamp = Date.now();
+  const rand = Math.random().toString(36).substring(2, 8);
+  const storagePath = `${safeFolder}/${timestamp}-${rand}.${ext}`;
+
+  const { error } = await supabase.storage.from(QUESTION_AUDIO_BUCKET).upload(storagePath, file, {
+    cacheControl: '3600',
+    contentType,
+    upsert: false,
+  });
+
+  if (error) throw error;
+
+  const { data: urlData } = supabase.storage.from(QUESTION_AUDIO_BUCKET).getPublicUrl(storagePath);
+  return urlData.publicUrl;
 }
 
 // ─── Image Upload ──────────────────────────────────────────────

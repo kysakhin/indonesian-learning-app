@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
+import { AudioModalButton } from '../../../components/AudioModalButton';
 
 interface ConstructSentenceWord {
   word: string;
   correct_position: number;
   is_distractor: boolean;
+  word_audio_url?: string | null;
 }
 
 interface ConstructSentenceData {
@@ -69,7 +71,8 @@ export function ConstructSentenceForm({ onSave, initial }: ConstructSentenceForm
         Construct Sentence
       </h3>
       <p className="text-xs text-gray-400">
-        Add words in order. Mark distractors to include extra incorrect choices.
+        Add words in order. Mark distractors to include extra incorrect choices. You can record your own clip per word, or
+        leave it empty to use computer speech on save when the speech service is available.
       </p>
       {formError && <p className="text-sm text-red-600">{formError}</p>}
 
@@ -92,6 +95,11 @@ export function ConstructSentenceForm({ onSave, initial }: ConstructSentenceForm
               />
               Distractor
             </label>
+            <AudioModalButton
+              audioUrl={w.word_audio_url ?? null}
+              onAudioUrlChange={(url) => updateWord(i, { word_audio_url: url })}
+              storageFolder="cms-voice/construct-word"
+            />
             {words.length > 1 && (
               <button type="button" onClick={() => removeWord(i)} className="text-gray-400 hover:text-red-500 shrink-0" aria-label="Remove word">
                 <Trash2 className="h-4 w-4" />

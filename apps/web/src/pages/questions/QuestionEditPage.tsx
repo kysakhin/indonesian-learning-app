@@ -19,7 +19,6 @@ import {
   getTypingData,
   deleteTypingData,
   createTypingData,
-  generateTtsAudio,
   updateFillInBlankAudioUrl,
   updateConstructSentenceWordAudioUrl,
   updateMatchPairAudioUrls,
@@ -34,6 +33,9 @@ import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
 import { MatchPairsForm } from './forms/MatchPairsForm';
 import { TypingForm } from './forms/TypingForm';
 import type { CreateMcqOption } from '@repo/shared';
+import { tryGenerateTts } from '../../lib/tts';
+import { notifyTtsIfNoAudio } from '../../lib/ttsNotify';
+import { OptionalRecordedAudioField } from '../../components/OptionalRecordedAudioField';
 
 const TYPE_LABELS: Record<QuestionType, string> = {
   mcq: 'Multiple Choice',
@@ -42,22 +44,6 @@ const TYPE_LABELS: Record<QuestionType, string> = {
   match_pairs: 'Match Pairs',
   typing: 'Typing',
 };
-
-/** Generate TTS only when there is no existing URL. */
-async function generateTtsIfNeeded(
-  text: string | null | undefined,
-  languageCode: 'id-ID' | 'nl-NL',
-  prefix: string
-): Promise<string | null> {
-  if (!text?.trim()) return null;
-  try {
-    const result = await generateTtsAudio({ text: text.trim(), languageCode, prefix });
-    return result.audioUrl;
-  } catch (err) {
-    console.error(`TTS generation failed for "${text}":`, err);
-    return null;
-  }
-}
 
 export function QuestionEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -83,7 +69,7 @@ export function QuestionEditPage() {
   } | undefined>();
   const [existingFillInBlankAudioUrl, setExistingFillInBlankAudioUrl] = useState<string | null>(null);
   const [constructSentenceInitial, setConstructSentenceInitial] = useState<{
-    word_bank: { word: string; correct_position: number; is_distractor: boolean }[];
+    word_bank: { word: string; correct_position: number; is_distractor: boolean; word_audio_url?: string | null }[];
   } | undefined>();
   const [matchInitial, setMatchInitial] = useState<{
     dutch_word: string;
@@ -91,8 +77,8 @@ export function QuestionEditPage() {
     pair_number: number;
     indonesian_image_url?: string | null;
     image_crop_data?: ImageCropData | null;
+    indonesian_audio_url?: string | null;
   }[] | undefined>();
-  const [existingMatchAudioUrls, setExistingMatchAudioUrls] = useState<Map<number, { indonesian_audio_url: string | null }>>(new Map());
   const [typingInitial, setTypingInitial] = useState<{
     correct_indonesian: string;
     accepted_alternatives: string[];
@@ -131,23 +117,36 @@ export function QuestionEditPage() {
           case 'construct_sentence': {
             const words = await getConstructSentenceWordBank(questionId);
             setConstructSentenceInitial({
-              word_bank: words.map(({ word, correct_position, is_distractor }) => ({ word, correct_position, is_distractor })),
+              word_bank: words.map(({ word, correct_position, is_distractor, word_audio_url }) => ({
+                word,
+                correct_position,
+                is_distractor,
+                word_audio_url: word_audio_url ?? null,
+              })),
             });
             break;
           }
           case 'match_pairs': {
             const pairs = await getMatchPairs(questionId);
-            setMatchInitial(pairs.map(({ dutch_word, indonesian_word, pair_number, indonesian_image_url, image_crop_data }) => ({
-              dutch_word, indonesian_word, pair_number,
-              indonesian_image_url: indonesian_image_url ?? null,
-              image_crop_data: (image_crop_data as ImageCropData) ?? null,
-            })));
-            // Track existing audio URLs by pair_number to avoid re-generating
-            const audioMap = new Map<number, { indonesian_audio_url: string | null }>();
-            for (const p of pairs) {
-              audioMap.set(p.pair_number, { indonesian_audio_url: p.indonesian_audio_url });
-            }
-            setExistingMatchAudioUrls(audioMap);
+            setMatchInitial(
+              pairs.map(
+                ({
+                  dutch_word,
+                  indonesian_word,
+                  pair_number,
+                  indonesian_image_url,
+                  image_crop_data,
+                  indonesian_audio_url,
+                }) => ({
+                  dutch_word,
+                  indonesian_word,
+                  pair_number,
+                  indonesian_image_url: indonesian_image_url ?? null,
+                  image_crop_data: (image_crop_data as ImageCropData) ?? null,
+                  indonesian_audio_url: indonesian_audio_url ?? null,
+                })
+              )
+            );
             break;
           }
           case 'typing': {
@@ -217,22 +216,22 @@ export function QuestionEditPage() {
       correct_answer_audio_url: existingFillInBlankAudioUrl,
     });
 
-    // Generate TTS only if no existing audio URL
     if (!existingFillInBlankAudioUrl) {
-      const audioUrl = await generateTtsIfNeeded(
-        buildFillInBlankTtsText(questionText, data.correct_answer),
-        'id-ID',
-        'fill-blank-answer'
-      );
-      if (audioUrl) {
-        await updateFillInBlankAudioUrl(questionId, audioUrl);
-      }
+      const { audioUrl, errorMessage } = await tryGenerateTts({
+        text: buildFillInBlankTtsText(questionText, data.correct_answer),
+        languageCode: 'id-ID',
+        prefix: 'fill-blank-answer',
+      });
+      if (audioUrl) await updateFillInBlankAudioUrl(questionId, audioUrl);
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
     }
 
     navigate(`/lessons/${question!.lesson_id}`);
   };
 
-  const handleConstructSentenceSave = async (data: { word_bank: { word: string; correct_position: number; is_distractor: boolean }[] }) => {
+  const handleConstructSentenceSave = async (data: {
+    word_bank: { word: string; correct_position: number; is_distractor: boolean; word_audio_url?: string | null }[];
+  }) => {
     if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteConstructSentenceWordBank(questionId);
@@ -241,16 +240,36 @@ export function QuestionEditPage() {
       data.word_bank.map((w) => ({ ...w, question_id: questionId }))
     );
 
-    // Generate missing per-word TTS so the mobile word chips can play audio.
+    let firstTtsError: string | null = null;
+    let anyStillMissing = false;
     await Promise.all(
-      savedWords.map(async (w) => {
+      savedWords.map(async (w, i) => {
+        const pending = data.word_bank[i]?.word_audio_url;
+        if (pending) {
+          if (!w.word_audio_url) await updateConstructSentenceWordAudioUrl(w.id, pending);
+          return;
+        }
         if (w.word_audio_url) return;
-        const audioUrl = await generateTtsIfNeeded(w.word, 'id-ID', 'construct-word');
-        if (audioUrl) {
-          await updateConstructSentenceWordAudioUrl(w.id, audioUrl);
+        const { audioUrl, errorMessage } = await tryGenerateTts({
+          text: w.word,
+          languageCode: 'id-ID',
+          prefix: 'construct-word',
+        });
+        if (audioUrl) await updateConstructSentenceWordAudioUrl(w.id, audioUrl);
+        else {
+          anyStillMissing = true;
+          if (errorMessage && !firstTtsError) firstTtsError = errorMessage;
         }
       })
     );
+
+    if (anyStillMissing) {
+      notifyTtsIfNoAudio({
+        audioUrl: null,
+        errorMessage: firstTtsError ?? 'At least one word is still missing audio.',
+        intro: 'Some word bank clips could not be created.',
+      });
+    }
 
     navigate(`/lessons/${question!.lesson_id}`);
   };
@@ -261,6 +280,7 @@ export function QuestionEditPage() {
     pair_number: number;
     indonesian_image_url?: string | null;
     image_crop_data?: ImageCropData | null;
+    indonesian_audio_url?: string | null;
   }[]) => {
     if (!validateEditContext()) return;
     await updateBaseFields();
@@ -271,23 +291,37 @@ export function QuestionEditPage() {
         dutch_word: p.dutch_word,
         indonesian_word: p.indonesian_word,
         pair_number: p.pair_number,
-        indonesian_audio_url: existingMatchAudioUrls.get(p.pair_number)?.indonesian_audio_url ?? null,
+        indonesian_audio_url: p.indonesian_audio_url ?? null,
         indonesian_image_url: p.indonesian_image_url ?? null,
         image_crop_data: p.image_crop_data ?? null,
       }))
     );
 
-    // Generate TTS for pairs that don't have audio yet
+    let firstTtsError: string | null = null;
+    let anyStillMissing = false;
     await Promise.all(
       savedPairs.map(async (pair) => {
-        if (!pair.indonesian_audio_url) {
-          const audioUrl = await generateTtsIfNeeded(pair.indonesian_word, 'id-ID', 'match-pair-indo');
-          if (audioUrl) {
-            await updateMatchPairAudioUrls(pair.id, { indonesian_audio_url: audioUrl });
-          }
+        if (pair.indonesian_audio_url) return;
+        const { audioUrl, errorMessage } = await tryGenerateTts({
+          text: pair.indonesian_word,
+          languageCode: 'id-ID',
+          prefix: 'match-pair-indo',
+        });
+        if (audioUrl) await updateMatchPairAudioUrls(pair.id, { indonesian_audio_url: audioUrl });
+        else {
+          anyStillMissing = true;
+          if (errorMessage && !firstTtsError) firstTtsError = errorMessage;
         }
       })
     );
+
+    if (anyStillMissing) {
+      notifyTtsIfNoAudio({
+        audioUrl: null,
+        errorMessage: firstTtsError ?? 'At least one Indonesian word is still missing audio.',
+        intro: 'Some match-pair clips could not be created.',
+      });
+    }
 
     navigate(`/lessons/${question!.lesson_id}`);
   };
@@ -306,12 +340,14 @@ export function QuestionEditPage() {
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
     });
 
-    // Generate TTS only if no existing audio URL
     if (!existingTypingAudioUrl) {
-      const audioUrl = await generateTtsIfNeeded(data.correct_indonesian, 'id-ID', 'typing-answer');
-      if (audioUrl) {
-        await updateTypingDataAudioUrl(questionId, audioUrl);
-      }
+      const { audioUrl, errorMessage } = await tryGenerateTts({
+        text: data.correct_indonesian,
+        languageCode: 'id-ID',
+        prefix: 'typing-answer',
+      });
+      if (audioUrl) await updateTypingDataAudioUrl(questionId, audioUrl);
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
     }
 
     navigate(`/lessons/${question!.lesson_id}`);
@@ -366,6 +402,16 @@ export function QuestionEditPage() {
           </FormField>
         )}
 
+        {question.question_type === 'fill_in_blank' && (
+          <OptionalRecordedAudioField
+            label="Answer audio (optional)"
+            hint="Record the full sentence with the blank filled in, or clear the recording to use computer speech when the speech service is available."
+            audioUrl={existingFillInBlankAudioUrl}
+            onAudioUrlChange={setExistingFillInBlankAudioUrl}
+            storageFolder="cms-voice/fill-blank-answer"
+          />
+        )}
+
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Points" required error={editContextError || undefined}>
             <Input
@@ -401,10 +447,19 @@ export function QuestionEditPage() {
         <MatchPairsForm onSave={handleMatchSave} initial={matchInitial} />
       )}
       {question.question_type === 'typing' && (
-        <TypingForm
-          onSave={handleTypingSave}
-          initial={typingInitial ?? { correct_indonesian: '', accepted_alternatives: [] }}
-        />
+        <>
+          <OptionalRecordedAudioField
+            label="Answer audio (optional)"
+            hint="Record the Indonesian sentence students will type, or clear the recording to use computer speech when the speech service is available."
+            audioUrl={existingTypingAudioUrl}
+            onAudioUrlChange={setExistingTypingAudioUrl}
+            storageFolder="cms-voice/typing-answer"
+          />
+          <TypingForm
+            onSave={handleTypingSave}
+            initial={typingInitial ?? { correct_indonesian: '', accepted_alternatives: [] }}
+          />
+        </>
       )}
     </div>
   );
