@@ -5,14 +5,18 @@ import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { StatsPage } from './pages/StatsPage';
-import { GrammarPage } from './pages/grammar/GrammarPage';
 import { PracticePage } from './pages/practice/PracticePage';
 import { LevelsPage } from './pages/levels/LevelsPage';
-import { LevelDetailPage } from './pages/levels/LevelDetailPage';
-import { SectionDetailPage } from './pages/sections/SectionDetailPage';
+import { VocabularyPage } from './pages/levels/VocabularyPage';
 import { LessonDetailPage } from './pages/lessons/LessonDetailPage';
+import { LessonPreviewPage } from './pages/lessons/LessonPreviewPage';
 import { QuestionCreatePage } from './pages/questions/QuestionCreatePage';
 import { QuestionEditPage } from './pages/questions/QuestionEditPage';
+import { GrammarTopicsPage } from './pages/grammar/GrammarTopicsPage';
+import { GrammarTopicDetailPage } from './pages/grammar/GrammarTopicDetailPage';
+import { GrammarQuestionCreatePage } from './pages/grammar/GrammarQuestionCreatePage';
+import { GrammarQuestionEditPage } from './pages/grammar/GrammarQuestionEditPage';
+import { StudentsAccessPage } from './pages/students/StudentsAccessPage';
 
 function App() {
   return (
@@ -28,13 +32,17 @@ function App() {
             }
           >
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/students" element={<StudentsAccessPage />} />
             <Route path="/stats" element={<StatsPage />} />
-            <Route path="/grammar" element={<GrammarPage />} />
+            <Route path="/grammar" element={<GrammarTopicsPage />} />
+            <Route path="/grammar/:topicId" element={<GrammarTopicDetailPage />} />
+            <Route path="/grammar/:topicId/questions/new" element={<GrammarQuestionCreatePage />} />
+            <Route path="/grammar/questions/:id/edit" element={<GrammarQuestionEditPage />} />
             <Route path="/practice" element={<PracticePage />} />
             <Route path="/levels" element={<LevelsPage />} />
-            <Route path="/levels/:id" element={<LevelDetailPage />} />
-            <Route path="/levels/:id/sections/:sectionId" element={<SectionDetailPage />} />
+            <Route path="/vocabulary" element={<VocabularyPage />} />
             <Route path="/lessons/:lessonId" element={<LessonDetailPage />} />
+            <Route path="/lessons/:lessonId/preview" element={<LessonPreviewPage />} />
             <Route path="/questions/new" element={<QuestionCreatePage />} />
             <Route path="/questions/:id/edit" element={<QuestionEditPage />} />
           </Route>

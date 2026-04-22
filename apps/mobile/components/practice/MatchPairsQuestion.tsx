@@ -1,15 +1,21 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, useWindowDimensions } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import type { QuestionWithMatchPairs } from "@repo/shared";
+import { CroppedImage } from "@/components/ui/CroppedImage";
+import type { QuestionWithMatchPairs, ImageCropData } from "@repo/shared";
 import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 
 interface Props {
   question: QuestionWithMatchPairs;
   onContinue: () => void;
+  streak?: number;
+  onFirstAnswer?: (isCorrect: boolean) => void;
 }
 
-export function MatchPairsQuestion({ question, onContinue }: Props) {
+export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
+  // Fixed square size for match pair images
+  const imageSize = 90;
+
   const cols = useMemo(() => {
     if (!question.match_pairs_data) return { left: [], right: [] };
     const pairs = question.match_pairs_data;
@@ -22,6 +28,8 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
   const [selectedRight, setSelectedRight] = useState<number | null>(null);
   const [matchedPairs, setMatchedPairs] = useState<number[]>([]);
   const [wrongMatch, setWrongMatch] = useState<{ left: number; right: number } | null>(null);
+  const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [hasAnswered, setHasAnswered] = useState(false);
 
   useEffect(() => {
     const urls: (string | null | undefined)[] = [];
@@ -29,6 +37,14 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
       urls.push(p.indonesian_audio_url);
     }
     void preloadAudioUrls(urls);
+
+    // Reset state
+    setSelectedLeft(null);
+    setSelectedRight(null);
+    setMatchedPairs([]);
+    setWrongMatch(null);
+    setWrongAttempts(0);
+    setHasAnswered(false);
   }, [question]);
 
   useEffect(() => {
@@ -41,121 +57,187 @@ export function MatchPairsQuestion({ question, onContinue }: Props) {
         if (rightItem.indonesian_audio_url) void playAudioUrl(rightItem.indonesian_audio_url);
         setSelectedLeft(null);
         setSelectedRight(null);
+
+        if (!hasAnswered && matchedPairs.length === cols.left.length - 1) {
+          // If this is the last pair and they haven't made any wrong attempts yet
+          setHasAnswered(true);
+          onFirstAnswer?.(wrongAttempts === 0);
+        }
       } else {
         setWrongMatch({ left: selectedLeft, right: selectedRight });
         setSelectedLeft(null);
         setSelectedRight(null);
+        
+        if (!hasAnswered) {
+          setHasAnswered(true);
+          onFirstAnswer?.(false);
+        }
+        
+        setWrongAttempts(prev => prev + 1);
+
         setTimeout(() => setWrongMatch(null), 800);
       }
     }
   }, [selectedLeft, selectedRight, cols]);
 
   const allMatched = matchedPairs.length === cols.left.length && cols.left.length > 0;
+  const isFailed = wrongAttempts >= 3;
 
   return (
-    <View className="flex-1 justify-between flex-col">
-      <View>
+    <View className="flex-1 flex-col">
+      <ScrollView className="flex-1" contentContainerClassName="pb-6" showsVerticalScrollIndicator={false}>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
           {question.question_text || "Match the pairs"}
         </Text>
 
-        <View className="flex-row justify-between">
-          {/* Left column — Dutch */}
-          <View className="flex-1 mr-2 gap-y-3">
-            {cols.left.map((item, index) => {
-              const isMatched = matchedPairs.includes(item.pair_number);
-              const isSelected = selectedLeft === index;
-              const isWrong = wrongMatch?.left === index;
-
-              if (isMatched) {
-                return (
-                  <View key={index} className="bg-surface opacity-30 border border-border p-4 rounded-xl items-center min-h-[60px] justify-center">
-                    <Text className="text-text-muted text-base line-through text-center">{item.dutch_word}</Text>
-                  </View>
-                );
-              }
-
-              return (
-                <TouchableOpacity
-                  key={index}
-                  onPress={() => {
-                    setSelectedLeft(index);
-                  }}
-                  className={`border-2 p-4 rounded-xl items-center min-h-[60px] justify-center shadow-sm ${
-                    isWrong
-                      ? "border-error bg-error/10"
-                      : isSelected
-                        ? "border-primary bg-primary-soft"
-                        : "border-border bg-surface"
-                  }`}
-                  activeOpacity={0.7}
-                >
-                  <Text className={`text-base font-medium text-center ${
-                    isWrong ? "text-error" : isSelected ? "text-primary" : "text-text-primary"
-                  }`}>{item.dutch_word}</Text>
-                </TouchableOpacity>
-              );
-            })}
+        {wrongAttempts >= 3 ? (
+          <View className="gap-y-3 mt-4">
+            {question.match_pairs_data.map((pair, idx) => (
+              <View key={idx} className="flex-row items-center bg-success/10 border border-success rounded-xl p-4">
+                <Text className="flex-1 text-center font-bold text-success text-base">{pair.dutch_word}</Text>
+                <IconSymbol name="arrow.right" size={20} color="#10B981" />
+                <Text className="flex-1 text-center font-bold text-success text-base">{pair.indonesian_word}</Text>
+              </View>
+            ))}
           </View>
+        ) : (
+          <View className="flex-row justify-between">
+            {/* Left column — Dutch */}
+            <View className="flex-1 mr-2 gap-y-3">
+              {cols.left.map((item, index) => {
+                const isMatched = matchedPairs.includes(item.pair_number);
+                const isSelected = selectedLeft === index;
+                const isWrong = wrongMatch?.left === index;
 
-          {/* Right column — Indonesian */}
-          <View className="flex-1 ml-2 gap-y-3">
-            {cols.right.map((item, index) => {
-              const isMatched = matchedPairs.includes(item.pair_number);
-              const isSelected = selectedRight === index;
-              const isWrong = wrongMatch?.right === index;
+                if (isMatched) {
+                  return (
+                    <View key={index} className="bg-surface opacity-30 border border-border p-4 rounded-xl items-center min-h-[60px] justify-center">
+                      <Text className="text-text-muted text-base line-through text-center">{item.dutch_word}</Text>
+                    </View>
+                  );
+                }
 
-              if (isMatched) {
                 return (
-                  <View key={index} className="bg-surface opacity-30 border border-border p-4 rounded-xl items-center min-h-[60px] justify-center">
-                    <Text className="text-text-muted text-base line-through text-center">{item.indonesian_word}</Text>
-                  </View>
+                  <TouchableOpacity
+                    key={index}
+                    onPress={() => {
+                      setSelectedLeft(index);
+                    }}
+                    className={`border-2 p-4 rounded-xl items-center min-h-[60px] justify-center shadow-sm ${
+                      isWrong
+                        ? "border-error bg-error/10"
+                        : isSelected
+                          ? "border-primary bg-primary-soft"
+                          : "border-border bg-surface"
+                    }`}
+                    activeOpacity={0.7}
+                  >
+                    <Text className={`text-base font-medium text-center ${
+                      isWrong ? "text-error" : isSelected ? "text-primary" : "text-text-primary"
+                    }`}>{item.dutch_word}</Text>
+                  </TouchableOpacity>
                 );
-              }
+              })}
+            </View>
 
-              return (
-                <TouchableOpacity
-                  key={index}
-                  onPress={() => {
-                    void playAudioUrl(item.indonesian_audio_url);
-                    setSelectedRight(index);
-                  }}
-                  className={`border-2 p-4 rounded-xl items-center min-h-[60px] justify-center shadow-sm ${
-                    isWrong
-                      ? "border-error bg-error/10"
-                      : isSelected
-                        ? "border-primary bg-primary-soft"
-                        : "border-border bg-surface"
-                  }`}
-                  activeOpacity={0.7}
-                >
-                  <Text className={`text-base font-medium text-center ${
-                    isWrong ? "text-error" : isSelected ? "text-primary" : "text-text-primary"
-                  }`}>{item.indonesian_word}</Text>
-                </TouchableOpacity>
-              );
-            })}
+            {/* Right column — Indonesian */}
+            <View className="flex-1 ml-2 gap-y-3">
+              {cols.right.map((item, index) => {
+                const isMatched = matchedPairs.includes(item.pair_number);
+                const isSelected = selectedRight === index;
+                const isWrong = wrongMatch?.right === index;
+
+                if (isMatched) {
+                  return (
+                    <View key={index} className="bg-surface opacity-30 border border-border p-4 rounded-xl items-center min-h-[60px] justify-center">
+                      <Text className="text-text-muted text-base line-through text-center">{item.indonesian_word}</Text>
+                    </View>
+                  );
+                }
+
+                return (
+                  <TouchableOpacity
+                    key={index}
+                    onPress={() => {
+                      void playAudioUrl(item.indonesian_audio_url);
+                      setSelectedRight(index);
+                    }}
+                    className={`border-2 p-4 rounded-xl items-center min-h-[60px] justify-center shadow-sm ${
+                      isWrong
+                        ? "border-error bg-error/10"
+                        : isSelected
+                          ? "border-primary bg-primary-soft"
+                          : "border-border bg-surface"
+                    }`}
+                    activeOpacity={0.7}
+                  >
+                    {item.indonesian_image_url && (
+                      <View className="mb-3 shadow-sm border border-border/30 rounded-xl overflow-hidden bg-white">
+                        <CroppedImage
+                          url={item.indonesian_image_url}
+                          cropData={(item.image_crop_data as ImageCropData) ?? null}
+                          width={imageSize}
+                          height={imageSize}
+                          borderRadius={0}
+                        />
+                      </View>
+                    )}
+                    <Text className={`text-base font-medium text-center ${
+                      isWrong ? "text-error" : isSelected ? "text-primary" : "text-text-primary"
+                    }`}>{item.indonesian_word}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
-        </View>
-      </View>
+        )}
+      </ScrollView>
 
-      <View className="mt-8 mb-6">
-        {allMatched && (
-          <View className="bg-success/10 rounded-xl p-4 mb-4 flex-row items-center">
-            <IconSymbol name="checkmark.circle.fill" size={24} color="#10B981" />
-            <Text className="ml-3 font-bold text-lg text-success">
-              All pairs matched!
+      <View className="pt-2 pb-6 mt-auto">
+        {!allMatched && !isFailed && wrongAttempts > 0 && (
+          <View className="bg-error/10 rounded-xl p-4 mb-4">
+            <Text className="text-error text-center font-medium">
+              Answers will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
             </Text>
           </View>
         )}
 
+        {allMatched && !isFailed && (
+          <View className="bg-success/10 rounded-xl p-4 mb-4 flex-row items-center">
+            <IconSymbol name="checkmark.circle.fill" size={24} color="#10B981" />
+            <View className="ml-3 flex-1">
+              <Text className="font-bold text-lg text-success">
+                All pairs matched!
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {isFailed && (
+          <View className="bg-error/10 rounded-xl p-4 mb-4 flex-row items-center">
+            <IconSymbol name="xmark.circle.fill" size={24} color="#EF4444" />
+            <View className="ml-3 flex-1">
+              <Text className="font-bold text-lg text-error">
+                Answers revealed.
+              </Text>
+            </View>
+          </View>
+        )}
+
         <TouchableOpacity
-          className={`rounded-xl py-4 items-center ${allMatched ? "bg-primary" : "bg-surface border border-border"}`}
-          disabled={!allMatched}
-          onPress={() => onContinue()}
+          className={`rounded-xl py-4 items-center ${allMatched || isFailed ? "bg-primary" : "bg-surface border border-border"}`}
+          disabled={!allMatched && !isFailed}
+          onPress={() => {
+            if (isFailed) {
+              setMatchedPairs([]);
+              setWrongAttempts(0);
+            } else {
+              onContinue();
+            }
+          }}
         >
-          <Text className={`font-bold text-lg ${allMatched ? "text-white" : "text-text-muted"}`}>
-            Continue
+          <Text className={`font-bold text-lg ${allMatched || isFailed ? "text-white" : "text-text-muted"}`}>
+            {isFailed ? "Got it" : "Continue"}
           </Text>
         </TouchableOpacity>
       </View>

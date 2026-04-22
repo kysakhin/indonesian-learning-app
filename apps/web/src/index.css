@@ -18,3 +18,30 @@ body {
   min-height: 100vh;
 }
 
+/* App access spreadsheet: keep horizontal scrollbar visible (not overlay-hidden). */
+.app-access-h-scroll {
+  overflow-x: scroll;
+  overflow-y: visible;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.app-access-h-scroll::-webkit-scrollbar {
+  height: 14px;
+}
+
+.app-access-h-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 0 0 0.75rem 0.75rem;
+}
+
+.app-access-h-scroll::-webkit-scrollbar-thumb {
+  background-color: #94a3b8;
+  border-radius: 9999px;
+  border: 3px solid #f1f5f9;
+}
+
+.app-access-h-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #64748b;
+}
+

@@ -1,6 +1,6 @@
 import { View, Text, ActivityIndicator, TouchableOpacity, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -8,12 +8,14 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuth } from "@/context/AuthContext";
 import type { QuestionWithData } from "@repo/shared";
 import { cleanupAudioCache, configureAudioUrls } from "@/lib/audio";
+import { updateUserActivity } from "@/lib/progress";
 
 import { McqQuestion } from "@/components/practice/McqQuestion";
 import { FillInBlankQuestion } from "@/components/practice/FillInBlankQuestion";
 import { ConstructSentenceQuestion } from "@/components/practice/ConstructSentenceQuestion";
 import { TypingQuestion } from "@/components/practice/TypingQuestion";
 import { MatchPairsQuestion } from "@/components/practice/MatchPairsQuestion";
+import { EncouragementOverlay } from "@/components/practice/EncouragementOverlay";
 
 export default function LessonPracticeSession() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,8 +30,14 @@ export default function LessonPracticeSession() {
   const [questions, setQuestions] = useState<QuestionWithData[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [xp, setXp] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showEncouragement, setShowEncouragement] = useState(false);
+
+  // Ref to avoid stale-state reads in finishLesson (React batches setState)
+  const xpRef = useRef(0);
+  const streakRef = useRef(0);
 
   useEffect(() => {
     if (!id) return;
@@ -39,8 +47,12 @@ export default function LessonPracticeSession() {
     setQuestions([]);
     setCurrentIdx(0);
     setXp(0);
+    xpRef.current = 0;
+    setStreak(0);
+    streakRef.current = 0;
     setIsFinished(false);
     setSaving(false);
+    setShowEncouragement(false);
 
     const fetchQuestions = async () => {
       setLoading(true);
@@ -95,7 +107,30 @@ export default function LessonPracticeSession() {
   }, [id]);
 
   const handleCorrectAnswer = () => {
-    setXp((prev) => prev + 10); // Flatrate 10 XP
+    xpRef.current += 10;
+    setXp(xpRef.current);
+  };
+
+  const getTriggerPoints = (lessonLength: number) => {
+    const early = [2];
+    const percentages = [0.35, 0.6, 0.85];
+
+    const dynamic = percentages.map(p => Math.round(lessonLength * p));
+    return [...new Set([...early, ...dynamic])].sort((a, b) => a - b);
+  }
+
+  const triggerPoints = getTriggerPoints(questions.length);
+
+  const handleFirstAnswer = (isCorrect: boolean) => {
+    if (isCorrect) {
+      streakRef.current += 1;
+      if (triggerPoints.includes(streakRef.current)) {
+        setShowEncouragement(true);
+      }
+    } else {
+      streakRef.current = 0;
+    }
+    setStreak(streakRef.current);
   };
 
   const nextQuestion = () => {
@@ -130,11 +165,15 @@ export default function LessonPracticeSession() {
           user_id: userId,
           lesson_id: Number(id),
           status: "completed",
-          xp_earned: Math.max(xp, existingProgress?.xp_earned || 0), // keep highest score
+          xp_earned: Math.max(xpRef.current, existingProgress?.xp_earned || 0), // keep highest score
           completed_at: new Date().toISOString(),
         });
 
-      // Also update total XP in user profile. For now, we'll let existing triggers or logic handle total XP if needed.
+      await updateUserActivity({
+        userId,
+        xpEarned: xpRef.current,
+        lastLessonId: Number(id),
+      });
     } catch (e) {
       console.error("Error saving progress:", e);
     } finally {
@@ -153,15 +192,15 @@ export default function LessonPracticeSession() {
 
     switch (question.question_type) {
       case "mcq":
-        return <McqQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <McqQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       case "fill_in_blank":
-        return <FillInBlankQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <FillInBlankQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       case "construct_sentence":
-        return <ConstructSentenceQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <ConstructSentenceQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       case "typing":
-        return <TypingQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <TypingQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       case "match_pairs":
-        return <MatchPairsQuestion key={question.id} question={question as any} onContinue={onContinue} />;
+        return <MatchPairsQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
       default:
         return (
           <View className="flex-1 mt-4">
@@ -244,6 +283,12 @@ export default function LessonPracticeSession() {
       <View className="flex-1 px-4 mt-2">
         {renderQuestion()}
       </View>
+      
+      <EncouragementOverlay 
+        visible={showEncouragement} 
+        streak={streakRef.current} 
+        onFinish={() => setShowEncouragement(false)} 
+      />
     </SafeAreaView>
   );
 }

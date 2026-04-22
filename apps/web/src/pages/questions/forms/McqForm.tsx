@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import type { CreateMcqOption } from '@repo/shared';
+import type { CreateMcqOption, ImageCropData } from '@repo/shared';
 import { Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
+import { ImageUploader } from '../../../components/ImageUploader';
 import { Trash2 } from 'lucide-react';
-import { generateTtsAudio } from '../../../lib/api';
+import { tryGenerateTts } from '../../../lib/tts';
+import { notifyTtsIfNoAudio } from '../../../lib/ttsNotify';
+import { AudioModalButton } from '../../../components/AudioModalButton';
 
 interface McqFormProps {
   onSave: (options: Omit<CreateMcqOption, 'question_id'>[]) => Promise<void>;
@@ -13,6 +16,8 @@ interface McqFormProps {
 const emptyOption = (): Omit<CreateMcqOption, 'question_id'> => ({
   option_text: '',
   option_audio_url: null,
+  option_image_url: null,
+  image_crop_data: null,
   is_correct: false,
   order_number: 0,
 });
@@ -25,6 +30,7 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
     ]
   );
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const updateOption = (index: number, patch: Partial<Omit<CreateMcqOption, 'question_id'>>) => {
     setOptions((prev) => prev.map((o, i) => (i === index ? { ...o, ...patch } : o)));
@@ -40,37 +46,64 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    const trimmed = options.map((o) => ({ ...o, option_text: o.option_text.trim() }));
+    const filled = trimmed.filter((o) => o.option_text.length > 0);
+    if (filled.length < 2) {
+      setFormError('Add at least two answer options with text.');
+      return;
+    }
+    if (!filled.some((o) => o.is_correct)) {
+      setFormError('Mark at least one option as correct.');
+      return;
+    }
+
+    const normalized = filled.map((o, i) => ({ ...o, order_number: i + 1 }));
     setSaving(true);
     try {
+      let firstTtsError: string | null = null;
       const optionsWithAudio = await Promise.all(
-        options.map(async (option) => {
-          if (option.option_audio_url || !option.option_text.trim()) {
+        normalized.map(async (option) => {
+          if (option.option_audio_url || !option.option_text) {
             return option;
           }
 
-          const result = await generateTtsAudio({
+          const { audioUrl, errorMessage } = await tryGenerateTts({
             text: option.option_text,
             languageCode: 'id-ID',
             prefix: 'mcq-option',
           });
 
+          if (!audioUrl && errorMessage && !firstTtsError) firstTtsError = errorMessage;
+
           return {
             ...option,
-            option_audio_url: result.audioUrl,
+            option_audio_url: audioUrl,
           };
         })
       );
 
       setOptions(optionsWithAudio);
       await onSave(optionsWithAudio);
+
+      const missingComputerSpeech = optionsWithAudio.some((o) => o.option_text.trim() && !o.option_audio_url);
+      if (missingComputerSpeech) {
+        notifyTtsIfNoAudio({
+          audioUrl: null,
+          errorMessage: firstTtsError ?? 'Computer speech was not created for at least one option.',
+          intro: 'One or more answer options have no audio clip yet.',
+        });
+      }
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-3" noValidate>
       <h3 className="text-sm font-semibold text-gray-700">Answer options</h3>
+      {formError && <p className="text-sm text-red-600">{formError}</p>}
 
       <div className="space-y-2">
         {options.map((opt, i) => (
@@ -79,11 +112,19 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
             className="flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-2 py-1.5"
           >
             <span className="w-6 text-xs font-medium text-gray-500">{i + 1}.</span>
+            <ImageUploader
+              imageUrl={opt.option_image_url ?? null}
+              cropData={(opt.image_crop_data as ImageCropData) ?? null}
+              onImageChange={(url, crop) =>
+                updateOption(i, { option_image_url: url, image_crop_data: crop })
+              }
+              storagePath="mcq-options"
+              compact
+            />
             <Input
               value={opt.option_text}
               onChange={(e) => updateOption(i, { option_text: e.target.value })}
               placeholder={`Option ${i + 1}`}
-              required
               className="h-8 flex-1 text-sm"
             />
             <label className="flex items-center gap-1.5 pr-1 text-xs text-gray-600 whitespace-nowrap">
@@ -95,6 +136,13 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
               />
               Correct
             </label>
+            
+            <AudioModalButton
+              audioUrl={opt.option_audio_url}
+              onAudioUrlChange={(url) => updateOption(i, { option_audio_url: url })}
+              storageFolder="cms-voice/mcq-option"
+            />
+
             {options.length > 2 && (
               <button
                 type="button"

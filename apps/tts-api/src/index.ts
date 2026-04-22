@@ -35,7 +35,8 @@ const DEFAULT_LANGUAGE_CODE = 'id-ID';
 const DEFAULT_SPEAKING_RATE = 0.9;
 const AUDIO_BUCKET = process.env.SUPABASE_AUDIO_BUCKET ?? 'question-audio';
 const ENV = process.env.ENV === 'production' ? 'production' : 'development';
-const VOICE_TIER = ENV === 'production' ? 'Wavenet' : 'Standard';
+/** Chirp 3 HD voice name suffix (e.g. Aoede). Full name is `${languageCode}-Chirp3-HD-${suffix}`. */
+const CHIRP3_HD_VOICE_SUFFIX = (process.env.GOOGLE_TTS_CHIRP3_VOICE_SUFFIX ?? 'Aoede').trim() || 'Aoede';
 
 interface GenerateTtsBody {
   text?: string;
@@ -51,7 +52,9 @@ interface ServiceAccountJson {
 }
 
 function resolveVoiceName(languageCode: string): string {
-  return `${languageCode}-${VOICE_TIER}-A`;
+  const override = process.env.GOOGLE_TTS_VOICE_NAME?.trim();
+  if (override) return override;
+  return `${languageCode}-Chirp3-HD-${CHIRP3_HD_VOICE_SUFFIX}`;
 }
 
 function sanitizeFilePart(input: string): string {
@@ -180,7 +183,6 @@ app.post('/tts/generate', async (req: Request<unknown, unknown, GenerateTtsBody>
       voice: {
         languageCode,
         name: resolveVoiceName(languageCode),
-        ssmlGender: 'FEMALE',
       },
       audioConfig: {
         audioEncoding: 'MP3',
@@ -230,6 +232,6 @@ app.post('/tts/generate', async (req: Request<unknown, unknown, GenerateTtsBody>
 
 app.listen(PORT, () => {
   console.log(
-    `TTS API listening on http://localhost:${PORT} (ENV=${ENV}, voiceTier=${VOICE_TIER})`
+    `TTS API listening on http://localhost:${PORT} (ENV=${ENV}, voice=${resolveVoiceName(DEFAULT_LANGUAGE_CODE)})`
   );
 });

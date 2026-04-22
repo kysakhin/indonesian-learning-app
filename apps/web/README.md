@@ -10,6 +10,8 @@ VITE_TTS_API_URL=http://localhost:8787
 
 The web client sends the logged-in Supabase bearer token to the TTS API, which then validates admin access server-side before generating audio.
 
+**Recorded voice uploads:** the CMS can upload WAV clips to the public **`question-audio`** storage bucket (the same bucket the speech service writes MP3s to). Apply the migration `supabase/migrations/08_apr-20_question_audio_bucket.sql` on your Supabase project so the bucket exists and authenticated users can upload. You do **not** need extra `VITE_` variables for that bucket in the web app; the bucket id is fixed in code like the existing `images` bucket.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

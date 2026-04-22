@@ -48,9 +48,15 @@ export function LessonDetailPage() {
         .single();
 
       setCrumbs([
-        { label: 'Levels', to: '/levels' },
-        { label: level?.name ?? '...', to: `/levels/${level?.id}` },
-        { label: section?.name ?? '...', to: `/levels/${level?.id}/sections/${section?.id}` },
+        { label: 'Curriculum', to: '/levels' },
+        {
+          label: level?.name ?? 'Level',
+          to: level ? `/vocabulary?scope=level&id=${level.id}` : '/levels',
+        },
+        {
+          label: section?.name ?? 'Section',
+          to: section ? `/vocabulary?scope=section&id=${section.id}` : '/levels',
+        },
         { label: l.name },
       ]);
     } finally {

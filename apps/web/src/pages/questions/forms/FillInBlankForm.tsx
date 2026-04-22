@@ -19,12 +19,17 @@ export function buildFillInBlankTtsText(sentence: string, correctAnswer: string)
 interface FillInBlankFormProps {
   onSave: (data: FillInBlankFormData) => Promise<void>;
   initial?: FillInBlankFormData;
+  /** Question sentence with ___ for the blank; validated on save when provided. */
+  blankSentence?: string;
+  /** Surface sentence validation next to the sentence field in the parent. */
+  onBlankSentenceError?: (message: string | null) => void;
 }
 
-export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
+export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenceError }: FillInBlankFormProps) {
   const [correctAnswer, setCorrectAnswer] = useState(initial?.correct_answer ?? '');
   const [alternatives, setAlternatives] = useState<string[]>(initial?.accepted_alternatives ?? []);
   const [saving, setSaving] = useState(false);
+  const [answerError, setAnswerError] = useState<string | null>(null);
 
   const addAlternative = () => setAlternatives((prev) => [...prev, '']);
   const removeAlternative = (index: number) => {
@@ -36,10 +41,26 @@ export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAnswerError(null);
+
+    if (blankSentence !== undefined) {
+      if (!blankSentence.trim()) {
+        onBlankSentenceError?.('Enter the sentence with ___ where the blank goes.');
+        return;
+      }
+      onBlankSentenceError?.(null);
+    }
+
+    const trimmedAnswer = correctAnswer.trim();
+    if (!trimmedAnswer) {
+      setAnswerError('Correct answer is required.');
+      return;
+    }
+
     setSaving(true);
     try {
       await onSave({
-        correct_answer: correctAnswer,
+        correct_answer: trimmedAnswer,
         accepted_alternatives: alternatives.map((a) => a.trim()).filter(Boolean),
       });
     } finally {
@@ -48,19 +69,21 @@ export function FillInBlankForm({ onSave, initial }: FillInBlankFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Fill In Blank</h3>
       <p className="text-xs text-gray-400">
         Put the sentence (with ___ for the blank) in <span className="font-medium text-gray-600">Question Text</span>{' '}
         above. On save, TTS uses the full sentence with the blank filled in.
       </p>
 
-      <FormField label="Correct Answer">
+      <FormField label="Correct Answer" required error={answerError ?? undefined}>
         <Input
           value={correctAnswer}
-          onChange={(e) => setCorrectAnswer(e.target.value)}
+          onChange={(e) => {
+            setCorrectAnswer(e.target.value);
+            if (answerError) setAnswerError(null);
+          }}
           placeholder="makan"
-          required
         />
       </FormField>
 

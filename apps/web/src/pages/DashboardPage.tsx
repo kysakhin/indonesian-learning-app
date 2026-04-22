@@ -1,11 +1,17 @@
 import { Link } from 'react-router';
-import { BookOpen, BookMarked, Pencil, ChevronRight } from 'lucide-react';
+import { BookOpen, BookMarked, Pencil, ChevronRight, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const PRIMARY = '#0D9488';
 const MUTED = '#9CA3AF';
 
 const ACTIONS = [
+  {
+    to: '/students',
+    icon: Users,
+    title: 'App access',
+    subtitle: 'Who can use the mobile app (trials, end dates, revoke)',
+  },
   {
     to: '/levels',
     icon: BookOpen,

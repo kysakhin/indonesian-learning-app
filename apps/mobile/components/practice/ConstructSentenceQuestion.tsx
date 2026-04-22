@@ -7,9 +7,11 @@ import { playAudioUrl, preloadAudioUrls } from "@/lib/audio";
 interface Props {
   question: QuestionWithConstructSentence;
   onContinue: () => void;
+  streak?: number;
+  onFirstAnswer?: (isCorrect: boolean) => void;
 }
 
-export function ConstructSentenceQuestion({ question, onContinue }: Props) {
+export function ConstructSentenceQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
   const correctWordsInOrder = useMemo(
     () =>
       question.construct_sentence_word_bank
@@ -36,12 +38,21 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
   const [selectedWords, setSelectedWords] = useState<ConstructSentenceWordBank[]>([]);
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [hasAnswered, setHasAnswered] = useState(false);
 
   useEffect(() => {
     // Buffer audio for the sentence prompt + each word in the bank.
     const urls: (string | null | undefined)[] = [];
     for (const w of question.construct_sentence_word_bank) urls.push(w.word_audio_url);
     void preloadAudioUrls(urls);
+
+    // Reset state
+    setSelectedWords([]);
+    setIsChecking(false);
+    setIsCorrect(null);
+    setWrongAttempts(0);
+    setHasAnswered(false);
   }, [question]);
 
   // Tap a word from the bank → add to sentence (only if not already selected)
@@ -92,6 +103,16 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
     }
 
     setIsCorrect(correct);
+
+    if (!hasAnswered) {
+      setHasAnswered(true);
+      onFirstAnswer?.(correct);
+    }
+
+    if (!correct) {
+      setWrongAttempts(prev => prev + 1);
+    }
+
     if (correct && successAudioUrl) {
       void playAudioUrl(successAudioUrl);
     }
@@ -179,13 +200,20 @@ export function ConstructSentenceQuestion({ question, onContinue }: Props) {
               size={24}
               color={isCorrect ? "#10B981" : "#EF4444"}
             />
-            <Text className={`ml-3 font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
-              {isCorrect ? "Correct!" : "Try again"}
-            </Text>
+            <View className="ml-3 flex-1">
+              <Text className={`font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
+                {isCorrect ? "Correct!" : "Try again"}
+              </Text>
+              {!isCorrect && wrongAttempts < 3 && (
+                <Text className="text-error mt-1">
+                  Answer will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
+                </Text>
+              )}
+            </View>
           </View>
         )}
 
-        {isChecking && !isCorrect && (
+        {isChecking && !isCorrect && wrongAttempts >= 3 && (
           <View className="mb-4 bg-surface p-4 rounded-xl border border-border">
             <Text className="text-text-muted text-sm mb-1">Correct sentence:</Text>
             <Text className="text-success text-lg font-bold">

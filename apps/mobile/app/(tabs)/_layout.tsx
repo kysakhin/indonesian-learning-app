@@ -74,6 +74,16 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
+        name="profile/index"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color }) => (
+            <IconSymbol name="person.fill" size={26} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
         name="words/level/[levelId]"
         options={{
           href: null, // hide from tab bar
@@ -84,6 +94,20 @@ export default function TabLayout() {
         name="words/section/[sectionId]"
         options={{
           href: null, // hide from tab bar
+        }}
+      />
+
+      <Tabs.Screen
+        name="grammar/[topicId]"
+        options={{
+          href: null, // hide from tab bar
+        }}
+      />
+
+      <Tabs.Screen
+        name="grammar/practice/[topicId]"
+        options={{
+          href: null, // hide from tab bar — full-screen practice session
         }}
       />
     </Tabs>

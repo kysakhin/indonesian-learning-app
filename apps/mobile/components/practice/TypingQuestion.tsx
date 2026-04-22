@@ -8,37 +8,41 @@ import { fuzzyTextMatch } from "@/utils/text";
 interface Props {
   question: QuestionWithTyping;
   onContinue: () => void;
+  streak?: number;
+  onFirstAnswer?: (isCorrect: boolean) => void;
 }
 
-export function TypingQuestion({ question, onContinue }: Props) {
+export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
   const [answer, setAnswer] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [hasAnswered, setHasAnswered] = useState(false);
 
   const data = question.typing_data;
-  if (!data) {
-    return (
-      <View className="flex-1 justify-between flex-col">
-        <View>
-          <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-            {question.question_text || "Typing question"}
-          </Text>
-          <Text className="text-text-muted">
-            This question is missing its typing data. Please re-save it in the admin panel.
-          </Text>
-        </View>
+  // if (!data) {
+  //   return (
+  //     <View className="flex-1 justify-between flex-col">
+  //       <View>
+  //         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
+  //           {question.question_text || "Typing question"}
+  //         </Text>
+  //         <Text className="text-text-muted">
+  //           This question is missing its typing data. Please re-save it in the admin panel.
+  //         </Text>
+  //       </View>
 
-        <View className="mt-8 mb-6">
-          <TouchableOpacity
-            className="bg-primary rounded-xl py-4 items-center"
-            onPress={onContinue}
-          >
-            <Text className="text-white font-bold text-lg">Skip</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
+  //       <View className="mt-8 mb-6">
+  //         <TouchableOpacity
+  //           className="bg-primary rounded-xl py-4 items-center"
+  //           onPress={onContinue}
+  //         >
+  //           <Text className="text-white font-bold text-lg">Skip</Text>
+  //         </TouchableOpacity>
+  //       </View>
+  //     </View>
+  //   );
+  // }
 
   // The audio the student needs to listen to and type out.
   const listeningAudioUrl = data.correct_indonesian_audio_url;
@@ -50,6 +54,13 @@ export function TypingQuestion({ question, onContinue }: Props) {
 
   // Auto-play the audio when the question first appears.
   useEffect(() => {
+    // Reset state
+    setAnswer("");
+    setIsChecking(false);
+    setIsCorrect(null);
+    setWrongAttempts(0);
+    setHasAnswered(false);
+
     if (listeningAudioUrl) {
       // Small delay so the screen renders before audio plays.
       const timer = setTimeout(() => void playAudioUrl(listeningAudioUrl), 400);
@@ -74,6 +85,15 @@ export function TypingQuestion({ question, onContinue }: Props) {
     setIsChecking(true);
     const isAnsCorrect = fuzzyTextMatch(answer, data.correct_indonesian, data.accepted_alternatives || []);
     setIsCorrect(isAnsCorrect);
+
+    if (!hasAnswered) {
+      setHasAnswered(true);
+      onFirstAnswer?.(isAnsCorrect);
+    }
+
+    if (!isAnsCorrect) {
+      setWrongAttempts(prev => prev + 1);
+    }
 
     if (isAnsCorrect && listeningAudioUrl) {
       void playAudioUrl(listeningAudioUrl);
@@ -117,7 +137,7 @@ export function TypingQuestion({ question, onContinue }: Props) {
           multiline
         />
 
-        {isChecking && !isCorrect && (
+        {isChecking && !isCorrect && wrongAttempts >= 3 && (
           <View className="mt-4 bg-surface p-4 rounded-xl border border-border">
             <Text className="text-text-muted text-sm mb-1">Correct Answer:</Text>
             <View className="flex-row items-center">
@@ -142,9 +162,16 @@ export function TypingQuestion({ question, onContinue }: Props) {
               size={24}
               color={isCorrect ? "#10B981" : "#EF4444"}
             />
-            <Text className={`ml-3 font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
-              {isCorrect ? "Correct!" : "Try again"}
-            </Text>
+            <View className="ml-3 flex-1">
+              <Text className={`font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
+                {isCorrect ? "Correct!" : "Try again"}
+              </Text>
+              {!isCorrect && wrongAttempts < 3 && (
+                <Text className="text-error mt-1">
+                  Answer will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
+                </Text>
+              )}
+            </View>
           </View>
         )}
 

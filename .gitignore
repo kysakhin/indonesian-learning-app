@@ -55,3 +55,6 @@ apps/*/pnpm-lock.yaml
 packages/*/package-lock.json
 packages/*/yarn.lock
 packages/*/pnpm-lock.yaml
+
+# Cursor files
+.cursor/
