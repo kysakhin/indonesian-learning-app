@@ -1,13 +1,12 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import {
-  BookOpen,
   LogOut,
   LayoutGrid,
   BarChart3,
   Home,
   BookMarked,
-  Pencil,
   Users,
+  CircleQuestionMark,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -48,8 +47,8 @@ const bottomTabs: BottomTab[] = [
   },
   {
     to: "/levels",
-    label: "Lessons",
-    icon: BookOpen,
+    label: "Quiz",
+    icon: CircleQuestionMark,
     isActive: (p) =>
       p.startsWith("/levels") ||
       p.startsWith("/lessons") ||
@@ -61,12 +60,12 @@ const bottomTabs: BottomTab[] = [
     icon: BookMarked,
     isActive: (p) => p.startsWith("/grammar"), // covers /grammar/:topicId, /grammar/questions/...
   },
-  {
-    to: "/practice",
-    label: "Practice",
-    icon: Pencil,
-    isActive: (p) => p.startsWith("/practice"),
-  },
+  // {
+  //   to: "/practice",
+  //   label: "Quiz",
+  //   icon: CircleQuestionMark,
+  //   isActive: (p) => p.startsWith("/practice"),
+  // },
 ];
 
 export function AppLayout() {
@@ -79,7 +78,7 @@ export function AppLayout() {
     <div className="flex h-screen bg-gray-50">
       <aside className="flex w-60 shrink-0 flex-col border-r border-gray-200 bg-white">
         <div className="border-b border-gray-200 p-4">
-          <h1 className="text-lg font-bold text-gray-800">Indo CMS</h1>
+          <h1 className="text-lg font-bold text-gray-800">Teman Bahasa CMS</h1>
           <p className="mt-0.5 text-xs text-gray-500">Content Management</p>
         </div>
 
@@ -155,11 +154,10 @@ export function AppLayout() {
                     key={to + label}
                     to={to}
                     aria-current={active ? "page" : undefined}
-                    className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition ${
-                      active
-                        ? "text-teal-600"
-                        : "text-gray-500 hover:text-gray-700"
-                    }`}
+                    className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition ${active
+                      ? "text-teal-600"
+                      : "text-gray-500 hover:text-gray-700"
+                      }`}
                   >
                     <Icon
                       className="h-6 w-6 shrink-0"

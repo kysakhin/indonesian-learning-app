@@ -88,20 +88,19 @@ export default function AuthScreen() {
       >
         {/* Header */}
         <View className="items-center mb-10">
-          <Text className="text-4xl mb-2">🇮🇩</Text>
-          <Text className="text-2xl font-bold text-text-primary">Indo Learn</Text>
+          <Text className="text-2xl font-bold text-text-primary">Teman Bahasa</Text>
           <Text className="text-sm text-text-muted mt-1">
             {mode === 'login' ? 'Sign in to continue' : 'Create your account'}
           </Text>
         </View>
 
         {/* Form */}
-        <View className="bg-surface rounded-2xl p-6 border border-border">
+        <View className="bg-surface rounded-2xl p-6 border border-border shadow-sm shadow-black/5">
           {mode === 'signup' && (
             <View className="mb-4">
               <Text className="text-sm font-medium text-text-secondary mb-1">Name</Text>
               <TextInput
-                className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-bg"
+                className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-black/5 dark:bg-white/5"
                 placeholder="Your name"
                 placeholderTextColor="#9ca3af"
                 value={name}
@@ -114,7 +113,7 @@ export default function AuthScreen() {
           <View className="mb-4">
             <Text className="text-sm font-medium text-text-secondary mb-1">Email</Text>
             <TextInput
-              className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-bg"
+              className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-black/5 dark:bg-white/5"
               placeholder="you@example.com"
               placeholderTextColor="#9ca3af"
               value={email}
@@ -128,7 +127,7 @@ export default function AuthScreen() {
           <View className="mb-6">
             <Text className="text-sm font-medium text-text-secondary mb-1">Password</Text>
             <TextInput
-              className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-bg"
+              className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-black/5 dark:bg-white/5"
               placeholder="••••••••"
               placeholderTextColor="#9ca3af"
               value={password}

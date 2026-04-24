@@ -1,42 +1,42 @@
-import { TouchableOpacity, Text, View, ScrollView, Animated } from 'react-native';
+import { TouchableOpacity, Text, View, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import Svg, { Circle } from 'react-native-svg';
 
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { getLevelTerms } from '@/lib/terms';
 import { calculateActiveDisplayStreak } from '@/lib/progress';
 
 interface HomeStats {
-  lessonsCompleted: number;
-  words: number;
   dayStreak: number;
   totalXp: number;
 }
 
-const QUICK_ACTIONS = [
-  {
-    href: '/lessons' as const,
-    icon: 'book.fill' as const,
-    title: 'Lessons',
-    subtitle: 'Study structured Indonesian content',
-  },
-  {
-    href: '/grammar' as const,
-    icon: 'character.book.closed.fill' as const,
-    title: 'Grammar',
-    subtitle: 'Build your word bank with flashcards',
-  },
-  {
-    href: '/practice' as const,
-    icon: 'pencil' as const,
-    title: 'Practice',
-    subtitle: 'Test your skills with exercises',
-  },
-];
+function calculateUserLevel(totalXp: number) {
+  let level = 1;
+  let xpForNext = 50;
+  let currentLevelBaseXp = 0;
+
+  while (totalXp >= currentLevelBaseXp + xpForNext) {
+    currentLevelBaseXp += xpForNext;
+    level++;
+    xpForNext = level * 50;
+  }
+
+  const xpIntoCurrentLevel = totalXp - currentLevelBaseXp;
+  const progressPercentage = xpIntoCurrentLevel / xpForNext;
+
+  return {
+    level,
+    xpIntoCurrentLevel,
+    xpForNext,
+    progressPercentage,
+    currentLevelBaseXp
+  };
+}
 
 export default function HomeScreen() {
   const { session } = useAuth();
@@ -48,105 +48,41 @@ export default function HomeScreen() {
   const mutedColor = colorScheme === 'dark' ? '#6B7280' : '#9CA3AF';
 
   const [stats, setStats] = useState<HomeStats>({
-    lessonsCompleted: 0,
-    words: 0,
     dayStreak: 0,
     totalXp: 0,
   });
-  const [statsLoading, setStatsLoading] = useState(true);
   const [userName, setUserName] = useState(session?.user?.user_metadata?.name || 'Learner');
-  const pulse = useRef(new Animated.Value(0.55)).current;
-
-  useEffect(() => {
-    const pulseAnimation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 0.55,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    pulseAnimation.start();
-    return () => pulseAnimation.stop();
-  }, [pulse]);
-
-  const handleSignOut = async () => {
-    try {
-      await supabase.auth.signOut();
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  };
 
   useEffect(() => {
     if (!userId) {
-      setStats({ lessonsCompleted: 0, words: 0, dayStreak: 0, totalXp: 0 });
-      setStatsLoading(false);
+      setStats({ dayStreak: 0, totalXp: 0 });
       return;
     }
 
     let cancelled = false;
-    setStatsLoading(true);
 
     const loadStats = async () => {
       try {
-        const userPromise = supabase
+        const userPromise = await supabase
           .from('users')
           .select('name, total_xp, current_streak, last_activity_date')
           .eq('id', userId)
           .single();
 
-        const lessonCountPromise = supabase
-          .from('user_lesson_progress')
-          .select('lesson_id', { count: 'exact', head: true })
-          .eq('user_id', userId)
-          .eq('status', 'completed');
-
-        const levelsPromise = supabase.from('levels').select('id');
-
-        const [userRes, lessonCountRes, levelsRes] = await Promise.all([
-          userPromise,
-          lessonCountPromise,
-          levelsPromise,
-        ]);
-
-        if (userRes.error) throw userRes.error;
-        if (lessonCountRes.error) throw lessonCountRes.error;
-        if (levelsRes.error) throw levelsRes.error;
-
-        const allLevels = levelsRes.data ?? [];
-        const allTerms = await Promise.all(allLevels.map((level) => getLevelTerms(level.id)));
-
-        const uniqueTermKeys = new Set<string>();
-        for (const levelTerms of allTerms) {
-          for (const term of levelTerms) {
-            uniqueTermKeys.add(`${term.term.trim().toLowerCase()}:${term.definition.trim().toLowerCase()}`);
-          }
-        }
+        if (userPromise.error) throw userPromise.error;
 
         if (cancelled) return;
 
-        setUserName(userRes.data?.name?.trim() || session?.user?.user_metadata?.name || 'Learner');
+        setUserName(userPromise.data?.name?.trim() || session?.user?.user_metadata?.name || 'Learner');
         setStats({
-          lessonsCompleted: lessonCountRes.count ?? 0,
-          words: uniqueTermKeys.size,
           dayStreak: calculateActiveDisplayStreak(
-            userRes.data?.current_streak,
-            userRes.data?.last_activity_date
+            userPromise.data?.current_streak,
+            userPromise.data?.last_activity_date
           ),
-          totalXp: userRes.data?.total_xp ?? 0,
+          totalXp: userPromise.data?.total_xp ?? 0,
         });
       } catch (error) {
         console.error('Error loading home stats:', error);
-      } finally {
-        if (!cancelled) setStatsLoading(false);
       }
     };
 
@@ -157,96 +93,117 @@ export default function HomeScreen() {
     };
   }, [session?.user?.user_metadata?.name, userId]);
 
+  const { level, progressPercentage, xpIntoCurrentLevel, xpForNext } = calculateUserLevel(stats.totalXp);
+  
+  // Circle Math
+  const radius = 45;
+  const strokeWidth = 8;
+  const circumference = 2 * Math.PI * radius;
+  // Make sure at least a tiny bit of progress is shown if XP is 0
+  const visualProgress = progressPercentage === 0 ? 0.01 : progressPercentage;
+  const strokeDashoffset = circumference - visualProgress * circumference;
+
   return (
     <SafeAreaView className="flex-1 bg-bg">
-      <ScrollView className="flex-1" contentContainerClassName="px-4 py-6">
+      <ScrollView className="flex-1" contentContainerClassName="px-6 py-8">
         {/* Greeting */}
-        <View className="mb-6">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-1">
-              <Text className="muted-text">Welcome back,</Text>
-              <Text className="heading-1 mt-1">{userName}</Text>
+        <View className="mb-10">
+          <Text className="text-text-muted text-sm uppercase tracking-widest font-bold">Welcome back,</Text>
+          <Text className="text-3xl font-extrabold text-text-primary mt-1">{userName}</Text>
+        </View>
+
+        {/* Progress Highlights */}
+        <View className="flex-row items-center justify-between mb-12 gap-4">
+          
+          {/* Level Circle */}
+          <View className="flex-1 items-center justify-center">
+            <View className="relative items-center justify-center mb-4">
+              <Svg width="110" height="110" viewBox="0 0 120 120" style={{ transform: [{ rotate: '-90deg' }] }}>
+                {/* Background Circle */}
+                <Circle
+                  cx="60"
+                  cy="60"
+                  r={radius}
+                  stroke={colorScheme === 'dark' ? '#1E3835' : '#D1FAE5'}
+                  strokeWidth={strokeWidth}
+                  fill="transparent"
+                />
+                {/* Progress Circle */}
+                <Circle
+                  cx="60"
+                  cy="60"
+                  r={radius}
+                  stroke={primaryColor}
+                  strokeWidth={strokeWidth}
+                  strokeDasharray={circumference}
+                  strokeDashoffset={strokeDashoffset}
+                  strokeLinecap="round"
+                  fill="transparent"
+                />
+              </Svg>
+              <View className="absolute items-center justify-center">
+                <Text className="text-text-muted text-[10px] font-bold uppercase tracking-widest">Level</Text>
+                <Text className="text-4xl font-black text-primary -mt-1">{level}</Text>
+              </View>
+            </View>
+            <View className="bg-surface px-4 py-2 rounded-full border border-border shadow-sm shadow-black/5">
+              <Text className="text-xs font-bold text-text-primary">
+                {xpIntoCurrentLevel} <Text className="text-text-muted">/ {xpForNext} XP</Text>
+              </Text>
+            </View>
+          </View>
+
+          {/* Streak Highlights */}
+          <View className="flex-1 items-center justify-center px-2">
+            <View className="bg-surface border border-border rounded-[32px] p-6 items-center justify-center shadow-sm shadow-black/5 w-full aspect-square">
+              <IconSymbol name="flame.fill" size={42} color="#F97316" />
+              <Text className="text-4xl font-black text-text-primary mt-2">
+                {stats.dayStreak}
+              </Text>
+              <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">
+                Day Streak
+              </Text>
             </View>
           </View>
         </View>
 
-        {/* stats */}
-        <View className="card mb-6 relative overflow-hidden">
-          <Text className="text-sm font-medium text-text-muted mb-4">
-            Your Progress
-          </Text>
-          {statsLoading ? (
-            <Animated.View
-              className="h-[52px] rounded-xl w-full"
-              style={{
-                backgroundColor:
-                  colorScheme === 'dark'
-                    ? 'rgba(45, 212, 191, 0.15)' // translucent primary green (dark mode)
-                    : 'rgba(13, 148, 136, 0.1)', // translucent primary green (light mode)
-                opacity: pulse,
-              }}
-            />
-          ) : (
-            <View className="flex-row justify-around">
-              {[
-                { value: String(stats.lessonsCompleted), label: 'Lessons' },
-                { value: String(stats.words), label: 'Words' },
-                { value: String(stats.dayStreak), label: 'Day Streak' },
-                { value: String(stats.totalXp), label: 'XP' },
-              ].map((stat) => (
-                <View key={stat.label} className="items-center">
-                  <Text className="text-2xl font-bold text-primary">
-                    {stat.value}
-                  </Text>
-                  <Text className="text-xs text-text-muted mt-1">
-                    {stat.label}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
+        <Text className="text-lg font-bold text-text-primary mb-4">Continue Learning</Text>
+
+        {/* Primary CTAs */}
+        <View>
+          <View className="flex-row gap-4 mb-4">
+            {/* Lessons - Primary Focus */}
+            <TouchableOpacity
+              className="flex-1 bg-surface border border-border rounded-3xl p-6 items-center shadow-sm shadow-black/5"
+              activeOpacity={0.8}
+              onPress={() => router.push('/lessons')}
+            >
+              <IconSymbol name="book.fill" size={36} color={primaryColor} />
+              <Text className="text-text-primary text-lg font-bold mt-3">Lessons</Text>
+            </TouchableOpacity>
+
+            {/* Quiz - Primary Focus */}
+            <TouchableOpacity
+              className="flex-1 bg-surface border border-border rounded-3xl p-6 items-center shadow-sm shadow-black/5"
+              activeOpacity={0.8}
+              onPress={() => router.push('/practice')}
+            >
+              <IconSymbol name="questionmark.circle.fill" size={36} color={primaryColor} />
+              <Text className="text-text-primary text-lg font-bold mt-3">Quiz</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Grammar - Secondary Focus */}
+          <TouchableOpacity
+            className="bg-surface border border-border rounded-3xl p-5 flex-row items-center justify-center shadow-sm shadow-black/5"
+            activeOpacity={0.8}
+            onPress={() => router.push('/grammar')}
+          >
+            <IconSymbol name="character.book.closed.fill" size={24} color={primaryColor} />
+            <Text className="text-text-primary text-lg font-bold ml-3">Grammar Rules</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Quick Actions */}
-        <Text className="heading-2 mb-3">Continue Learning</Text>
-
-        {QUICK_ACTIONS.map((action) => (
-          <TouchableOpacity
-            key={action.href}
-            className="card flex-row items-center mb-3"
-            activeOpacity={0.7}
-            onPress={() => router.push(action.href)}
-          >
-            <View className="bg-primary-soft rounded-xl p-3 mr-4">
-              <IconSymbol
-                name={action.icon}
-                size={22}
-                color={primaryColor}
-              />
-            </View>
-            <View className="flex-1">
-              <Text className="text-base font-semibold text-text-primary">
-                {action.title}
-              </Text>
-              <Text className="text-sm text-text-secondary mt-0.5">
-                {action.subtitle}
-              </Text>
-            </View>
-            <IconSymbol
-              name="chevron.right"
-              size={16}
-              color={mutedColor}
-            />
-          </TouchableOpacity>
-        ))}
-
-        {/* Sign out */}
-        <TouchableOpacity
-          onPress={handleSignOut}
-          className="mt-8 self-start"
-        >
-          <Text className="text-error font-semibold text-sm">Sign Out</Text>
-        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );

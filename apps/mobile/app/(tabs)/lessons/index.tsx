@@ -1,9 +1,10 @@
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity, ActivityIndicator, FlatList } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "expo-router";
 
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/context/AuthContext";
 import type { Level, Section, Lesson } from "@repo/shared";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -12,13 +13,24 @@ interface LevelWithSections extends Level {
   sections: (Section & { lessons: Lesson[] })[];
 }
 
+type FlatListItem = 
+  | { type: 'header' }
+  | { type: 'level_header'; level: LevelWithSections }
+  | { type: 'section_header'; section: Section; levelId: number }
+  | { type: 'lesson'; lesson: Lesson; isFirst: boolean; isLast: boolean; isSuggested: boolean; isFirstTime: boolean; sectionId: number };
+
 export default function LessonsScreen() {
   const router = useRouter();
+  const { session } = useAuth();
+  const userId = session?.user?.id;
   const colorScheme = useColorScheme() ?? "light";
   const mutedColor = colorScheme === "dark" ? "#6B7280" : "#9CA3AF";
+  const primaryColor = colorScheme === "dark" ? "#2DD4BF" : "#0D9488";
 
   const [loading, setLoading] = useState(true);
-  const [levels, setLevels] = useState<LevelWithSections[]>([]);
+  const [flatData, setFlatData] = useState<FlatListItem[]>([]);
+  const [activeLessonIndex, setActiveLessonIndex] = useState<number | null>(null);
+  const flatListRef = useRef<FlatList>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,7 +44,7 @@ export default function LessonsScreen() {
       if (cancelled) return;
       if (error) {
         console.error("Error loading lessons hierarchy:", error);
-        setLevels([]);
+        setFlatData([{ type: 'header' }]);
       } else {
         const normalized: LevelWithSections[] = (data ?? []).map((l: any) => ({
           ...l,
@@ -44,7 +56,67 @@ export default function LessonsScreen() {
               lessons: (s.lessons ?? []).slice().sort((a: Lesson, b: Lesson) => a.order_number - b.order_number),
             })),
         }));
-        setLevels(normalized);
+
+        let lastLessonId: number | null = null;
+        let isFirstTime = false;
+
+        if (userId) {
+          const { data: userData } = await supabase
+            .from("users")
+            .select("last_lesson_id")
+            .eq("id", userId)
+            .single();
+
+          if (userData?.last_lesson_id) {
+            lastLessonId = userData.last_lesson_id;
+          } else {
+            isFirstTime = true;
+            // Default to very first lesson in the normalized data
+            for (const lvl of normalized) {
+              for (const sec of lvl.sections) {
+                if (sec.lessons.length > 0) {
+                  lastLessonId = sec.lessons[0].id;
+                  break;
+                }
+              }
+              if (lastLessonId) break;
+            }
+          }
+        }
+
+        const newFlatData: FlatListItem[] = [{ type: 'header' }];
+        let activeIdx: number | null = null;
+
+        normalized.forEach((level) => {
+          newFlatData.push({ type: 'level_header', level });
+          level.sections.forEach((section) => {
+            if (section.lessons.length === 0) return;
+            newFlatData.push({ type: 'section_header', section, levelId: level.id });
+            
+            section.lessons.forEach((lesson, index) => {
+              const isFirst = index === 0;
+              const isLast = index === section.lessons.length - 1;
+              const isSuggested = lesson.id === lastLessonId;
+              
+              newFlatData.push({ 
+                type: 'lesson', 
+                lesson, 
+                isFirst,
+                isLast, 
+                isSuggested, 
+                isFirstTime,
+                sectionId: section.id 
+              });
+
+              if (isSuggested) {
+                activeIdx = newFlatData.length - 1;
+              }
+            });
+          });
+        });
+
+        setFlatData(newFlatData);
+        setActiveLessonIndex(activeIdx);
       }
       setLoading(false);
     };
@@ -52,83 +124,155 @@ export default function LessonsScreen() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!loading && activeLessonIndex !== null && flatListRef.current) {
+      setTimeout(() => {
+        flatListRef.current?.scrollToIndex({ 
+          index: activeLessonIndex, 
+          animated: true, 
+          viewPosition: 0.3 // Scroll so it's comfortably near the top/middle
+        });
+      }, 600);
+    }
+  }, [loading, activeLessonIndex]);
+
+  const renderItem = ({ item }: { item: FlatListItem }) => {
+    if (item.type === 'header') {
+      return (
+        <View className="mb-6">
+          <Text className="heading-1 mb-2">Lessons</Text>
+          <Text className="body-text">
+            Browse and study Indonesian language lessons organized by level and topic.
+          </Text>
+        </View>
+      );
+    }
+
+    if (item.type === 'level_header') {
+      const { level } = item;
+      return (
+        <View className="flex-row items-center justify-between mb-4 mt-8 px-2">
+          <View>
+            <Text className="text-sm font-bold text-primary uppercase tracking-widest mb-1">
+              Level {level.order_number}
+            </Text>
+            <Text className="text-3xl font-black text-text-primary">{level.name}</Text>
+          </View>
+          <TouchableOpacity
+            className="bg-primary/10 rounded-full px-4 py-2 flex-row items-center"
+            activeOpacity={0.8}
+            onPress={() => router.push(`/words/level/${level.id}`)}
+          >
+            <IconSymbol name="text.book.closed.fill" size={16} color={primaryColor} />
+            <Text className="text-primary font-bold ml-2">All Words</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    if (item.type === 'section_header') {
+      const { section } = item;
+      return (
+        <View className="flex-row items-center justify-between mb-3 mt-4 px-2">
+          <Text className="text-sm font-bold text-text-muted uppercase tracking-widest">
+            {section.name}
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push(`/words/section/${section.id}`)}
+            activeOpacity={0.7}
+            className="flex-row items-center bg-primary/10 px-3 py-1.5 rounded-full"
+          >
+            <IconSymbol name="text.book.closed.fill" size={14} color={primaryColor} />
+            <Text className="text-primary text-xs font-bold ml-1.5">Words</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    if (item.type === 'lesson') {
+      const { lesson, isFirst, isLast, isSuggested, isFirstTime } = item;
+      
+      // We manually handle the border radius and borders since they are flattened
+      // But FlatList items are individual. So we draw the borders carefully.
+      return (
+        <View className="px-1">
+          <View className={`bg-surface border-l border-r ${isSuggested ? 'bg-primary/5' : ''} ${isFirst ? 'border-t rounded-t-[28px]' : ''} ${!isLast ? 'border-b border-border/60' : 'border-b rounded-b-[28px] shadow-sm shadow-black/5'} border-border`}>
+            <TouchableOpacity
+              className="px-5 py-5 flex-row items-center"
+              activeOpacity={0.7}
+              onPress={() => {
+                // @ts-ignore
+                router.push(`/(tabs)/lesson/${lesson.id}`);
+              }}
+            >
+              <View className={`h-10 w-10 rounded-full items-center justify-center mr-4 ${isSuggested ? 'bg-primary' : 'bg-primary-soft'}`}>
+                <Text className={`font-black text-sm ${isSuggested ? 'text-white' : 'text-primary'}`}>
+                  {lesson.order_number}
+                </Text>
+              </View>
+              
+              <View className="flex-1">
+                {isSuggested && (
+                  <View className="flex-row items-center mb-1">
+                    <Text className="text-primary text-[10px] font-bold uppercase tracking-widest">
+                      {isFirstTime ? 'Start Here' : 'Current Lesson'}
+                    </Text>
+                  </View>
+                )}
+                <Text className={`text-base font-bold ${isSuggested ? 'text-primary' : 'text-text-primary'}`}>
+                  {lesson.name}
+                </Text>
+              </View>
+
+              <IconSymbol
+                name="chevron.right"
+                size={18}
+                color={isSuggested ? primaryColor : mutedColor}
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
+      );
+    }
+    
+    return null;
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-bg">
-      <ScrollView className="flex-1" contentContainerClassName="px-4 py-6">
-        <Text className="heading-1 mb-2">Lessons</Text>
-        <Text className="body-text mb-6">
-          Browse and study Indonesian language lessons organized by level and topic.
-        </Text>
-
-        {loading ? (
-          <ActivityIndicator className="mt-10" size="large" />
-        ) : levels.length === 0 ? (
-          <View className="card items-center py-10">
+      {loading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" />
+        </View>
+      ) : flatData.length <= 1 ? (
+        <View className="flex-1 items-center justify-center px-4">
+          <View className="card items-center py-10 w-full">
             <Text className="text-text-muted text-base">No lessons available yet.</Text>
           </View>
-        ) : (
-          levels.map((level) => (
-            <View key={level.id} className="mb-8">
-              <View className="bg-surface border border-border rounded-3xl p-4">
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-1 pr-3">
-                    <Text className="text-xs font-semibold text-primary uppercase tracking-wider mb-1">
-                      Level {level.order_number}
-                    </Text>
-                    <Text className="text-xl font-bold text-text-primary">{level.name}</Text>
-                  </View>
-                  <TouchableOpacity
-                    className="bg-primary rounded-2xl px-4 py-3 flex-row items-center"
-                    activeOpacity={0.8}
-                    onPress={() => router.push(`/words/level/${level.id}`)}
-                  >
-                    <Text className="text-white font-bold">Words</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {level.sections.map((section) => (
-                <View key={section.id} className="mt-4">
-                  <View className="flex-row items-center justify-between mb-2">
-                    <Text className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                      {section.name}
-                    </Text>
-                    <TouchableOpacity
-                      onPress={() => router.push(`/words/section/${section.id}`)}
-                      activeOpacity={0.7}
-                      className="flex-row items-center"
-                    >
-                      <Text className="text-text-muted text-xs">Words</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {(section.lessons ?? []).map((lesson) => (
-                    <TouchableOpacity
-                      key={lesson.id}
-                      className="bg-surface border border-border rounded-xl px-4 py-3 mb-2 flex-row items-center"
-                      activeOpacity={0.7}
-                      onPress={() => {
-                        // @ts-ignore: expo-router typed routes re-generated on next bundler restart
-                        router.push(`/(tabs)/lesson/${lesson.id}`);
-                      }}
-                    >
-                      <View className="bg-primary-soft rounded-lg h-9 w-9 items-center justify-center mr-3">
-                        <Text className="text-primary font-bold text-sm">{lesson.order_number}</Text>
-                      </View>
-                      <Text className="flex-1 text-base font-medium text-text-primary">
-                        {lesson.name}
-                      </Text>
-                      <IconSymbol name="chevron.right" size={14} color={mutedColor} />
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              ))}
-            </View>
-          ))
-        )}
-      </ScrollView>
+        </View>
+      ) : (
+        <FlatList
+          ref={flatListRef}
+          data={flatData}
+          keyExtractor={(item, index) => {
+            if (item.type === 'header') return 'header';
+            if (item.type === 'level_header') return `level_${item.level.id}`;
+            if (item.type === 'section_header') return `section_${item.section.id}`;
+            return `lesson_${item.lesson.id}`;
+          }}
+          renderItem={renderItem}
+          contentContainerClassName="px-4 py-6 pb-20"
+          showsVerticalScrollIndicator={false}
+          onScrollToIndexFailed={(info) => {
+            // FlatList might fail if index is off-screen. Wait and retry.
+            setTimeout(() => {
+              flatListRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.3 });
+            }, 500);
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }

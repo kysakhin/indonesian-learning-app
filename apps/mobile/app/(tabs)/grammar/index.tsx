@@ -24,6 +24,7 @@ export default function GrammarScreen() {
   const [loading, setLoading] = useState(true);
   const [topics, setTopics] = useState<TopicWithProgress[]>([]);
   const [lastGrammarTopicId, setLastGrammarTopicId] = useState<number | null>(null);
+  const [isFirstTime, setIsFirstTime] = useState<boolean>(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,7 +68,15 @@ export default function GrammarScreen() {
             .select("last_grammar_topic_id")
             .eq("id", userId)
             .single();
-          if (!cancelled) setLastGrammarTopicId(userData?.last_grammar_topic_id ?? null);
+          if (!cancelled) {
+            setLastGrammarTopicId(userData?.last_grammar_topic_id ?? topicsData?.[0]?.id ?? null);
+            if (!userData?.last_grammar_topic_id && topicsData?.[0]) {
+              setIsFirstTime(true);
+            }
+          }
+        } else if (!cancelled && topicsData && topicsData.length > 0) {
+          setLastGrammarTopicId(topicsData[0].id);
+          setIsFirstTime(true);
         }
 
         if (!cancelled) {
@@ -122,23 +131,24 @@ export default function GrammarScreen() {
             return (
               <TouchableOpacity
                 key={topic.id}
-                className="bg-surface border border-border rounded-2xl p-4 mb-3"
-                activeOpacity={0.7}
+                className={`bg-surface border ${isSuggested ? 'border-primary shadow-sm shadow-primary/20' : 'border-border shadow-sm shadow-black/5'} rounded-[24px] p-5 mb-3`}
+                activeOpacity={0.8}
                 // @ts-ignore expo-router typed routes
                 onPress={() => router.push(`/(tabs)/grammar/${topic.id}`)}
               >
-                <View className="flex-row items-start justify-between gap-3">
+                <View className="flex-row items-center justify-between gap-3">
                   <View className="flex-1">
                     {isSuggested && (
-                      <View className="flex-row items-center mb-1 self-start">
-                        <View className="bg-primary-soft rounded-full px-2 py-0.5 flex-row items-center">
-                          <Text className="text-primary text-[10px] font-semibold uppercase tracking-wider">
-                            Continue here
+                      <View className="flex-row items-center mb-2 self-start">
+                        <View className="bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1 flex-row items-center">
+                          <IconSymbol name="star.fill" size={10} color="#0D9488" />
+                          <Text className="text-primary text-[10px] font-bold uppercase tracking-widest ml-1">
+                            {isFirstTime ? 'Start Here' : 'Continue Here'}
                           </Text>
                         </View>
                       </View>
                     )}
-                    <Text className="text-base font-semibold text-text-primary">{topic.name}</Text>
+                    <Text className="text-lg font-bold text-text-primary">{topic.name}</Text>
                     {topic.questionCount > 0 && (
                       <Text className="text-xs text-text-muted mt-0.5">
                         {topic.questionCount} question{topic.questionCount !== 1 ? "s" : ""}

@@ -48,3 +48,6 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+# Developer Notes
+- For v1 we are gonna refetch data from the server on focus for each screen plus 15-second throttle. For a long-term solution need to use Tanstack.

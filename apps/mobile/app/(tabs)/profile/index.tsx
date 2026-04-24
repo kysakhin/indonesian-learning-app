@@ -27,6 +27,7 @@ export default function ProfileScreen() {
   const userId = session?.user?.id;
   const colorScheme = useColorScheme() ?? 'light';
   const primaryColor = colorScheme === 'dark' ? '#2DD4BF' : '#0D9488';
+  const mutedColor = colorScheme === 'dark' ? '#6B7280' : '#9CA3AF';
 
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<User | null>(null);
@@ -254,114 +255,107 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-bg">
-      <ScrollView className="flex-1" contentContainerClassName="px-4 py-8">
+      <ScrollView className="flex-1" contentContainerClassName="px-6 py-8">
 
         {/* Profile Header */}
-        <View className="items-center mb-10 mt-2">
-          <View className="h-28 w-28 bg-primary-soft items-center justify-center rounded-full mb-4 shadow-sm border-4 border-surface">
-            <Text className="text-5xl font-bold text-primary">
+        <View className="items-center mb-10">
+          <View className="h-28 w-28 bg-surface items-center justify-center rounded-full mb-4 shadow-sm shadow-black/5 border-[3px] border-border">
+            <Text className="text-5xl font-black text-primary">
               {(profile?.name || session?.user?.email || 'L').charAt(0).toUpperCase()}
             </Text>
           </View>
-          <Text className="text-2xl font-bold text-text-primary tracking-tight">
+          <Text className="text-3xl font-extrabold text-text-primary tracking-tight">
             {profile?.name || 'Learner'}
           </Text>
-          <Text className="text-base text-text-muted mt-1">
+          <Text className="text-sm font-bold text-text-muted mt-1">
             {profile?.email || session?.user?.email}
           </Text>
         </View>
 
         {/* Account Actions */}
-        <View className="flex-row justify-between mb-8">
+        <View className="flex-row gap-4 mb-10">
           <TouchableOpacity
-            activeOpacity={0.7}
-            className="flex-1 mr-2 bg-surface border border-border/60 rounded-xl py-3.5 items-center justify-center shadow-sm flex-row"
+            activeOpacity={0.8}
+            className="flex-1 bg-surface border border-border rounded-[20px] py-4 items-center justify-center shadow-sm shadow-black/5 flex-row"
           >
-            <IconSymbol name="pencil" color={colorScheme === 'dark' ? '#9CA3AF' : '#6B7280'} size={18} />
+            <IconSymbol name="pencil" color={colorScheme === 'dark' ? '#9CA3AF' : '#6B7280'} size={20} />
             <Text className="text-text-primary font-bold text-sm ml-2">Edit Profile</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             onPress={signOut}
-            activeOpacity={0.7}
-            className="flex-1 ml-2 bg-surface border border-error/30 rounded-xl py-3.5 items-center justify-center shadow-sm flex-row"
+            activeOpacity={0.8}
+            className="flex-1 bg-error/10 border border-error/20 rounded-[20px] py-4 items-center justify-center shadow-sm shadow-black/5 flex-row"
           >
             <Text className="text-error font-bold text-sm ml-2">Sign Out</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Stats Flex Card */}
-        <Text className="text-sm uppercase tracking-wider font-bold text-text-muted mb-3 ml-1">
-          Performance
-        </Text>
-        <View className="card flex-row justify-between py-5 mb-8">
-          <View className="items-center flex-1">
-            <Text className="text-3xl font-bold text-primary mb-1">{profile?.total_xp ?? 0}</Text>
-            <Text className="text-xs font-medium text-text-muted mt-1">Total XP</Text>
+        <Text className="text-lg font-bold text-text-primary mb-4">Performance</Text>
+
+        {/* Stats Grid */}
+        <View className="flex-row gap-4 mb-8">
+          <View className="flex-1 bg-surface border border-border rounded-[28px] p-5 items-center justify-center shadow-sm shadow-black/5 aspect-square">
+            <IconSymbol name="star.fill" size={32} color={primaryColor} />
+            <Text className="text-3xl font-black text-text-primary mt-2">{profile?.total_xp ?? 0}</Text>
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Total XP</Text>
           </View>
-          <View className="w-[1px] bg-border opacity-50" />
-          <View className="items-center flex-1">
-            <Text className="text-3xl font-bold text-primary mb-1">
+
+          <View className="flex-1 bg-surface border border-border rounded-[28px] p-5 items-center justify-center shadow-sm shadow-black/5 aspect-square">
+            <IconSymbol name="flame.fill" size={32} color="#F97316" />
+            <Text className="text-3xl font-black text-text-primary mt-2">
               {calculateActiveDisplayStreak(profile?.current_streak, profile?.last_activity_date)}
             </Text>
-            <Text className="text-xs font-medium text-text-muted mt-1">Day Streak</Text>
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Day Streak</Text>
           </View>
-          <View className="w-[1px] bg-border opacity-50" />
-          <View className="items-center flex-1">
-            <Text className="text-3xl font-bold text-primary mb-1">{profile?.longest_streak ?? 0}</Text>
-            <Text className="text-xs font-medium text-text-muted mt-1">Best Streak</Text>
+
+          <View className="flex-1 bg-surface border border-border rounded-[28px] p-5 items-center justify-center shadow-sm shadow-black/5 aspect-square">
+            <IconSymbol name="flame.fill" size={32} color={mutedColor} />
+            <Text className="text-3xl font-black text-text-primary mt-2">{profile?.longest_streak ?? 0}</Text>
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Best Streak</Text>
           </View>
         </View>
 
+        <Text className="text-lg font-bold text-text-primary mb-4">Study Progress</Text>
+        
         {/* Progress Grid */}
-        <Text className="text-sm uppercase tracking-wider font-bold text-text-muted mb-3 ml-1">
-          Study Progress
-        </Text>
-        <View className="flex-row flex-wrap justify-between mb-8">
-          <View className="w-[48%] card mb-4 pt-4 pb-5 items-center justify-center">
-            <View className="h-10 w-10 bg-primary-soft rounded-full items-center justify-center mb-3">
-              <IconSymbol name="book.fill" color={primaryColor} size={20} />
-            </View>
-            <Text className="text-2xl font-bold text-text-primary">{stats.lessonsCompleted}</Text>
-            <Text className="text-xs text-text-muted mt-1 text-center">Lessons{'\n'}Completed</Text>
+        <View className="flex-row gap-4 mb-4">
+          <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
+            <IconSymbol name="book.fill" color={primaryColor} size={32} />
+            <Text className="text-3xl font-black text-text-primary mt-3">{stats.lessonsCompleted}</Text>
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Lessons{'\n'}Done</Text>
           </View>
 
-          <View className="w-[48%] card mb-4 pt-4 pb-5 items-center justify-center">
-            <View className="h-10 w-10 bg-primary-soft rounded-full items-center justify-center mb-3">
-              <IconSymbol name="pencil" color={primaryColor} size={20} />
-            </View>
-            <Text className="text-2xl font-bold text-text-primary">{stats.lessonsInProgress}</Text>
-            <Text className="text-xs text-text-muted mt-1 text-center">Lessons{'\n'}In Progress</Text>
+          <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
+            <IconSymbol name="pencil" color={mutedColor} size={32} />
+            <Text className="text-3xl font-black text-text-primary mt-3">{stats.lessonsInProgress}</Text>
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Lessons{'\n'}Active</Text>
+          </View>
+        </View>
+
+        <View className="flex-row gap-4 mb-10">
+          <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
+            <IconSymbol name="character.book.closed.fill" color={primaryColor} size={32} />
+            <Text className="text-3xl font-black text-text-primary mt-3">{stats.grammarCompleted}</Text>
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Grammar{'\n'}Done</Text>
           </View>
 
-          <View className="w-[48%] card pt-4 pb-5 items-center justify-center">
-            <View className="h-10 w-10 bg-primary-soft rounded-full items-center justify-center mb-3">
-              <IconSymbol name="character.book.closed.fill" color={primaryColor} size={20} />
-            </View>
-            <Text className="text-2xl font-bold text-text-primary">{stats.grammarCompleted}</Text>
-            <Text className="text-xs text-text-muted mt-1 text-center">Grammar{'\n'}Completed</Text>
-          </View>
-
-          <View className="w-[48%] card pt-4 pb-5 items-center justify-center">
-            <View className="h-10 w-10 bg-primary-soft rounded-full items-center justify-center mb-3">
-              <IconSymbol name="square.grid.2x2.fill" color={primaryColor} size={20} />
-            </View>
-            <Text className="text-2xl font-bold text-text-primary">{stats.grammarInProgress}</Text>
-            <Text className="text-xs text-text-muted mt-1 text-center">Grammar{'\n'}In Progress</Text>
+          <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
+            <IconSymbol name="square.grid.2x2.fill" color={mutedColor} size={32} />
+            <Text className="text-3xl font-black text-text-primary mt-3">{stats.grammarInProgress}</Text>
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Grammar{'\n'}Active</Text>
           </View>
         </View>
 
         {/* Recent History Graph */}
-        <View className="flex-row justify-between items-center mb-3 px-1">
-          <Text className="text-sm uppercase tracking-wider font-bold text-text-muted">
-            XP History
-          </Text>
-          <View className="flex-row bg-surface rounded-lg p-1 border border-border/40">
+        <Text className="text-lg font-bold text-text-primary mb-4">XP History</Text>
+        <View className="flex-row justify-between items-center mb-4">
+          <View className="flex-1 flex-row bg-surface rounded-2xl p-1.5 border border-border shadow-sm shadow-black/5">
             {(['7d', '1m', '3m', '6m'] as const).map((r) => (
               <TouchableOpacity
                 key={r}
                 onPress={() => setHistoryRange(r)}
-                className={`px-3 py-1 rounded-md ${historyRange === r ? 'bg-primary-soft' : ''}`}
+                className={`flex-1 items-center justify-center py-2 rounded-xl ${historyRange === r ? 'bg-bg shadow-sm shadow-black/5' : ''}`}
               >
                 <Text className={`text-xs font-bold ${historyRange === r ? 'text-primary' : 'text-text-muted'}`}>
                   {r.toUpperCase()}
@@ -371,7 +365,7 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        <View className="card p-0 overflow-hidden mb-10 pt-4 pb-1">
+        <View className="bg-surface border border-border rounded-[28px] overflow-hidden mb-10 pt-6 pb-2 shadow-sm shadow-black/5">
           {historyLoading ? (
             <View className="h-[220px] items-center justify-center">
               <ActivityIndicator color={primaryColor} />

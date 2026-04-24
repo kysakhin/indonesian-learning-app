@@ -49,9 +49,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="practice"
         options={{
-          title: 'Practice',
+          title: 'Quiz',
           tabBarIcon: ({ color }) => (
-            <IconSymbol name="pencil" size={26} color={color} />
+            <IconSymbol name="questionmark.circle.fill" size={26} color={color} />
           ),
         }}
       />

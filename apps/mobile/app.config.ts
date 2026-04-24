@@ -9,8 +9,8 @@ dotenv.config({ path: path.resolve(__dirname, envFile) });
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'mobile',
-  slug: 'mobile',
+  name: 'Teman Bahasa',
+  slug: 'teman-bahasa',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',

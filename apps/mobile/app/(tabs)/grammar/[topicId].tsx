@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { GrammarTopic } from "@repo/shared";
+import { useAuth } from "@/context/AuthContext";
 
 export default function GrammarTopicScreen() {
   const { topicId } = useLocalSearchParams<{ topicId: string }>();
@@ -20,6 +21,10 @@ export default function GrammarTopicScreen() {
   const [topic, setTopic] = useState<GrammarTopic | null>(null);
   const [questionCount, setQuestionCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [hasStarted, setHasStarted] = useState<boolean>(false);
+
+  const { session } = useAuth();
+  const userId = session?.user?.id;
 
   // Scroll logic for floating CTA button
   const [bottomButtonY, setBottomButtonY] = useState(0);
@@ -73,6 +78,19 @@ export default function GrammarTopicScreen() {
           .select("id", { count: "exact", head: true })
           .eq("grammar_topic_id", id);
         if (!cancelled) setQuestionCount(count ?? 0);
+
+        if (userId) {
+          const { data: progressData } = await supabase
+            .from("user_grammar_progress")
+            .select("status")
+            .eq("grammar_topic_id", id)
+            .eq("user_id", userId)
+            .single();
+
+          if (!cancelled && progressData && progressData.status !== "not_started") {
+            setHasStarted(true);
+          }
+        }
       } catch {
         if (!cancelled) setError("Could not load this topic.");
       } finally {
@@ -187,12 +205,12 @@ export default function GrammarTopicScreen() {
               const y = e.nativeEvent.layout.y;
               setBottomButtonY(y);
             }}
-            className="bg-primary rounded-2xl py-4 items-center mb-4"
+            className="bg-primary rounded-[20px] py-4 items-center mb-4 shadow-sm shadow-black/5"
             activeOpacity={0.8}
             onPress={() => router.push(`/(tabs)/grammar/practice/${id}` as any)}
           >
             <Text className="text-white font-bold text-base">
-              Start Practice · {questionCount} question{questionCount !== 1 ? "s" : ""}
+              {hasStarted ? 'Continue Quiz' : 'Start Quiz'} · {questionCount} question{questionCount !== 1 ? "s" : ""}
             </Text>
           </TouchableOpacity>
         ) : (
@@ -212,13 +230,13 @@ export default function GrammarTopicScreen() {
           }}
         >
           <TouchableOpacity
-            className="bg-primary rounded-2xl py-4 items-center shadow-lg"
+            className="bg-primary rounded-[20px] py-4 items-center shadow-lg"
             activeOpacity={0.9}
             style={{ shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 }}
             onPress={() => router.push(`/(tabs)/grammar/practice/${id}` as any)}
           >
             <Text className="text-white font-bold text-base">
-              Start Practice · {questionCount} question{questionCount !== 1 ? "s" : ""}
+              {hasStarted ? 'Continue Quiz' : 'Start Quiz'} · {questionCount} question{questionCount !== 1 ? "s" : ""}
             </Text>
           </TouchableOpacity>
         </Animated.View>

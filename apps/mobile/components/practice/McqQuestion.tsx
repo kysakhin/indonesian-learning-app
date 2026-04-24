@@ -19,8 +19,8 @@ export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer }:
   const [wrongAttempts, setWrongAttempts] = useState(0);
   const [hasAnswered, setHasAnswered] = useState(false);
 
-  // Square image properties for the new compact flex-row layout
-  const imageSize = 80;
+  // Image size inside each square option card.
+  const imageSize = 150;
 
   useEffect(() => {
     // Reset local UI state whenever we move to a new question.
@@ -76,7 +76,7 @@ export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer }:
           {question.question_text || "Select the correct answer"}
         </Text>
 
-        <View className="gap-y-3">
+        <View className="flex-row flex-wrap content-start items-start -mx-1.5">
           {question.mcq_options.map((option) => {
             const isSelected = selectedOptionId === option.id;
             const hasImage = !!option.option_image_url;
@@ -102,37 +102,36 @@ export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer }:
             }
 
             return (
-              <TouchableOpacity
-                key={option.id}
-                className={`border-2 rounded-2xl overflow-hidden ${borderClass} ${bgClass}`}
-                onPress={() => {
-                  if (!isChecking) setSelectedOptionId(option.id);
-                  if (option.option_audio_url && !isChecking) void playAudioUrl(option.option_audio_url);
-                }}
-                activeOpacity={0.7}
-              >
-                <View className={`flex-row items-center ${hasImage ? 'p-2' : 'p-4'}`}>
-                  {hasImage && (
-                    <View className="mr-4 shadow-sm border border-border/30 rounded-xl overflow-hidden bg-white">
-                      <CroppedImage
-                        url={option.option_image_url!}
-                        cropData={(option.image_crop_data as ImageCropData) ?? null}
-                        width={imageSize}
-                        height={imageSize}
-                        borderRadius={0}
-                      />
+              <View key={option.id} className="w-1/2 px-1.5 mb-3">
+                <TouchableOpacity
+                  className={`border-2 rounded-[28px] overflow-hidden min-h-[200px] ${borderClass} ${bgClass}`}
+                  onPress={() => {
+                    if (!isChecking) setSelectedOptionId(option.id);
+                    if (option.option_audio_url && !isChecking) void playAudioUrl(option.option_audio_url);
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <View className="p-3 items-center min-h-[200px]">
+                    {hasImage && (
+                      <View className="w-[150px] h-[150px] shadow-sm border border-border/30 rounded-2xl overflow-hidden bg-surface">
+                        <CroppedImage
+                          url={option.option_image_url!}
+                          cropData={(option.image_crop_data as ImageCropData) ?? null}
+                          width={imageSize}
+                          height={imageSize}
+                          borderRadius={16}
+                        />
+                      </View>
+                    )}
+
+                    <View className={`w-full ${hasImage ? 'mt-1.5 flex-1 justify-end' : 'flex-1 justify-center'}`}>
+                      <Text className={`text-base font-semibold text-center leading-5 ${textClass}`}>
+                        {option.option_text}
+                      </Text>
                     </View>
-                  )}
-                  <Text className={`text-lg font-medium flex-1 ${textClass}`}>
-                    {option.option_text}
-                  </Text>
-                  {option.option_audio_url && (
-                    <View className={hasImage ? 'pr-2' : ''}>
-                      <IconSymbol name="speaker.wave.2" size={20} color={isSelected && !isChecking ? "#0D9488" : "#9CA3AF"} />
-                    </View>
-                  )}
-                </View>
-              </TouchableOpacity>
+                  </View>
+                </TouchableOpacity>
+              </View>
             );
           })}
         </View>

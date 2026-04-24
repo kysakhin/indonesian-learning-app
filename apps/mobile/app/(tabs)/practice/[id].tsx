@@ -12,18 +12,23 @@ import { supabase } from "@/lib/supabase";
 import type { Level, Section, Lesson } from "@repo/shared";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useAuth } from "@/context/AuthContext";
 
 interface SectionWithLessons extends Section {
   lessons: Lesson[];
 }
 
 export default function LevelPracticeScreen() {
+  const { session } = useAuth();
+  const userId = session?.user?.id;
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const colorScheme = useColorScheme() ?? "light";
   const [level, setLevel] = useState<Level | null>(null);
   const [sections, setSections] = useState<SectionWithLessons[]>([]);
   const [loading, setLoading] = useState(true);
+  const [lastLessonId, setLastLessonId] = useState<number | null>(null);
+  const [isFirstTime, setIsFirstTime] = useState<boolean>(false);
 
   const mutedColor = colorScheme === "dark" ? "#6B7280" : "#9CA3AF";
   const primaryColor = colorScheme === "dark" ? "#2DD4BF" : "#0D9488";
@@ -62,6 +67,28 @@ export default function LevelPracticeScreen() {
           ),
         }));
         setSections(sorted);
+
+        // Fetch last lesson
+        if (userId) {
+          const { data: userData } = await supabase
+            .from("users")
+            .select("last_lesson_id")
+            .eq("id", userId)
+            .single();
+
+          if (userData?.last_lesson_id) {
+            setLastLessonId(userData.last_lesson_id);
+          } else {
+            setIsFirstTime(true);
+            // Default to first lesson of first section
+            for (const sec of sorted) {
+              if (sec.lessons.length > 0) {
+                setLastLessonId(sec.lessons[0].id);
+                break;
+              }
+            }
+          }
+        }
       }
 
       setLoading(false);
@@ -115,58 +142,76 @@ export default function LevelPracticeScreen() {
             </Text>
           </View>
         ) : (
-          sections.map((section) => (
-            <View key={section.id} className="mb-6">
-              {/* Section header. Conditionally render it only if it has lessons */}
-              {section.lessons.length > 0 && (
-                <View className="flex-row items-center mb-3">
-                  <View className="h-px flex-1 bg-border" />
-                  <Text className="text-xs font-semibold text-text-muted uppercase tracking-wider mx-3">
+          sections.map((section) => {
+            if (section.lessons.length === 0) return null;
+            
+            return (
+              <View key={section.id} className="mb-8">
+                {/* Section Header */}
+                <View className="flex-row items-center justify-between mb-3 px-2">
+                  <Text className="text-sm font-bold text-text-muted uppercase tracking-widest">
                     {section.name}
                   </Text>
                   <TouchableOpacity
                     onPress={() => router.push(`/words/section/${section.id}`)}
                     activeOpacity={0.7}
-                    className="mr-3"
+                    className="flex-row items-center bg-primary/10 px-3 py-1.5 rounded-full"
                     accessibilityRole="button"
                     accessibilityLabel={`View words for ${section.name}`}
                   >
-                    <IconSymbol name="text.book.closed.fill" size={16} color={primaryColor} />
+                    <IconSymbol name="text.book.closed.fill" size={14} color={primaryColor} />
+                    <Text className="text-primary text-xs font-bold ml-1.5">Words</Text>
                   </TouchableOpacity>
-                  <View className="h-px flex-1 bg-border" />
                 </View>
-              )}
 
-              {/* Lessons */}
-              {section.lessons.length > 0 && (
-                section.lessons.map((lesson) => (
-                  <TouchableOpacity
-                    key={lesson.id}
-                    className="bg-surface border border-border rounded-xl px-4 py-3.5 mb-2.5 flex-row items-center"
-                    activeOpacity={0.7}
-                    onPress={() => {
-                      // @ts-ignore: expo-router typed routes re-generated on next bundler restart
-                      router.push(`/(tabs)/lesson/${lesson.id}`);
-                    }}
-                  >
-                    <View className="bg-primary-soft rounded-lg h-9 w-9 items-center justify-center mr-3">
-                      <Text className="text-primary font-bold text-sm">
-                        {lesson.order_number}
-                      </Text>
-                    </View>
-                    <Text className="flex-1 text-base font-medium text-text-primary">
-                      {lesson.name}
-                    </Text>
-                    <IconSymbol
-                      name="chevron.right"
-                      size={14}
-                      color={mutedColor}
-                    />
-                  </TouchableOpacity>
-                ))
-              )}
-            </View>
-          ))
+                {/* Continuous Section Card */}
+                <View className="bg-surface border border-border rounded-[28px] overflow-hidden shadow-sm shadow-black/5">
+                  {section.lessons.map((lesson, index) => {
+                    const isLast = index === section.lessons.length - 1;
+                    const isSuggested = lesson.id === lastLessonId;
+
+                    return (
+                      <View key={lesson.id} className={!isLast ? 'border-b border-border/60' : ''}>
+                        <TouchableOpacity
+                          className={`px-5 py-5 flex-row items-center ${isSuggested ? 'bg-primary/5' : ''}`}
+                          activeOpacity={0.7}
+                          onPress={() => {
+                            // @ts-ignore: expo-router typed routes re-generated on next bundler restart
+                            router.push(`/(tabs)/lesson/${lesson.id}`);
+                          }}
+                        >
+                          <View className={`h-10 w-10 rounded-full items-center justify-center mr-4 ${isSuggested ? 'bg-primary' : 'bg-primary-soft'}`}>
+                            <Text className={`font-black text-sm ${isSuggested ? 'text-white' : 'text-primary'}`}>
+                              {lesson.order_number}
+                            </Text>
+                          </View>
+                          
+                          <View className="flex-1">
+                            {isSuggested && (
+                              <View className="flex-row items-center mb-1">
+                                <Text className="text-primary text-[10px] font-bold uppercase tracking-widest">
+                                  {isFirstTime ? 'Start Here' : 'Continue Here'}
+                                </Text>
+                              </View>
+                            )}
+                            <Text className={`text-base font-bold ${isSuggested ? 'text-primary' : 'text-text-primary'}`}>
+                              {lesson.name}
+                            </Text>
+                          </View>
+
+                          <IconSymbol
+                            name="chevron.right"
+                            size={18}
+                            color={isSuggested ? primaryColor : mutedColor}
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })
         )}
       </ScrollView>
     </SafeAreaView>

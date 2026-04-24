@@ -1,55 +1,68 @@
-// Fallback for using MaterialIcons on Android and web.
+import { 
+  Home, 
+  BookOpen, 
+  Pencil, 
+  BookMarked, 
+  Send, 
+  Code, 
+  ChevronRight, 
+  ChevronLeft, 
+  Volume2, 
+  LayoutGrid, 
+  BookText, 
+  BadgeCheck, 
+  CircleCheck, 
+  User, 
+  Flame,
+  CircleX,
+  ArrowRight,
+  Star,
+  type LucideIcon, 
+  ClipboardPen
+} from 'lucide-react-native';
+import { StyleProp, ViewStyle } from 'react-native';
 
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { SymbolWeight, SymbolViewProps } from 'expo-symbols';
-import { ComponentProps } from 'react';
-import { OpaqueColorValue, type StyleProp, type TextStyle } from 'react-native';
+const MAPPING: Record<string, LucideIcon> = {
+  'house.fill': Home,
+  'book.fill': BookOpen,
+  'pencil': Pencil,
+  'character.book.closed.fill': BookMarked,
+  'paperplane.fill': Send,
+  'chevron.left.forwardslash.chevron.right': Code,
+  'chevron.right': ChevronRight,
+  'chevron.left': ChevronLeft,
+  'speaker.wave.2.fill': Volume2,
+  'speaker.wave.2': Volume2,
+  'speaker.wave.3.fill': Volume2,
+  'square.grid.2x2.fill': LayoutGrid,
+  'text.book.closed.fill': BookText,
+  'checkmark.seal.fill': BadgeCheck,
+  'checkmark.circle.fill': CircleCheck,
+  'person.fill': User,
+  'questionmark.circle.fill': ClipboardPen,
+  'flame.fill': Flame,
+  'xmark.circle.fill': CircleX,
+  'arrow.right': ArrowRight,
+  'star.fill': Star,
+};
 
-type IconMapping = Record<SymbolViewProps['name'], ComponentProps<typeof MaterialIcons>['name']>;
-type IconSymbolName = keyof typeof MAPPING;
+export type IconSymbolName = keyof typeof MAPPING;
 
-/**
- * Add your SF Symbols to Material Icons mappings here.
- * - see Material Icons in the [Icons Directory](https://icons.expo.fyi).
- * - see SF Symbols in the [SF Symbols](https://developer.apple.com/sf-symbols/) app.
- */
-const MAPPING = {
-  'house.fill': 'home',
-  'book.fill': 'menu-book',
-  'pencil': 'edit',
-  'character.book.closed.fill': 'spellcheck',
-  'paperplane.fill': 'send',
-  'chevron.left.forwardslash.chevron.right': 'code',
-  'chevron.right': 'chevron-right',
-  'chevron.left': 'chevron-left',
-  // Audio / study (SF Symbol names used in app; must map for MaterialIcons fallback)
-  'speaker.wave.2.fill': 'volume-up',
-  'speaker.wave.2': 'volume-up',
-  'speaker.wave.3.fill': 'volume-up',
-  // Words / grids / completion
-  'square.grid.2x2.fill': 'grid-view',
-  'text.book.closed.fill': 'menu-book',
-  'checkmark.seal.fill': 'verified',
-  'checkmark.circle.fill': 'check-circle',
-  'person.fill': 'person',
-} as IconMapping;
-
-/**
- * An icon component that uses native SF Symbols on iOS, and Material Icons on Android and web.
- * This ensures a consistent look across platforms, and optimal resource usage.
- * Icon `name`s are based on SF Symbols and require manual mapping to Material Icons.
- */
 export function IconSymbol({
   name,
   size = 24,
   color,
   style,
 }: {
-  name: IconSymbolName;
+  name: IconSymbolName | string;
   size?: number;
-  color: string | OpaqueColorValue;
-  style?: StyleProp<TextStyle>;
-  weight?: SymbolWeight;
+  color: string;
+  style?: StyleProp<ViewStyle>;
 }) {
-  return <MaterialIcons color={color} size={size} name={MAPPING[name]} style={style} />;
+  const IconComponent = MAPPING[name];
+  if (!IconComponent) {
+    console.warn(`Icon ${name} not found in MAPPING`);
+    return null;
+  }
+  return <IconComponent color={color} size={size} style={style} />;
 }
