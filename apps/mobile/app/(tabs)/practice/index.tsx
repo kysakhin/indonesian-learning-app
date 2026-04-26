@@ -6,8 +6,8 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useEffect } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import type { Level } from "@repo/shared";
 
@@ -22,9 +22,17 @@ export default function PracticeScreen() {
   const [isFirstTime, setIsFirstTime] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const isRefreshingRef = useRef(false);
 
-  useEffect(() => {
-    const fetchLevelsAndProgress = async () => {
+  const fetchLevelsAndProgress = useCallback(async (showLoading = false) => {
+    if (isRefreshingRef.current) return;
+    isRefreshingRef.current = true;
+
+    if (showLoading) {
+      setLoading(true);
+    }
+
+    try {
       const { data: levelsData, error } = await supabase
         .from("levels")
         .select("*")
@@ -59,6 +67,7 @@ export default function PracticeScreen() {
 
             if (sectionData?.level_id) {
               setLastLevelId(sectionData.level_id);
+              setIsFirstTime(false);
             }
           }
         } else if (levelsData && levelsData.length > 0) {
@@ -66,13 +75,34 @@ export default function PracticeScreen() {
           setLastLevelId(levelsData[0].id);
           setIsFirstTime(true);
         }
+      } else {
+        setLastLevelId(levelsData?.[0]?.id ?? null);
+        setIsFirstTime(Boolean(levelsData?.length));
       }
-
+    } finally {
       setLoading(false);
-    };
-
-    fetchLevelsAndProgress();
+      isRefreshingRef.current = false;
+    }
   }, [userId]);
+
+  useEffect(() => {
+    if (!userId) {
+      setLoading(false);
+      setLastLevelId(null);
+      setLevels([]);
+      setIsFirstTime(false);
+      return;
+    }
+
+    void fetchLevelsAndProgress(true);
+  }, [fetchLevelsAndProgress, userId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      void fetchLevelsAndProgress(false);
+    }, [fetchLevelsAndProgress, userId])
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-bg">

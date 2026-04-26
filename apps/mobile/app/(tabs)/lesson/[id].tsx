@@ -141,18 +141,55 @@ export default function LessonPracticeSession() {
     }
   };
 
+  const getNextLessonId = async (currentLessonId: number) => {
+    const { data, error } = await supabase
+      .from("levels")
+      .select("*, sections(*, lessons(*))")
+      .order("order_number");
+
+    if (error || !data) {
+      return currentLessonId;
+    }
+
+    const orderedLessonIds: number[] = [];
+    for (const level of data) {
+      const sortedSections = (level.sections ?? [])
+        .slice()
+        .sort((a: any, b: any) => a.order_number - b.order_number);
+
+      for (const section of sortedSections) {
+        const sortedLessons = (section.lessons ?? [])
+          .slice()
+          .sort((a: any, b: any) => a.order_number - b.order_number);
+
+        for (const lesson of sortedLessons) {
+          orderedLessonIds.push(lesson.id);
+        }
+      }
+    }
+
+    if (orderedLessonIds.length === 0) return currentLessonId;
+
+    const currentIdx = orderedLessonIds.indexOf(currentLessonId);
+    if (currentIdx < 0) return orderedLessonIds[0];
+
+    return orderedLessonIds[Math.min(currentIdx + 1, orderedLessonIds.length - 1)];
+  };
+
   const finishLesson = async () => {
     setIsFinished(true);
     if (!userId) return;
 
     setSaving(true);
     try {
+      const currentLessonId = Number(id);
+
       // Upsert progress
       const { data: existingProgress, error: selectError } = await supabase
         .from("user_lesson_progress")
         .select("*")
         .eq("user_id", userId)
-        .eq("lesson_id", Number(id))
+        .eq("lesson_id", currentLessonId)
         .single();
 
       if (selectError && selectError.code !== "PGRST116") {
@@ -163,16 +200,18 @@ export default function LessonPracticeSession() {
         .from("user_lesson_progress")
         .upsert({
           user_id: userId,
-          lesson_id: Number(id),
+          lesson_id: currentLessonId,
           status: "completed",
           xp_earned: Math.max(xpRef.current, existingProgress?.xp_earned || 0), // keep highest score
           completed_at: new Date().toISOString(),
         });
 
+      const nextLessonId = await getNextLessonId(currentLessonId);
+
       await updateUserActivity({
         userId,
         xpEarned: xpRef.current,
-        lastLessonId: Number(id),
+        lastLessonId: nextLessonId,
       });
     } catch (e) {
       console.error("Error saving progress:", e);

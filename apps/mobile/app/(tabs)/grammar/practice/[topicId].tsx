@@ -135,6 +135,26 @@ export default function GrammarPracticeSession() {
     }
   };
 
+  const getNextGrammarTopicId = async (currentTopicId: number) => {
+    const { data, error } = await supabase
+      .from("grammar_topics")
+      .select("id")
+      .order("order_number");
+
+    if (error || !data || data.length === 0) {
+      return currentTopicId;
+    }
+
+    const orderedTopicIds = data.map((topic) => topic.id);
+    const currentIdx = orderedTopicIds.indexOf(currentTopicId);
+
+    if (currentIdx < 0) {
+      return orderedTopicIds[0];
+    }
+
+    return orderedTopicIds[Math.min(currentIdx + 1, orderedTopicIds.length - 1)];
+  };
+
   const finishSession = async () => {
     setIsFinished(true);
     if (!userId) return;
@@ -165,10 +185,12 @@ export default function GrammarPracticeSession() {
         completed_at: status === "completed" ? new Date().toISOString() : null,
       });
 
+      const nextGrammarTopicId = await getNextGrammarTopicId(id);
+
       await updateUserActivity({
         userId,
         xpEarned: finalXpEarned,
-        lastGrammarTopicId: id,
+        lastGrammarTopicId: nextGrammarTopicId,
       });
     } catch (e) {
       console.error("Error saving grammar progress:", e);

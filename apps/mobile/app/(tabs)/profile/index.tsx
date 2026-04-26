@@ -1,7 +1,8 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, Dimensions } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from 'expo-router';
 
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -40,124 +41,143 @@ export default function ProfileScreen() {
   const [recentHistory, setRecentHistory] = useState<StreakEntry[]>([]);
   const [historyRange, setHistoryRange] = useState<'7d' | '1m' | '3m' | '6m'>('7d');
   const [historyLoading, setHistoryLoading] = useState(false);
+  const isRefreshingRef = useRef(false);
+
+  const loadProfile = useCallback(async (showLoading = false) => {
+    if (!userId || isRefreshingRef.current) return;
+
+    isRefreshingRef.current = true;
+    if (showLoading) {
+      setLoading(true);
+    }
+
+    try {
+      const profilePromise = supabase.from('users').select('*').eq('id', userId).single();
+
+      const lessonCompletedPromise = supabase
+        .from('user_lesson_progress')
+        .select('lesson_id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('status', 'completed');
+
+      const lessonInProgressPromise = supabase
+        .from('user_lesson_progress')
+        .select('lesson_id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('status', 'in_progress');
+
+      const grammarCompletedPromise = supabase
+        .from('user_grammar_progress')
+        .select('grammar_topic_id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('status', 'completed');
+
+      const grammarInProgressPromise = supabase
+        .from('user_grammar_progress')
+        .select('grammar_topic_id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('status', 'in_progress');
+
+      const [
+        profileRes,
+        lessonCompletedRes,
+        lessonInProgressRes,
+        grammarCompletedRes,
+        grammarInProgressRes,
+      ] = await Promise.all([
+        profilePromise,
+        lessonCompletedPromise,
+        lessonInProgressPromise,
+        grammarCompletedPromise,
+        grammarInProgressPromise,
+      ]);
+
+      if (profileRes.error) throw profileRes.error;
+      if (lessonCompletedRes.error) throw lessonCompletedRes.error;
+      if (lessonInProgressRes.error) throw lessonInProgressRes.error;
+      if (grammarCompletedRes.error) throw grammarCompletedRes.error;
+      if (grammarInProgressRes.error) throw grammarInProgressRes.error;
+
+      setProfile(profileRes.data as User);
+      setStats({
+        lessonsCompleted: lessonCompletedRes.count ?? 0,
+        lessonsInProgress: lessonInProgressRes.count ?? 0,
+        grammarCompleted: grammarCompletedRes.count ?? 0,
+        grammarInProgress: grammarInProgressRes.count ?? 0,
+      });
+    } catch (error) {
+      console.error('Error loading profile:', error);
+    } finally {
+      setLoading(false);
+      isRefreshingRef.current = false;
+    }
+  }, [userId]);
+
+  const loadHistory = useCallback(async (showLoading = true) => {
+    if (!userId) return;
+
+    if (showLoading) {
+      setHistoryLoading(true);
+    }
+    const thresholdDate = new Date();
+    if (historyRange === '7d') thresholdDate.setDate(thresholdDate.getDate() - 6);
+    else if (historyRange === '1m') thresholdDate.setDate(thresholdDate.getDate() - 28);
+    else if (historyRange === '3m') thresholdDate.setMonth(thresholdDate.getMonth() - 3);
+    else if (historyRange === '6m') thresholdDate.setMonth(thresholdDate.getMonth() - 6);
+
+    const toYMD = (d: Date) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    const dateStr = toYMD(thresholdDate);
+
+    const { data, error } = await supabase
+      .from('user_streak_history')
+      .select('activity_date, xp_earned_that_day')
+      .eq('user_id', userId)
+      .gte('activity_date', dateStr)
+      .order('activity_date', { ascending: true });
+
+    if (!error) {
+      setRecentHistory((data || []) as StreakEntry[]);
+    }
+    setHistoryLoading(false);
+  }, [historyRange, userId]);
 
   useEffect(() => {
     if (!userId) {
       setLoading(false);
+      setProfile(null);
+      setRecentHistory([]);
+      setStats({
+        lessonsCompleted: 0,
+        lessonsInProgress: 0,
+        grammarCompleted: 0,
+        grammarInProgress: 0,
+      });
+      return;
+    }
+    void loadProfile();
+  }, [loadProfile, userId]);
+
+  useEffect(() => {
+    if (!userId) {
+      setRecentHistory([]);
       return;
     }
 
-    let cancelled = false;
+    void loadHistory(true);
+  }, [loadHistory, userId, historyRange]);
 
-    const loadProfile = async () => {
-      setLoading(true);
-      try {
-        const profilePromise = supabase.from('users').select('*').eq('id', userId).single();
-
-        const lessonCompletedPromise = supabase
-          .from('user_lesson_progress')
-          .select('lesson_id', { count: 'exact', head: true })
-          .eq('user_id', userId)
-          .eq('status', 'completed');
-
-        const lessonInProgressPromise = supabase
-          .from('user_lesson_progress')
-          .select('lesson_id', { count: 'exact', head: true })
-          .eq('user_id', userId)
-          .eq('status', 'in_progress');
-
-        const grammarCompletedPromise = supabase
-          .from('user_grammar_progress')
-          .select('grammar_topic_id', { count: 'exact', head: true })
-          .eq('user_id', userId)
-          .eq('status', 'completed');
-
-        const grammarInProgressPromise = supabase
-          .from('user_grammar_progress')
-          .select('grammar_topic_id', { count: 'exact', head: true })
-          .eq('user_id', userId)
-          .eq('status', 'in_progress');
-
-        const [
-          profileRes,
-          lessonCompletedRes,
-          lessonInProgressRes,
-          grammarCompletedRes,
-          grammarInProgressRes,
-        ] = await Promise.all([
-          profilePromise,
-          lessonCompletedPromise,
-          lessonInProgressPromise,
-          grammarCompletedPromise,
-          grammarInProgressPromise,
-        ]);
-
-        if (profileRes.error) throw profileRes.error;
-        if (lessonCompletedRes.error) throw lessonCompletedRes.error;
-        if (lessonInProgressRes.error) throw lessonInProgressRes.error;
-        if (grammarCompletedRes.error) throw grammarCompletedRes.error;
-        if (grammarInProgressRes.error) throw grammarInProgressRes.error;
-
-        if (cancelled) return;
-
-        setProfile(profileRes.data as User);
-        setStats({
-          lessonsCompleted: lessonCompletedRes.count ?? 0,
-          lessonsInProgress: lessonInProgressRes.count ?? 0,
-          grammarCompleted: grammarCompletedRes.count ?? 0,
-          grammarInProgress: grammarInProgressRes.count ?? 0,
-        });
-      } catch (error) {
-        console.error('Error loading profile:', error);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    void loadProfile();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
-
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-
-    const loadHistory = async () => {
-      setHistoryLoading(true);
-      const thresholdDate = new Date();
-      if (historyRange === '7d') thresholdDate.setDate(thresholdDate.getDate() - 6);
-      else if (historyRange === '1m') thresholdDate.setDate(thresholdDate.getDate() - 28); // Load 28 days roughly
-      else if (historyRange === '3m') thresholdDate.setMonth(thresholdDate.getMonth() - 3);
-      else if (historyRange === '6m') thresholdDate.setMonth(thresholdDate.getMonth() - 6);
-
-      const toYMD = (d: Date) => {
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
-      };
-
-      const dateStr = toYMD(thresholdDate);
-
-      const { data, error } = await supabase
-        .from('user_streak_history')
-        .select('activity_date, xp_earned_that_day')
-        .eq('user_id', userId)
-        .gte('activity_date', dateStr)
-        .order('activity_date', { ascending: true });
-
-      if (!error && !cancelled) {
-        setRecentHistory((data || []) as StreakEntry[]);
-      }
-      if (!cancelled) setHistoryLoading(false);
-    };
-
-    void loadHistory();
-    return () => { cancelled = true; };
-  }, [userId, historyRange]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      void Promise.all([loadProfile(false), loadHistory(false)]);
+    }, [loadHistory, loadProfile, userId])
+  );
 
   const chartData = useMemo(() => {
     const rangeDaysMap = {

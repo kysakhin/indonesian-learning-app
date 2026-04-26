@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity, ActivityIndicator, FlatList } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useEffect, useState, useRef } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
@@ -31,17 +31,22 @@ export default function LessonsScreen() {
   const [flatData, setFlatData] = useState<FlatListItem[]>([]);
   const [activeLessonIndex, setActiveLessonIndex] = useState<number | null>(null);
   const flatListRef = useRef<FlatList>(null);
+  const isRefreshingRef = useRef(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
+  const load = useCallback(async (showLoading = false) => {
+    if (isRefreshingRef.current) return;
+    isRefreshingRef.current = true;
+
+    if (showLoading) {
       setLoading(true);
+    }
+
+    try {
       const { data, error } = await supabase
         .from("levels")
         .select("*, sections(*, lessons(*))")
         .order("order_number");
 
-      if (cancelled) return;
       if (error) {
         console.error("Error loading lessons hierarchy:", error);
         setFlatData([{ type: 'header' }]);
@@ -57,30 +62,38 @@ export default function LessonsScreen() {
             })),
         }));
 
+        const orderedLessons = normalized.flatMap((level) =>
+          level.sections.flatMap((section) => section.lessons)
+        );
+
         let lastLessonId: number | null = null;
         let isFirstTime = false;
 
         if (userId) {
-          const { data: userData } = await supabase
-            .from("users")
-            .select("last_lesson_id")
-            .eq("id", userId)
-            .single();
+          const { data: completedRows } = await supabase
+            .from("user_lesson_progress")
+            .select("lesson_id")
+            .eq("user_id", userId)
+            .eq("status", "completed");
 
-          if (userData?.last_lesson_id) {
-            lastLessonId = userData.last_lesson_id;
-          } else {
+          const completedLessonIds = new Set<number>((completedRows ?? []).map((row: { lesson_id: number }) => row.lesson_id));
+          const highestCompletedIndex = orderedLessons.reduce((maxIdx, lesson, index) => {
+            if (!completedLessonIds.has(lesson.id)) return maxIdx;
+            return Math.max(maxIdx, index);
+          }, -1);
+
+          // New learner: always suggest the very first lesson.
+          if (completedLessonIds.size === 0) {
+            lastLessonId = orderedLessons[0]?.id ?? null;
             isFirstTime = true;
-            // Default to very first lesson in the normalized data
-            for (const lvl of normalized) {
-              for (const sec of lvl.sections) {
-                if (sec.lessons.length > 0) {
-                  lastLessonId = sec.lessons[0].id;
-                  break;
-                }
-              }
-              if (lastLessonId) break;
-            }
+          } else if (highestCompletedIndex >= 0) {
+            const nextLessonIndex = Math.min(highestCompletedIndex + 1, orderedLessons.length - 1);
+            lastLessonId = orderedLessons[nextLessonIndex]?.id ?? null;
+            isFirstTime = false;
+          } else {
+            // Progress rows can contain stale lesson IDs that are no longer in the current lesson list.
+            lastLessonId = orderedLessons[0]?.id ?? null;
+            isFirstTime = true;
           }
         }
 
@@ -92,20 +105,20 @@ export default function LessonsScreen() {
           level.sections.forEach((section) => {
             if (section.lessons.length === 0) return;
             newFlatData.push({ type: 'section_header', section, levelId: level.id });
-            
+
             section.lessons.forEach((lesson, index) => {
               const isFirst = index === 0;
               const isLast = index === section.lessons.length - 1;
               const isSuggested = lesson.id === lastLessonId;
-              
-              newFlatData.push({ 
-                type: 'lesson', 
-                lesson, 
+
+              newFlatData.push({
+                type: 'lesson',
+                lesson,
                 isFirst,
-                isLast, 
-                isSuggested, 
+                isLast,
+                isSuggested,
                 isFirstTime,
-                sectionId: section.id 
+                sectionId: section.id
               });
 
               if (isSuggested) {
@@ -118,13 +131,29 @@ export default function LessonsScreen() {
         setFlatData(newFlatData);
         setActiveLessonIndex(activeIdx);
       }
+    } finally {
       setLoading(false);
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
+      isRefreshingRef.current = false;
+    }
   }, [userId]);
+
+  useEffect(() => {
+    if (!userId) {
+      setFlatData([{ type: 'header' }]);
+      setLoading(false);
+      setActiveLessonIndex(null);
+      return;
+    }
+
+    void load(true);
+  }, [load, userId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      void load(false);
+    }, [load, userId])
+  );
 
   useEffect(() => {
     if (!loading && activeLessonIndex !== null && flatListRef.current) {

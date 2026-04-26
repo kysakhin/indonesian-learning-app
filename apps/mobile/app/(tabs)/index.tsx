@@ -1,7 +1,7 @@
 import { TouchableOpacity, Text, View, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Svg, { Circle } from 'react-native-svg';
 
 import { supabase } from '@/lib/supabase';
@@ -52,46 +52,51 @@ export default function HomeScreen() {
     totalXp: 0,
   });
   const [userName, setUserName] = useState(session?.user?.user_metadata?.name || 'Learner');
+  const isRefreshingRef = useRef(false);
+
+  const loadStats = useCallback(async () => {
+    if (!userId || isRefreshingRef.current) return;
+
+    isRefreshingRef.current = true;
+    try {
+      const userPromise = await supabase
+        .from('users')
+        .select('name, total_xp, current_streak, last_activity_date')
+        .eq('id', userId)
+        .single();
+
+      if (userPromise.error) throw userPromise.error;
+
+      setUserName(userPromise.data?.name?.trim() || session?.user?.user_metadata?.name || 'Learner');
+      setStats({
+        dayStreak: calculateActiveDisplayStreak(
+          userPromise.data?.current_streak,
+          userPromise.data?.last_activity_date
+        ),
+        totalXp: userPromise.data?.total_xp ?? 0,
+      });
+    } catch (error) {
+      console.error('Error loading home stats:', error);
+    } finally {
+      isRefreshingRef.current = false;
+    }
+  }, [session?.user?.user_metadata?.name, userId]);
 
   useEffect(() => {
     if (!userId) {
       setStats({ dayStreak: 0, totalXp: 0 });
+      setUserName(session?.user?.user_metadata?.name || 'Learner');
       return;
     }
-
-    let cancelled = false;
-
-    const loadStats = async () => {
-      try {
-        const userPromise = await supabase
-          .from('users')
-          .select('name, total_xp, current_streak, last_activity_date')
-          .eq('id', userId)
-          .single();
-
-        if (userPromise.error) throw userPromise.error;
-
-        if (cancelled) return;
-
-        setUserName(userPromise.data?.name?.trim() || session?.user?.user_metadata?.name || 'Learner');
-        setStats({
-          dayStreak: calculateActiveDisplayStreak(
-            userPromise.data?.current_streak,
-            userPromise.data?.last_activity_date
-          ),
-          totalXp: userPromise.data?.total_xp ?? 0,
-        });
-      } catch (error) {
-        console.error('Error loading home stats:', error);
-      }
-    };
-
     void loadStats();
+  }, [loadStats, session?.user?.user_metadata?.name, userId]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [session?.user?.user_metadata?.name, userId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      void loadStats();
+    }, [loadStats, userId])
+  );
 
   const { level, progressPercentage, xpIntoCurrentLevel, xpForNext } = calculateUserLevel(stats.totalXp);
   

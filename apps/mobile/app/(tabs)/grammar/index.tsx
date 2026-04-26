@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useEffect, useState } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -25,77 +25,118 @@ export default function GrammarScreen() {
   const [topics, setTopics] = useState<TopicWithProgress[]>([]);
   const [lastGrammarTopicId, setLastGrammarTopicId] = useState<number | null>(null);
   const [isFirstTime, setIsFirstTime] = useState<boolean>(false);
+  const isRefreshingRef = useRef(false);
+
+  const load = useCallback(async (showLoading = false) => {
+    if (isRefreshingRef.current) return;
+    isRefreshingRef.current = true;
+
+    if (showLoading) {
+      setLoading(true);
+    }
+
+    try {
+      // Fetch topics
+      const { data: topicsData, error: topicsError } = await supabase
+        .from("grammar_topics")
+        .select("*")
+        .order("order_number");
+      if (topicsError) return;
+
+      // Fetch question counts per topic
+      const topicIds = (topicsData ?? []).map((t: GrammarTopic) => t.id);
+      const { data: qCounts } = await supabase
+        .from("grammar_questions")
+        .select("grammar_topic_id")
+        .in("grammar_topic_id", topicIds);
+
+      const countMap = new Map<number, number>();
+      for (const q of qCounts ?? []) {
+        countMap.set(q.grammar_topic_id, (countMap.get(q.grammar_topic_id) ?? 0) + 1);
+      }
+
+      // Fetch user progress
+      let progressMap = new Map<number, UserGrammarProgress>();
+      if (userId) {
+        const { data: progressData } = await supabase
+          .from("user_grammar_progress")
+          .select("*")
+          .eq("user_id", userId);
+        for (const p of progressData ?? []) {
+          progressMap.set(p.grammar_topic_id, p as UserGrammarProgress);
+        }
+
+        // Fetch last_grammar_topic_id
+        const { data: userData } = await supabase
+          .from("users")
+          .select("last_grammar_topic_id")
+          .eq("id", userId)
+          .single();
+
+        const orderedTopics = topicsData ?? [];
+        const completedTopicIds = new Set<number>(
+          [...progressMap.values()]
+            .filter((progress) => progress.status === "completed")
+            .map((progress) => progress.grammar_topic_id)
+        );
+
+        const firstIncomplete = orderedTopics.find((topic) => !completedTopicIds.has(topic.id));
+
+        if (completedTopicIds.size === 0) {
+          setLastGrammarTopicId(orderedTopics[0]?.id ?? null);
+          setIsFirstTime(Boolean(orderedTopics[0]));
+        } else if (firstIncomplete) {
+          const savedPointer = userData?.last_grammar_topic_id;
+          const savedPointerIsValid =
+            typeof savedPointer === "number" &&
+            orderedTopics.some((topic) => topic.id === savedPointer) &&
+            !completedTopicIds.has(savedPointer);
+
+          setLastGrammarTopicId(savedPointerIsValid ? savedPointer : firstIncomplete.id);
+          setIsFirstTime(false);
+        } else {
+          setLastGrammarTopicId(orderedTopics[orderedTopics.length - 1]?.id ?? null);
+          setIsFirstTime(false);
+        }
+      } else if (topicsData && topicsData.length > 0) {
+        setLastGrammarTopicId(topicsData[0].id);
+        setIsFirstTime(true);
+      } else {
+        setLastGrammarTopicId(null);
+        setIsFirstTime(false);
+      }
+
+      setTopics(
+        (topicsData ?? []).map((t: GrammarTopic) => ({
+          ...t,
+          progress: progressMap.get(t.id) ?? null,
+          questionCount: countMap.get(t.id) ?? 0,
+        }))
+      );
+    } finally {
+      setLoading(false);
+      isRefreshingRef.current = false;
+    }
+  }, [userId]);
 
   useEffect(() => {
-    let cancelled = false;
+    if (!userId) {
+      setLoading(false);
+      setTopics([]);
+      setLastGrammarTopicId(null);
+      setIsFirstTime(false);
+      return;
+    }
 
-    const load = async () => {
-      setLoading(true);
-      try {
-        // Fetch topics
-        const { data: topicsData, error: topicsError } = await supabase
-          .from("grammar_topics")
-          .select("*")
-          .order("order_number");
-        if (topicsError || cancelled) return;
+    void load(true);
+  }, [load, userId]);
 
-        // Fetch question counts per topic
-        const topicIds = (topicsData ?? []).map((t: GrammarTopic) => t.id);
-        const { data: qCounts } = await supabase
-          .from("grammar_questions")
-          .select("grammar_topic_id")
-          .in("grammar_topic_id", topicIds);
-
-        const countMap = new Map<number, number>();
-        for (const q of qCounts ?? []) {
-          countMap.set(q.grammar_topic_id, (countMap.get(q.grammar_topic_id) ?? 0) + 1);
-        }
-
-        // Fetch user progress
-        let progressMap = new Map<number, UserGrammarProgress>();
-        if (userId) {
-          const { data: progressData } = await supabase
-            .from("user_grammar_progress")
-            .select("*")
-            .eq("user_id", userId);
-          for (const p of progressData ?? []) {
-            progressMap.set(p.grammar_topic_id, p as UserGrammarProgress);
-          }
-
-          // Fetch last_grammar_topic_id
-          const { data: userData } = await supabase
-            .from("users")
-            .select("last_grammar_topic_id")
-            .eq("id", userId)
-            .single();
-          if (!cancelled) {
-            setLastGrammarTopicId(userData?.last_grammar_topic_id ?? topicsData?.[0]?.id ?? null);
-            if (!userData?.last_grammar_topic_id && topicsData?.[0]) {
-              setIsFirstTime(true);
-            }
-          }
-        } else if (!cancelled && topicsData && topicsData.length > 0) {
-          setLastGrammarTopicId(topicsData[0].id);
-          setIsFirstTime(true);
-        }
-
-        if (!cancelled) {
-          setTopics(
-            (topicsData ?? []).map((t: GrammarTopic) => ({
-              ...t,
-              progress: progressMap.get(t.id) ?? null,
-              questionCount: countMap.get(t.id) ?? 0,
-            }))
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    void load();
-    return () => { cancelled = true; };
-  }, [userId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      void load(false);
+    }, [load, userId])
+  );
 
   const getStatusLabel = (topic: TopicWithProgress) => {
     if (!topic.progress || topic.progress.status === "not_started") return null;
