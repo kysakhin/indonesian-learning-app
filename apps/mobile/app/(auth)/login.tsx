@@ -81,26 +81,30 @@ export default function AuthScreen() {
     <KeyboardAvoidingView
       className="flex-1 bg-bg"
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
     >
       <ScrollView
-        contentContainerClassName="flex-1 justify-center px-6"
+        contentContainerClassName="flex-grow px-6 pb-10"
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
+        <View className="flex-1" />
+
         {/* Header */}
-        <View className="items-center mb-10">
-          <Text className="text-2xl font-bold text-text-primary">Teman Bahasa</Text>
-          <Text className="text-sm text-text-muted mt-1">
+        <View className="items-center mb-12">
+          <Text className="text-3xl font-extrabold text-text-primary tracking-tight">Teman Bahasa</Text>
+          <Text className="text-base text-text-muted mt-2">
             {mode === 'login' ? 'Sign in to continue' : 'Create your account'}
           </Text>
         </View>
 
         {/* Form */}
-        <View className="bg-surface rounded-2xl p-6 border border-border shadow-sm shadow-black/5">
+        <View className="w-full max-w-sm self-center">
           {mode === 'signup' && (
-            <View className="mb-4">
-              <Text className="text-sm font-medium text-text-secondary mb-1">Name</Text>
+            <View className="mb-5">
+              <Text className="text-xs font-semibold text-text-muted mb-1.5 ml-1 uppercase tracking-wider">Name</Text>
               <TextInput
-                className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-black/5 dark:bg-white/5"
+                className="rounded-2xl px-5 py-4 text-base text-text-primary bg-black/5 dark:bg-white/5"
                 placeholder="Your name"
                 placeholderTextColor="#9ca3af"
                 value={name}
@@ -110,10 +114,10 @@ export default function AuthScreen() {
             </View>
           )}
 
-          <View className="mb-4">
-            <Text className="text-sm font-medium text-text-secondary mb-1">Email</Text>
+          <View className="mb-5">
+            <Text className="text-xs font-semibold text-text-muted mb-1.5 ml-1 uppercase tracking-wider">Email</Text>
             <TextInput
-              className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-black/5 dark:bg-white/5"
+              className="rounded-2xl px-5 py-4 text-base text-text-primary bg-black/5 dark:bg-white/5"
               placeholder="you@example.com"
               placeholderTextColor="#9ca3af"
               value={email}
@@ -124,10 +128,10 @@ export default function AuthScreen() {
             />
           </View>
 
-          <View className="mb-6">
-            <Text className="text-sm font-medium text-text-secondary mb-1">Password</Text>
+          <View className="mb-8">
+            <Text className="text-xs font-semibold text-text-muted mb-1.5 ml-1 uppercase tracking-wider">Password</Text>
             <TextInput
-              className="border border-border rounded-xl px-4 py-3 text-base text-text-primary bg-black/5 dark:bg-white/5"
+              className="rounded-2xl px-5 py-4 text-base text-text-primary bg-black/5 dark:bg-white/5"
               placeholder="••••••••"
               placeholderTextColor="#9ca3af"
               value={password}
@@ -137,7 +141,7 @@ export default function AuthScreen() {
           </View>
 
           <TouchableOpacity
-            className={`rounded-xl py-3.5 items-center ${loading ? 'bg-primary/70' : 'bg-primary'}`}
+            className={`rounded-full py-4 items-center shadow-sm shadow-primary/20 ${loading ? 'bg-primary/70' : 'bg-primary'}`}
             onPress={handleSubmit}
             disabled={loading}
             activeOpacity={0.8}
@@ -145,12 +149,14 @@ export default function AuthScreen() {
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text className="text-white font-semibold text-base">
+              <Text className="text-primary-foreground font-bold text-lg">
                 {mode === 'login' ? 'Sign In' : 'Create Account'}
               </Text>
             )}
           </TouchableOpacity>
         </View>
+
+        <View className="flex-[1.5]" />
 
         {/* Toggle */}
         <View className="flex-row justify-center mt-6">

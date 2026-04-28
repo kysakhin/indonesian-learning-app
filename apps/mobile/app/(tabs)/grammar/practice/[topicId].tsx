@@ -156,8 +156,10 @@ export default function GrammarPracticeSession() {
   };
 
   const finishSession = async () => {
-    setIsFinished(true);
-    if (!userId) return;
+    if (!userId) {
+      alert("Session error. Please log in again");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -168,7 +170,7 @@ export default function GrammarPracticeSession() {
       const status = finalCorrect >= threshold ? "completed" : "in_progress";
 
       // Upsert user_grammar_progress, keep highest XP
-      const { data: existing } = await supabase
+      const { data: existing, error: existingError } = await supabase
         .from("user_grammar_progress")
         .select("xp_earned")
         .eq("user_id", userId)
@@ -177,13 +179,18 @@ export default function GrammarPracticeSession() {
 
       const finalXp = Math.max(finalXpEarned, existing?.xp_earned ?? 0);
 
-      await supabase.from("user_grammar_progress").upsert({
+      const { error: upsertError } = await supabase.from("user_grammar_progress").upsert({
         user_id: userId,
         grammar_topic_id: id,
         status,
         xp_earned: finalXp,
         completed_at: status === "completed" ? new Date().toISOString() : null,
       });
+
+      if (existingError || upsertError) {
+        alert("Error saving progress");
+        return;
+      }
 
       const nextGrammarTopicId = await getNextGrammarTopicId(id);
 
@@ -192,6 +199,7 @@ export default function GrammarPracticeSession() {
         xpEarned: finalXpEarned,
         lastGrammarTopicId: nextGrammarTopicId,
       });
+      setIsFinished(true);
     } catch (e) {
       console.error("Error saving grammar progress:", e);
     } finally {
@@ -295,11 +303,11 @@ export default function GrammarPracticeSession() {
       <View className="flex-1 px-4 mt-2">
         {renderQuestion()}
       </View>
-      
-      <EncouragementOverlay 
-        visible={showEncouragement} 
-        streak={streakRef.current} 
-        onFinish={() => setShowEncouragement(false)} 
+
+      <EncouragementOverlay
+        visible={showEncouragement}
+        streak={streakRef.current}
+        onFinish={() => setShowEncouragement(false)}
       />
     </SafeAreaView>
   );

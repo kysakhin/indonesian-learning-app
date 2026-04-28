@@ -64,19 +64,29 @@ export async function deleteLevel(id: number): Promise<void> {
 export async function reorderItems(
   table: 'levels' | 'sections' | 'lessons' | 'questions',
   items: { id: number; order_number: number }[]
-): Promise<void> {
-  // Phase 1: set all to negative temp values to avoid unique-constraint conflicts
-  await Promise.all(
-    items.map(({ id }, i) =>
-      supabase.from(table).update({ order_number: -(i + 1) }).eq('id', id)
-    )
-  );
-  // Phase 2: set to the real target values
-  await Promise.all(
-    items.map(({ id, order_number }) =>
-      supabase.from(table).update({ order_number }).eq('id', id)
-    )
-  );
+) {
+  let rpcName: string;
+
+  switch (table) {
+    case 'levels':
+      rpcName = 'reorder_levels';
+      break;
+    case 'sections':
+      rpcName = 'reorder_sections';
+      break;
+    case 'lessons':
+      rpcName = 'reorder_lessons';
+      break;
+    case 'questions':
+      rpcName = 'reorder_questions';
+      break;
+    default:
+      throw new Error(`Unsupported table: ${table}`);
+  }
+
+  const { error } = await supabase.rpc(rpcName, { items });
+
+  if (error) throw error;
 }
 
 // ─── Sections ───────────────────────────────────────────────────

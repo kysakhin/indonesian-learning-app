@@ -79,11 +79,21 @@ export default function LessonPracticeSession() {
         // We'll normalize the data format
         const normalized: QuestionWithData[] = data.map((q: any) => {
           const base = { ...q };
-          if (q.question_type === 'fill_in_blank' && Array.isArray(q.fill_in_blank_data)) {
-            base.fill_in_blank_data = q.fill_in_blank_data[0];
+          if (q.question_type === 'fill_in_blank') {
+            if (Array.isArray(q.fill_in_blank_data)) {
+              if (q.fill_in_blank_data.length > 1) {
+                console.warn("Multiple fill_in_blank_data rows for question", q.id);
+              }
+              base.fill_in_blank_data = q.fill_in_blank_data[0] ?? null;
+            }
           }
-          if (q.question_type === 'typing' && Array.isArray(q.typing_data)) {
-            base.typing_data = q.typing_data[0];
+          if (q.question_type === 'typing') {
+            if (Array.isArray(q.typing_data)) {
+              if (q.typing_data.length > 1) {
+                console.warn("Multiple typing_data rows for question", q.id);
+              }
+              base.typing_data = q.typing_data[0] ?? null;
+            }
           }
           // Also handle other one-to-one if needed, but in schema mostly others are one-to-many
           return base as QuestionWithData;
@@ -177,8 +187,10 @@ export default function LessonPracticeSession() {
   };
 
   const finishLesson = async () => {
-    setIsFinished(true);
-    if (!userId) return;
+    if (!userId) {
+      alert("Session error. Please log in again");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -196,7 +208,7 @@ export default function LessonPracticeSession() {
         throw selectError;
       }
 
-      await supabase
+      const { error: upsertError } = await supabase
         .from("user_lesson_progress")
         .upsert({
           user_id: userId,
@@ -206,6 +218,11 @@ export default function LessonPracticeSession() {
           completed_at: new Date().toISOString(),
         });
 
+      if (upsertError) {
+        alert("Error saving progress");
+        return;
+      }
+
       const nextLessonId = await getNextLessonId(currentLessonId);
 
       await updateUserActivity({
@@ -213,6 +230,7 @@ export default function LessonPracticeSession() {
         xpEarned: xpRef.current,
         lastLessonId: nextLessonId,
       });
+      setIsFinished(true);
     } catch (e) {
       console.error("Error saving progress:", e);
     } finally {
@@ -322,11 +340,11 @@ export default function LessonPracticeSession() {
       <View className="flex-1 px-4 mt-2">
         {renderQuestion()}
       </View>
-      
-      <EncouragementOverlay 
-        visible={showEncouragement} 
-        streak={streakRef.current} 
-        onFinish={() => setShowEncouragement(false)} 
+
+      <EncouragementOverlay
+        visible={showEncouragement}
+        streak={streakRef.current}
+        onFinish={() => setShowEncouragement(false)}
       />
     </SafeAreaView>
   );

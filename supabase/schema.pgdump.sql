@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 6JaPlDXjHXgmEgxSwKWiLSZcnviUsUgVIbrOoIbt80e3bhgWiRaUSjK3x2SMhO1
+\restrict ClhtqXEjBIgrJxdZvzD0EvvOuR37WG8q7fbNImqLzblz6UtQpyCHuBwDO6jEdHP
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 18.3
@@ -299,6 +299,124 @@ CREATE FUNCTION public.is_admin_user() RETURNS boolean
         WHERE users.id = auth.uid()
         AND users.is_admin = true
     );
+$$;
+
+
+--
+-- Name: reorder_lessons(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reorder_lessons(items jsonb) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+begin
+  update lessons l
+  set order_number = -sub.rn
+  from (
+    select (elem->>'id')::int as id,
+           row_number() over () as rn
+    from jsonb_array_elements(items) elem
+  ) sub
+  where l.id = sub.id;
+
+  update lessons l
+  set order_number = sub.order_number
+  from (
+    select (elem->>'id')::int as id,
+           (elem->>'order_number')::int as order_number
+    from jsonb_array_elements(items) elem
+  ) sub
+  where l.id = sub.id;
+end;
+$$;
+
+
+--
+-- Name: reorder_levels(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reorder_levels(items jsonb) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+begin
+  -- Phase 1: temporary negative values
+  update levels l
+  set order_number = -sub.rn
+  from (
+    select (elem->>'id')::int as id,
+           row_number() over () as rn
+    from jsonb_array_elements(items) elem
+  ) sub
+  where l.id = sub.id;
+
+  -- Phase 2: final values
+  update levels l
+  set order_number = sub.order_number
+  from (
+    select (elem->>'id')::int as id,
+           (elem->>'order_number')::int as order_number
+    from jsonb_array_elements(items) elem
+  ) sub
+  where l.id = sub.id;
+end;
+$$;
+
+
+--
+-- Name: reorder_questions(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reorder_questions(items jsonb) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+begin
+  update questions q
+  set order_number = -sub.rn
+  from (
+    select (elem->>'id')::int as id,
+           row_number() over () as rn
+    from jsonb_array_elements(items) elem
+  ) sub
+  where q.id = sub.id;
+
+  update questions q
+  set order_number = sub.order_number
+  from (
+    select (elem->>'id')::int as id,
+           (elem->>'order_number')::int as order_number
+    from jsonb_array_elements(items) elem
+  ) sub
+  where q.id = sub.id;
+end;
+$$;
+
+
+--
+-- Name: reorder_sections(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reorder_sections(items jsonb) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+begin
+  update sections s
+  set order_number = -sub.rn
+  from (
+    select (elem->>'id')::int as id,
+           row_number() over () as rn
+    from jsonb_array_elements(items) elem
+  ) sub
+  where s.id = sub.id;
+
+  update sections s
+  set order_number = sub.order_number
+  from (
+    select (elem->>'id')::int as id,
+           (elem->>'order_number')::int as order_number
+    from jsonb_array_elements(items) elem
+  ) sub
+  where s.id = sub.id;
+end;
 $$;
 
 
@@ -1745,5 +1863,5 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 6JaPlDXjHXgmEgxSwKWiLSZcnviUsUgVIbrOoIbt80e3bhgWiRaUSjK3x2SMhO1
+\unrestrict ClhtqXEjBIgrJxdZvzD0EvvOuR37WG8q7fbNImqLzblz6UtQpyCHuBwDO6jEdHP
 
