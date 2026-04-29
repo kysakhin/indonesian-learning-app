@@ -30,6 +30,7 @@ export default function LessonsScreen() {
   const [loading, setLoading] = useState(true);
   const [flatData, setFlatData] = useState<FlatListItem[]>([]);
   const [activeLessonIndex, setActiveLessonIndex] = useState<number | null>(null);
+  const [allCompleted, setAllCompleted] = useState(false);
   const flatListRef = useRef<FlatList>(null);
   const isRefreshingRef = useRef(false);
 
@@ -86,14 +87,22 @@ export default function LessonsScreen() {
           if (completedLessonIds.size === 0) {
             lastLessonId = orderedLessons[0]?.id ?? null;
             isFirstTime = true;
+            setAllCompleted(false);
+          } else if (orderedLessons.length > 0 && completedLessonIds.has(orderedLessons[orderedLessons.length - 1].id)) {
+            // Reached the end — last lesson is completed
+            lastLessonId = null;
+            isFirstTime = false;
+            setAllCompleted(true);
           } else if (highestCompletedIndex >= 0) {
             const nextLessonIndex = Math.min(highestCompletedIndex + 1, orderedLessons.length - 1);
             lastLessonId = orderedLessons[nextLessonIndex]?.id ?? null;
             isFirstTime = false;
+            setAllCompleted(false);
           } else {
             // Progress rows can contain stale lesson IDs that are no longer in the current lesson list.
             lastLessonId = orderedLessons[0]?.id ?? null;
             isFirstTime = true;
+            setAllCompleted(false);
           }
         }
 
@@ -142,6 +151,7 @@ export default function LessonsScreen() {
       setFlatData([{ type: 'header' }]);
       setLoading(false);
       setActiveLessonIndex(null);
+      setAllCompleted(false);
       return;
     }
 
@@ -175,6 +185,11 @@ export default function LessonsScreen() {
           <Text className="body-text">
             Browse and study Indonesian language lessons organized by level and topic.
           </Text>
+          {allCompleted && (
+            <Text className="text-sm font-semibold text-primary mt-4">
+              You've reached the end — feel free to go back and revise.
+            </Text>
+          )}
         </View>
       );
     }

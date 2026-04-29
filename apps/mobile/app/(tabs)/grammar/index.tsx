@@ -25,6 +25,7 @@ export default function GrammarScreen() {
   const [topics, setTopics] = useState<TopicWithProgress[]>([]);
   const [lastGrammarTopicId, setLastGrammarTopicId] = useState<number | null>(null);
   const [isFirstTime, setIsFirstTime] = useState<boolean>(false);
+  const [allCompleted, setAllCompleted] = useState(false);
   const isRefreshingRef = useRef(false);
 
   const load = useCallback(async (showLoading = false) => {
@@ -85,6 +86,12 @@ export default function GrammarScreen() {
         if (completedTopicIds.size === 0) {
           setLastGrammarTopicId(orderedTopics[0]?.id ?? null);
           setIsFirstTime(Boolean(orderedTopics[0]));
+          setAllCompleted(false);
+        } else if (orderedTopics.length > 0 && completedTopicIds.has(orderedTopics[orderedTopics.length - 1].id)) {
+          // Reached the end — last topic is completed
+          setLastGrammarTopicId(null);
+          setIsFirstTime(false);
+          setAllCompleted(true);
         } else if (firstIncomplete) {
           const savedPointer = userData?.last_grammar_topic_id;
           const savedPointerIsValid =
@@ -94,16 +101,20 @@ export default function GrammarScreen() {
 
           setLastGrammarTopicId(savedPointerIsValid ? savedPointer : firstIncomplete.id);
           setIsFirstTime(false);
+          setAllCompleted(false);
         } else {
-          setLastGrammarTopicId(orderedTopics[orderedTopics.length - 1]?.id ?? null);
+          setLastGrammarTopicId(null);
           setIsFirstTime(false);
+          setAllCompleted(false);
         }
       } else if (topicsData && topicsData.length > 0) {
         setLastGrammarTopicId(topicsData[0].id);
         setIsFirstTime(true);
+        setAllCompleted(false);
       } else {
         setLastGrammarTopicId(null);
         setIsFirstTime(false);
+        setAllCompleted(false);
       }
 
       setTopics(
@@ -125,6 +136,7 @@ export default function GrammarScreen() {
       setTopics([]);
       setLastGrammarTopicId(null);
       setIsFirstTime(false);
+      setAllCompleted(false);
       return;
     }
 
@@ -154,9 +166,15 @@ export default function GrammarScreen() {
     <SafeAreaView className="flex-1 bg-bg">
       <ScrollView className="flex-1" contentContainerClassName="px-4 py-6">
         <Text className="heading-1 mb-2">Grammar</Text>
-        <Text className="body-text mb-6">
+        <Text className={`body-text ${allCompleted ? 'mb-3' : 'mb-6'}`}>
           Learn Indonesian grammar rules and practise with exercises.
         </Text>
+
+        {allCompleted && (
+          <Text className="text-sm font-semibold text-primary mb-5">
+            You've reached the end — feel free to go back and revise.
+          </Text>
+        )}
 
         {loading ? (
           <ActivityIndicator className="mt-10" size="large" />

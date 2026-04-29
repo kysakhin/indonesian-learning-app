@@ -58,3 +58,8 @@ packages/*/pnpm-lock.yaml
 
 # Cursor files
 .cursor/
+
+# personal docs
+interview-prep.md
+react-native-codebase-guide.md
+qa/

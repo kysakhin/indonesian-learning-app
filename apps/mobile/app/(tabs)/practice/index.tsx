@@ -20,6 +20,7 @@ export default function PracticeScreen() {
   const [levels, setLevels] = useState<Level[]>([]);
   const [lastLevelId, setLastLevelId] = useState<number | null>(null);
   const [isFirstTime, setIsFirstTime] = useState<boolean>(false);
+  const [allCompleted, setAllCompleted] = useState(false);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const isRefreshingRef = useRef(false);
@@ -33,47 +34,75 @@ export default function PracticeScreen() {
     }
 
     try {
-      const { data: levelsData, error } = await supabase
+      // Fetch levels with their full section → lesson hierarchy
+      const { data: levelsRaw, error } = await supabase
         .from("levels")
-        .select("*")
+        .select("*, sections(*, lessons(*))")
         .order("order_number");
 
       if (error) {
         console.error("Error fetching levels:", error);
-      } else {
-        setLevels(levelsData ?? []);
+      }
+
+      // Normalize and sort nested data
+      const levelsData: Level[] = (levelsRaw ?? []).map((l: any) => ({
+        ...l,
+        sections: undefined, // strip nested data from the Level objects
+      }));
+      setLevels(levelsData);
+
+      // Build an ordered list of all lessons and a map from lesson id → level id
+      const lessonToLevelId = new Map<number, number>();
+      const orderedLessons: { id: number; levelId: number }[] = [];
+
+      for (const l of levelsRaw ?? []) {
+        const sections = (l.sections ?? [])
+          .slice()
+          .sort((a: any, b: any) => a.order_number - b.order_number);
+        for (const s of sections) {
+          const lessons = (s.lessons ?? [])
+            .slice()
+            .sort((a: any, b: any) => a.order_number - b.order_number);
+          for (const lesson of lessons) {
+            orderedLessons.push({ id: lesson.id, levelId: l.id });
+            lessonToLevelId.set(lesson.id, l.id);
+          }
+        }
       }
 
       if (userId) {
-        const { data: userData } = await supabase
-          .from("users")
-          .select("last_lesson_id")
-          .eq("id", userId)
-          .single();
+        // Compute the suggested level from actual completion data
+        const { data: completedRows } = await supabase
+          .from("user_lesson_progress")
+          .select("lesson_id")
+          .eq("user_id", userId)
+          .eq("status", "completed");
 
-        if (userData?.last_lesson_id) {
-          const { data: lessonData } = await supabase
-            .from("lessons")
-            .select("section_id")
-            .eq("id", userData.last_lesson_id)
-            .single();
+        const completedIds = new Set<number>(
+          (completedRows ?? []).map((r: { lesson_id: number }) => r.lesson_id)
+        );
 
-          if (lessonData?.section_id) {
-            const { data: sectionData } = await supabase
-              .from("sections")
-              .select("level_id")
-              .eq("id", lessonData.section_id)
-              .single();
-
-            if (sectionData?.level_id) {
-              setLastLevelId(sectionData.level_id);
-              setIsFirstTime(false);
-            }
-          }
-        } else if (levelsData && levelsData.length > 0) {
-          // If no last lesson, default to first level
-          setLastLevelId(levelsData[0].id);
+        if (completedIds.size === 0) {
+          setLastLevelId(levelsData[0]?.id ?? null);
           setIsFirstTime(true);
+          setAllCompleted(false);
+        } else if (orderedLessons.length > 0 && completedIds.has(orderedLessons[orderedLessons.length - 1].id)) {
+          // Reached the end — last lesson is completed
+          setLastLevelId(null);
+          setIsFirstTime(false);
+          setAllCompleted(true);
+        } else {
+          const highestCompletedIndex = orderedLessons.reduce(
+            (maxIdx, lesson, index) =>
+              completedIds.has(lesson.id) ? Math.max(maxIdx, index) : maxIdx,
+            -1
+          );
+
+          const nextIndex = Math.min(highestCompletedIndex + 1, orderedLessons.length - 1);
+          const nextLesson = orderedLessons[nextIndex];
+          setLastLevelId(nextLesson?.levelId ?? levelsData[0]?.id ?? null);
+          setIsFirstTime(false);
+          setAllCompleted(false);
         }
       } else {
         setLastLevelId(levelsData?.[0]?.id ?? null);
@@ -91,6 +120,7 @@ export default function PracticeScreen() {
       setLastLevelId(null);
       setLevels([]);
       setIsFirstTime(false);
+      setAllCompleted(false);
       return;
     }
 
@@ -108,9 +138,15 @@ export default function PracticeScreen() {
     <SafeAreaView className="flex-1 bg-bg">
       <ScrollView className="flex-1" contentContainerClassName="px-4 py-6">
         <Text className="heading-1 mb-2">Quiz</Text>
-        <Text className="body-text mb-6">
+        <Text className={`body-text ${allCompleted ? 'mb-3' : 'mb-6'}`}>
           Choose a level to practice your Indonesian skills.
         </Text>
+
+        {allCompleted && (
+          <Text className="text-sm font-semibold text-primary mb-5">
+            You've reached the end — feel free to go back and practise.
+          </Text>
+        )}
 
         {loading ? (
           <ActivityIndicator className="mt-10" size="large" />
