@@ -19,7 +19,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
-        heading: { levels: [2, 3] },
+        heading: { levels: [1, 2, 3, 4] },
       }),
       Underline,
       Placeholder.configure({ placeholder: placeholder ?? 'Write your explanation here…' }),
@@ -76,6 +76,14 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
 
         <button
           type="button"
+          onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+          className={btn(editor.isActive('heading', { level: 1 }))}
+          title="Heading 1"
+        >
+          H1
+        </button>
+        <button
+          type="button"
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           className={btn(editor.isActive('heading', { level: 2 }))}
           title="Heading 2"
@@ -89,6 +97,14 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           title="Heading 3"
         >
           H3
+        </button>
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
+          className={btn(editor.isActive('heading', { level: 4 }))}
+          title="Heading 4"
+        >
+          H4
         </button>
 
         <div className="mx-1 h-4 w-px bg-gray-300" />
@@ -157,8 +173,10 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
       </div>
 
       <style>{`
+        .tiptap h1 { font-size: 1.25rem; font-weight: 800; margin: 1rem 0 0.375rem; }
         .tiptap h2 { font-size: 1.125rem; font-weight: 700; margin: 0.75rem 0 0.25rem; }
         .tiptap h3 { font-size: 1rem; font-weight: 600; margin: 0.5rem 0 0.25rem; }
+        .tiptap h4 { font-size: 0.925rem; font-weight: 600; margin: 0.5rem 0 0.25rem; }
         .tiptap ul { list-style-type: disc; padding-left: 1.25rem; margin: 0.25rem 0; }
         .tiptap ol { list-style-type: decimal; padding-left: 1.25rem; margin: 0.25rem 0; }
         .tiptap blockquote { border-left: 3px solid #d1d5db; padding-left: 0.75rem; color: #6b7280; margin: 0.5rem 0; }

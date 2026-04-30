@@ -110,8 +110,10 @@ export default function GrammarTopicScreen() {
     lineHeight: 24,
   };
   const tagsStyles: Record<string, object> = {
+    h1: { fontSize: 22, fontWeight: "800", marginTop: 18, marginBottom: 8, color: isDark ? "#F3F4F6" : "#1F2937" },
     h2: { fontSize: 18, fontWeight: "700", marginTop: 16, marginBottom: 6, color: isDark ? "#F3F4F6" : "#1F2937" },
     h3: { fontSize: 16, fontWeight: "600", marginTop: 12, marginBottom: 4, color: isDark ? "#F3F4F6" : "#1F2937" },
+    h4: { fontSize: 15, fontWeight: "600", marginTop: 10, marginBottom: 4, color: isDark ? "#F3F4F6" : "#1F2937" },
     p: { marginBottom: 8 },
     li: { marginBottom: 4 },
     blockquote: {

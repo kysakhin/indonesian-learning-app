@@ -187,7 +187,7 @@ export function GrammarTopicDetailPage() {
               </button>
               <Button type="button" onClick={handleSaveExplanation} disabled={savingExplanation}>
                 <Save className="mr-1.5 h-4 w-4" />
-                {savingExplanation ? 'Saving…' : 'Save Explanation'}
+                {savingExplanation ? 'Saving…' : 'Save'}
               </Button>
             </div>
           </div>
