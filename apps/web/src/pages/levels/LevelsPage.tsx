@@ -120,7 +120,7 @@ export function LevelsPage() {
   const openCreateSection = (levelId: number) => {
     setModalType("section");
     setModal({ edit: null, parentId: levelId });
-    setForm({ name: "Greetings" });
+    setForm({ name: "" });
     setModalOpen(true);
   };
 
@@ -134,7 +134,7 @@ export function LevelsPage() {
   const openCreateLesson = (sectionId: number) => {
     setModalType("lesson");
     setModal({ edit: null, parentId: sectionId });
-    setForm({ name: "Lesson 1: Hello" });
+    setForm({ name: "" });
     setModalOpen(true);
   };
 
@@ -274,7 +274,7 @@ export function LevelsPage() {
                   className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                 >
                   <ArrowUpDown className="h-4 w-4" />
-                  Reorder curriculum
+                  Reorder
                 </button>
               )}
               <button
