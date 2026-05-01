@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from './FormField';
 import { uploadQuestionAudio } from '../lib/api';
 import { createMediaRecorder, recordingBlobToWavBlob } from '../lib/recordAudio';
@@ -21,11 +21,27 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordedMimeRef = useRef<string>('');
   const recordedBlobRef = useRef<Blob | null>(null);
+  const recordingStartedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (phase !== 'recording') return;
+    const timer = window.setInterval(() => {
+      const started = recordingStartedAtRef.current;
+      if (started === null) return;
+      setElapsedSec(Math.floor((Date.now() - started) / 1000));
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [phase]);
+
+  const formattedDuration = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(
+    elapsedSec % 60,
+  ).padStart(2, '0')}`;
 
   const cleanupStream = useCallback(() => {
     const s = streamRef.current;
@@ -41,6 +57,8 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
     chunksRef.current = [];
     recordedBlobRef.current = null;
     recordedMimeRef.current = '';
+    recordingStartedAtRef.current = null;
+    setElapsedSec(0);
     setPhase('idle');
     setError(null);
     setPreviewUrl((prev) => {
@@ -57,6 +75,8 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
     });
     recordedBlobRef.current = null;
     chunksRef.current = [];
+    recordingStartedAtRef.current = null;
+    setElapsedSec(0);
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setError('This browser does not support microphone recording from this page.');
@@ -82,6 +102,7 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
 
       recorder.onstop = () => {
         cleanupStream();
+        recordingStartedAtRef.current = null;
         const blob = new Blob(chunksRef.current, { type: recordedMimeRef.current || undefined });
         if (blob.size === 0) {
           setError('No audio was captured. Try again and speak after pressing Start.');
@@ -95,9 +116,12 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
       };
 
       recorder.start();
+      recordingStartedAtRef.current = Date.now();
+      setElapsedSec(0);
       setPhase('recording');
     } catch (e) {
       cleanupStream();
+      recordingStartedAtRef.current = null;
       const name = e instanceof DOMException ? e.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
         setError('Microphone access was blocked. Allow the microphone for this site in your browser settings.');
@@ -115,15 +139,6 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
     if (rec && rec.state === 'recording') {
       rec.stop();
     }
-  };
-
-  const handlePreview = () => {
-    const url = previewUrl;
-    if (!url) return;
-    const el = new Audio(url);
-    el.play().catch(() => {
-      setError('Preview could not be played in this browser.');
-    });
   };
 
   const handleUseRecording = async () => {
@@ -183,24 +198,43 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
           Press Start, speak clearly, then Stop. Preview the clip, then save it if it sounds right.
         </p>
 
+
+        {phase === 'recording' ? (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+            <div className="inline-flex items-center gap-2 text-sm font-medium text-red-700">
+              <span className="h-2.5 w-2.5 rounded-full bg-red-600 animate-pulse" />
+              Recording now
+            </div>
+            <span className="rounded bg-white px-2 py-0.5 text-sm font-semibold text-red-700 tabular-nums">
+              {formattedDuration}
+            </span>
+          </div>
+        ) : null}
+
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+
+        {previewUrl && (phase === 'recorded' || phase === 'uploading') ? (
+          <div className="mt-3 rounded-lg border border-gray-200 bg-white p-3">
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-500">
+              Recorded audio
+            </label>
+            <audio controls src={previewUrl} className="w-full" />
+          </div>
+        ) : null}
 
         <div className="mt-4 flex flex-wrap gap-2">
           {phase === 'idle' || phase === 'recorded' ? (
-            <Button type="button" variant="secondary" onClick={handleStart}>
-              Start
+            <Button type="button" onClick={handleStart}>
+              {phase === 'recorded' ? 'Record again' : 'Start recording'}
             </Button>
           ) : null}
           {phase === 'recording' ? (
             <Button type="button" variant="danger" onClick={handleStop}>
-              Stop
+              Stop recording
             </Button>
           ) : null}
           {phase === 'recorded' || phase === 'uploading' ? (
             <>
-              <Button type="button" variant="secondary" onClick={handlePreview} disabled={phase === 'uploading'}>
-                Preview
-              </Button>
               <Button type="button" onClick={handleUseRecording} disabled={phase === 'uploading'}>
                 {phase === 'uploading' ? 'Uploading…' : 'Use this recording'}
               </Button>

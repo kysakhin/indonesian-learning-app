@@ -14,9 +14,15 @@ import {
   updateLesson,
   deleteLesson,
 } from "../../lib/api";
+import {
+  curriculumOrderChanged,
+  isCurriculumReorderable,
+  persistCurriculumOrder,
+} from "../../lib/curriculumReorder";
 import { Modal } from "../../components/Modal";
 import { FormField, Input, Button } from "../../components/FormField";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { CurriculumReorder } from "../../components/CurriculumReorder";
 import {
   ChevronDown,
   ChevronRight,
@@ -24,8 +30,8 @@ import {
   Trash2,
   Plus,
   Play,
-  BookOpen,
   Library,
+  ArrowUpDown,
 } from "lucide-react";
 
 export function LevelsPage() {
@@ -53,14 +59,21 @@ export function LevelsPage() {
   });
   const [form, setForm] = useState({ name: "" });
 
+  const [reordering, setReordering] = useState(false);
+  const [reorderBaseline, setReorderBaseline] = useState<LevelWithSections[] | null>(
+    null,
+  );
+  const [reorderDraft, setReorderDraft] = useState<LevelWithSections[] | null>(null);
+  const [savingReorder, setSavingReorder] = useState(false);
+
   const load = async () => {
     setLoading(true);
     setError(null);
     try {
       const data = await getCurriculum();
       setCurriculum(data);
-    } catch (e: any) {
-      setError(e?.message || "Failed to load curriculum");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to load curriculum");
     } finally {
       setLoading(false);
     }
@@ -182,8 +195,8 @@ export function LevelsPage() {
       }
       setModalOpen(false);
       await load();
-    } catch (e: any) {
-      setError(e?.message || "Failed to save");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to save");
     }
   };
 
@@ -201,8 +214,8 @@ export function LevelsPage() {
         await deleteLesson(id);
       }
       await load();
-    } catch (e: any) {
-      setError(e?.message || "Failed to delete");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to delete");
     }
   };
 
@@ -212,18 +225,82 @@ export function LevelsPage() {
     lesson: modal.edit ? "Edit Lesson" : "Add Lesson",
   }[modalType];
 
+  const enterReorder = () => {
+    const copy = structuredClone(curriculum) as LevelWithSections[];
+    setReorderBaseline(copy);
+    setReorderDraft(copy);
+    setReordering(true);
+  };
+
+  const cancelReorder = () => {
+    setReordering(false);
+    setReorderBaseline(null);
+    setReorderDraft(null);
+  };
+
+  const saveReorder = async () => {
+    if (!reorderBaseline || !reorderDraft) return;
+    setSavingReorder(true);
+    setError(null);
+    try {
+      await persistCurriculumOrder(reorderBaseline, reorderDraft);
+      await load();
+      cancelReorder();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Failed to save order";
+      setError(msg);
+    } finally {
+      setSavingReorder(false);
+    }
+  };
+
+  const hasReorderChanges =
+    reorderBaseline !== null &&
+    reorderDraft !== null &&
+    curriculumOrderChanged(reorderBaseline, reorderDraft);
+
   return (
     <div>
       <Breadcrumbs crumbs={[{ label: "Curriculum" }]} />
-      <div className="mt-4 px-3 mb-6 flex items-center justify-between">
+      <div className="mt-4 px-3 mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-gray-800">Curriculum</h1>
-        <button
-          onClick={openCreateLevel}
-          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white font-medium hover:bg-blue-700 transition"
-        >
-          <Plus className="h-4 w-4" />
-          Add Level
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {!reordering ? (
+            <>
+              {isCurriculumReorderable(curriculum) && (
+                <button
+                  type="button"
+                  onClick={enterReorder}
+                  className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                >
+                  <ArrowUpDown className="h-4 w-4" />
+                  Reorder curriculum
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={openCreateLevel}
+                className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white font-medium hover:bg-blue-700 transition"
+              >
+                <Plus className="h-4 w-4" />
+                Add Level
+              </button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" type="button" onClick={cancelReorder}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void saveReorder()}
+                disabled={savingReorder || !hasReorderChanges}
+              >
+                {savingReorder ? "Saving..." : "Save order"}
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -240,6 +317,8 @@ export function LevelsPage() {
         <div className="p-8 text-center text-gray-500">
           No levels yet. Click "Add Level" to get started.
         </div>
+      ) : reordering && reorderDraft ? (
+        <CurriculumReorder value={reorderDraft} onChange={setReorderDraft} />
       ) : (
         <div className="space-y-4">
           {curriculum.map((level) => (
@@ -487,7 +566,7 @@ function SectionAccordion({
   onManageQuestions,
 }: SectionAccordionProps) {
   return (
-    <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
+    <div className="rounded-xl overflow-hidden border border-gray-200 bg-white mb-8">
       {/* Section Header */}
       <div className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer group transition">
         <button
@@ -552,90 +631,98 @@ function SectionAccordion({
 
       {/* Expanded Lessons */}
       {expanded && (
-        <div className="border-t border-gray-200 bg-gray-50 p-3 space-y-3">
+        <div className="border-t border-gray-100 px-2.5 py-3 space-y-2.5">
           {lessons.length === 0 ? (
             <div className="text-center py-4 text-gray-500 text-sm">
               No lessons yet.
             </div>
           ) : (
-            lessons.map((lesson) => (
-              <div
-                key={lesson.id}
-                className="bg-white border border-gray-200 rounded-lg p-3 hover:shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 transition"
-              >
-                <div className="flex items-center justify-between sm:justify-start gap-2 flex-1">
-                  <div className="flex items-center gap-2 flex-1">
-                    <div className="bg-blue-100 text-blue-700 h-6 w-6 rounded flex items-center justify-center text-xs font-bold shrink-0">
-                      {lesson.order_number}
+            <div className="overflow-hidden rounded-lg border border-gray-100 divide-y divide-gray-100 bg-white">
+              {lessons.map((lesson) => (
+                <div
+                  key={lesson.id}
+                  onClick={() => onManageQuestions(lesson.id)}
+                  className="px-3 py-2.5 hover:bg-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between sm:justify-start gap-2 flex-1">
+                    <div className="flex items-center gap-2 flex-1">
+                      <div className="flex items-center justify-center text-sm font-bold shrink-0">
+                        {lesson.order_number}
+                      </div>
+                      <h4 className="text-sm font-semibold text-gray-800 wrap-break-word line-clamp-2">
+                        {lesson.name}
+                      </h4>
                     </div>
-                    <h4 className="text-sm font-semibold text-gray-800 wrap-break-word line-clamp-2">
-                      {lesson.name}
-                    </h4>
+
+                    {/* Mobile Action Actions for Edit / Delete */}
+                    <div className="flex items-center gap-1 sm:hidden">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditLesson(lesson);
+                        }}
+                        className="p-1.5 text-gray-500 hover:text-yellow-600 hover:bg-yellow-50 rounded transition"
+                        title="Edit lesson"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                      </button>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteLesson(lesson.id);
+                        }}
+                        className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
+                        title="Delete lesson"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Mobile Action Actions for Edit / Delete */}
-                  <div className="flex items-center gap-1 sm:hidden">
-                    <button
-                      onClick={() => onEditLesson(lesson)}
-                      className="p-1.5 text-gray-500 hover:text-yellow-600 hover:bg-yellow-50 rounded transition"
-                      title="Edit lesson"
-                    >
-                      <Edit2 className="h-3.5 w-3.5" />
-                    </button>
+                  <div className="flex items-center justify-between sm:justify-end sm:pt-0 shrink-0 gap-2 w-full sm:w-auto">
+                    <div className="flex items-center gap-1.5 w-full sm:w-auto">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPreviewLesson(lesson.id);
+                        }}
+                        className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded transition flex items-center justify-center sm:justify-start gap-1 flex-1 sm:flex-auto"
+                        title="Preview lesson simulated as mobile app"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        Preview
+                      </button>
+                    </div>
 
-                    <button
-                      onClick={() => onDeleteLesson(lesson.id)}
-                      className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
-                      title="Delete lesson"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {/* Desktop Action Actions for Edit / Delete */}
+                    <div className="hidden sm:flex items-center gap-1">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditLesson(lesson);
+                        }}
+                        className="p-1.5 text-gray-500 hover:text-yellow-600 hover:bg-yellow-50 rounded transition"
+                        title="Edit lesson"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                      </button>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteLesson(lesson.id);
+                        }}
+                        className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
+                        title="Delete lesson"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-
-                <div className="flex items-center justify-between sm:justify-end border-t border-gray-100 pt-2 sm:border-0 sm:pt-0 shrink-0 gap-2 w-full sm:w-auto">
-                  <div className="flex items-center gap-1.5 w-full sm:w-auto">
-                    <button
-                      onClick={() => onPreviewLesson(lesson.id)}
-                      className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded transition flex items-center justify-center sm:justify-start gap-1 flex-1 sm:flex-auto"
-                      title="Preview lesson simulated as mobile app"
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                      Preview
-                    </button>
-
-                    <button
-                      onClick={() => onManageQuestions(lesson.id)}
-                      className="px-2.5 py-1.5 text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 rounded transition flex items-center justify-center sm:justify-start gap-1 flex-1 sm:flex-auto"
-                      title="Manage questions"
-                    >
-                      <BookOpen className="h-3.5 w-3.5" />
-                      Questions
-                    </button>
-                  </div>
-
-                  {/* Desktop Action Actions for Edit / Delete */}
-                  <div className="hidden sm:flex items-center gap-1">
-                    <div className="w-px h-5 bg-gray-300 mx-1"></div>
-                    <button
-                      onClick={() => onEditLesson(lesson)}
-                      className="p-1.5 text-gray-500 hover:text-yellow-600 hover:bg-yellow-50 rounded transition"
-                      title="Edit lesson"
-                    >
-                      <Edit2 className="h-3.5 w-3.5" />
-                    </button>
-
-                    <button
-                      onClick={() => onDeleteLesson(lesson.id)}
-                      className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
-                      title="Delete lesson"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
+              ))}
+            </div>
           )}
 
           <button

@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { BookOpen, BookMarked, ChevronRight, Users, CircleQuestionMark } from 'lucide-react';
+import { BookOpen, BookMarked, ChevronRight, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const PRIMARY = '#0D9488';
@@ -23,12 +23,6 @@ const ACTIONS = [
     icon: BookMarked,
     title: 'Grammar',
     subtitle: 'Grammar notes and related content',
-  },
-  {
-    to: '/practice',
-    icon: CircleQuestionMark,
-    title: 'Quiz',
-    subtitle: 'Quiz sets and exercises',
   },
 ] as const;
 

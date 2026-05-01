@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Users, Plus, Trash2, Save, ClipboardPaste } from 'lucide-react';
+import { Users, Plus, Trash2, Save } from 'lucide-react';
 import type { AllowedEmail, AllowedEmailUpsert } from '@repo/shared';
 import {
   listAllowedEmails,
