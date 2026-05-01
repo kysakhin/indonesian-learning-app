@@ -23,9 +23,10 @@ interface FillInBlankFormProps {
   blankSentence?: string;
   /** Surface sentence validation next to the sentence field in the parent. */
   onBlankSentenceError?: (message: string | null) => void;
+  onBack?: () => void;
 }
 
-export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenceError }: FillInBlankFormProps) {
+export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenceError, onBack }: FillInBlankFormProps) {
   const [correctAnswer, setCorrectAnswer] = useState(initial?.correct_answer ?? '');
   const [alternatives, setAlternatives] = useState<string[]>(initial?.accepted_alternatives ?? []);
   const [saving, setSaving] = useState(false);
@@ -116,7 +117,12 @@ export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenc
         <CreateBox label="Add Alternative" onClick={addAlternative} />
       </div>
 
-      <div className="flex justify-end pt-2">
+      <div className="flex justify-end gap-3 pt-2">
+        {onBack && (
+          <Button type="button" variant="secondary" onClick={onBack}>
+            Back
+          </Button>
+        )}
         <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Question'}</Button>
       </div>
     </form>

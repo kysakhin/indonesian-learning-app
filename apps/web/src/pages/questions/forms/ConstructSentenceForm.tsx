@@ -18,9 +18,10 @@ interface ConstructSentenceData {
 interface ConstructSentenceFormProps {
   onSave: (data: ConstructSentenceData) => Promise<void>;
   initial?: ConstructSentenceData;
+  onBack?: () => void;
 }
 
-export function ConstructSentenceForm({ onSave, initial }: ConstructSentenceFormProps) {
+export function ConstructSentenceForm({ onSave, initial, onBack }: ConstructSentenceFormProps) {
   const [words, setWords] = useState<ConstructSentenceWord[]>(
     initial?.word_bank ?? [{ word: '', correct_position: 0, is_distractor: false }]
   );
@@ -110,7 +111,12 @@ export function ConstructSentenceForm({ onSave, initial }: ConstructSentenceForm
         <CreateBox label="Add Word" onClick={addWord} />
       </div>
 
-      <div className="flex justify-end pt-2">
+      <div className="flex justify-end gap-3 pt-2">
+        {onBack && (
+          <Button type="button" variant="secondary" onClick={onBack}>
+            Back
+          </Button>
+        )}
         <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Question'}</Button>
       </div>
     </form>

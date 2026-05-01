@@ -18,6 +18,7 @@ interface Pair {
 interface MatchPairsFormProps {
   onSave: (pairs: Pair[]) => Promise<void>;
   initial?: Pair[];
+  onBack?: () => void;
 }
 
 const emptyPair = (n: number): Pair => ({
@@ -29,7 +30,7 @@ const emptyPair = (n: number): Pair => ({
   indonesian_audio_url: null,
 });
 
-export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
+export function MatchPairsForm({ onSave, initial, onBack }: MatchPairsFormProps) {
   const [pairs, setPairs] = useState<Pair[]>(
     initial ?? Array.from({ length: 5 }, (_, i) => emptyPair(i + 1))
   );
@@ -131,7 +132,12 @@ export function MatchPairsForm({ onSave, initial }: MatchPairsFormProps) {
 
       {pairs.length < 10 && <CreateBox label="Add Pair" onClick={addPair} />}
 
-      <div className="flex justify-end pt-2">
+      <div className="flex justify-end gap-3 pt-2">
+        {onBack && (
+          <Button type="button" variant="secondary" onClick={onBack}>
+            Back
+          </Button>
+        )}
         <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Question'}</Button>
       </div>
     </form>

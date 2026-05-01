@@ -11,6 +11,7 @@ import { AudioModalButton } from '../../../components/AudioModalButton';
 interface McqFormProps {
   onSave: (options: Omit<CreateMcqOption, 'question_id'>[]) => Promise<void>;
   initialOptions?: Omit<CreateMcqOption, 'question_id'>[];
+  onBack?: () => void;
 }
 
 const emptyOption = (): Omit<CreateMcqOption, 'question_id'> => ({
@@ -22,7 +23,7 @@ const emptyOption = (): Omit<CreateMcqOption, 'question_id'> => ({
   order_number: 0,
 });
 
-export function McqForm({ onSave, initialOptions }: McqFormProps) {
+export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
   const [options, setOptions] = useState<Omit<CreateMcqOption, 'question_id'>[]>(
     initialOptions ?? [
       { ...emptyOption(), order_number: 1, is_correct: true },
@@ -160,7 +161,12 @@ export function McqForm({ onSave, initialOptions }: McqFormProps) {
         <CreateBox label="Add option" onClick={addOption} />
       )}
 
-      <div className="flex justify-end pt-1">
+      <div className="flex justify-end gap-3 pt-1">
+        {onBack && (
+          <Button type="button" variant="secondary" onClick={onBack}>
+            Back
+          </Button>
+        )}
         <Button type="submit" disabled={saving}>
           {saving ? 'Saving options...' : 'Save Question'}
         </Button>

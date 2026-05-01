@@ -11,9 +11,10 @@ interface TypingFormData {
 interface TypingFormProps {
   onSave: (data: TypingFormData) => Promise<void>;
   initial?: TypingFormData;
+  onBack?: () => void;
 }
 
-export function TypingForm({ onSave, initial }: TypingFormProps) {
+export function TypingForm({ onSave, initial, onBack }: TypingFormProps) {
   const [correctIndo, setCorrectIndo] = useState(initial?.correct_indonesian ?? '');
   const [alternatives, setAlternatives] = useState<string[]>(initial?.accepted_alternatives ?? []);
   const [saving, setSaving] = useState(false);
@@ -81,7 +82,12 @@ export function TypingForm({ onSave, initial }: TypingFormProps) {
         <CreateBox label="Add Alternative" onClick={addAlternative} />
       </div>
 
-      <div className="flex justify-end pt-2">
+      <div className="flex justify-end gap-3 pt-2">
+        {onBack && (
+          <Button type="button" variant="secondary" onClick={onBack}>
+            Back
+          </Button>
+        )}
         <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Question'}</Button>
       </div>
     </form>

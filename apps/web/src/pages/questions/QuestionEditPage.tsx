@@ -177,8 +177,14 @@ export function QuestionEditPage() {
   }, [questionId]);
 
   const updateBaseFields = async () => {
+    let finalQuestionText = questionText.trim();
+    if (question!.question_type === 'match_pairs' && !finalQuestionText) {
+      finalQuestionText = 'Match the following words to their right meanings';
+    } else if (question!.question_type === 'typing' && !finalQuestionText) {
+      finalQuestionText = 'Type what you hear';
+    }
     await updateQuestion(questionId, {
-      question_text: questionText,
+      question_text: finalQuestionText,
       points_full: points,
       question_image_url: questionImageUrl,
       image_crop_data: imageCropData,
@@ -187,6 +193,11 @@ export function QuestionEditPage() {
 
   const validateEditContext = (): boolean => {
     setEditContextError('');
+    const needsText = ['mcq', 'construct_sentence', 'fill_in_blank'].includes(question!.question_type);
+    if (needsText && !questionText.trim()) {
+      setEditContextError('Question text is required.');
+      return false;
+    }
     if (!Number.isFinite(points) || points < 1) {
       setEditContextError('Points must be at least 1.');
       return false;
@@ -371,7 +382,7 @@ export function QuestionEditPage() {
       <div className="space-y-4 mb-8">
         <FormField
           label={question.question_type === 'fill_in_blank' ? 'Sentence (use ___ for the blank)' : 'Question Text'}
-          required={question.question_type === 'fill_in_blank'}
+          required={['mcq', 'construct_sentence', 'fill_in_blank'].includes(question.question_type)}
           error={question.question_type === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
         >
           <Input
@@ -383,7 +394,7 @@ export function QuestionEditPage() {
             placeholder={
               question.question_type === 'fill_in_blank' ? '_____ berwarna merah.' : 'Question text'
             }
-            required={question.question_type === 'fill_in_blank'}
+            required={['mcq', 'construct_sentence', 'fill_in_blank'].includes(question.question_type)}
           />
         </FormField>
 

@@ -56,6 +56,13 @@ export function QuestionCreatePage() {
 
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
+    if (type === 'match_pairs') {
+      setQuestionText('Match the following words to their right meanings');
+    } else if (type === 'typing') {
+      setQuestionText('Type what you hear');
+    } else {
+      setQuestionText('');
+    }
     setStep('data');
   };
 
@@ -63,6 +70,11 @@ export function QuestionCreatePage() {
     setCommonSaveError('');
     if (!Number.isFinite(lessonId) || lessonId <= 0) {
       setCommonSaveError('Invalid lesson. Open this screen from a lesson again.');
+      return false;
+    }
+    const needsText = ['mcq', 'construct_sentence', 'fill_in_blank'].includes(selectedType!);
+    if (needsText && !questionText.trim()) {
+      setCommonSaveError('Question text is required.');
       return false;
     }
     if (!Number.isFinite(points) || points < 1) {
@@ -74,10 +86,16 @@ export function QuestionCreatePage() {
 
   const createBaseQuestion = async () => {
     const existing = await getQuestions(lessonId);
+    let finalQuestionText = questionText.trim();
+    if (selectedType === 'match_pairs' && !finalQuestionText) {
+      finalQuestionText = 'Match the following words to their right meanings';
+    } else if (selectedType === 'typing' && !finalQuestionText) {
+      finalQuestionText = 'Type what you hear';
+    }
     return createQuestion({
       lesson_id: lessonId,
       question_type: selectedType!,
-      question_text: questionText,
+      question_text: finalQuestionText,
       order_number: existing.length + 1,
       points_full: points,
       question_image_url: questionImageUrl,
@@ -284,10 +302,10 @@ export function QuestionCreatePage() {
             {typeOptions.find((t) => t.value === selectedType)!.label}
           </div>
 
-          <div className="space-y-4 rounded-lg border border-gray-200 p-4">
+          <div className="space-y-4">
             <FormField
               label="Question Text"
-              required={selectedType === 'fill_in_blank'}
+              required={['mcq', 'construct_sentence', 'fill_in_blank'].includes(selectedType!)}
               error={selectedType === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
             >
               <Input
@@ -302,7 +320,7 @@ export function QuestionCreatePage() {
                     ? 'Sentence with blank, e.g. Saya ___ nasi goreng'
                     : 'Enter question text (or leave empty if not needed)'
                 }
-                required={selectedType === 'fill_in_blank'}
+                required={['mcq', 'construct_sentence', 'fill_in_blank'].includes(selectedType!)}
               />
             </FormField>
 
@@ -347,12 +365,6 @@ export function QuestionCreatePage() {
             </div>
           </div>
 
-          <div className="flex justify-start">
-            <Button variant="secondary" type="button" onClick={() => setStep('type')}>
-              Back
-            </Button>
-          </div>
-
           {commonSaveError && <p className="text-sm text-red-600">{commonSaveError}</p>}
 
           {selectedType === 'typing' && (
@@ -366,23 +378,24 @@ export function QuestionCreatePage() {
           )}
 
           {selectedType === 'mcq' && (
-            <McqForm onSave={handleMcqSave} />
+            <McqForm onSave={handleMcqSave} onBack={() => setStep('type')} />
           )}
           {selectedType === 'fill_in_blank' && (
             <FillInBlankForm
               onSave={handleFillInBlankSave}
               blankSentence={questionText}
               onBlankSentenceError={(msg) => setFillBlankSentenceError(msg ?? '')}
+              onBack={() => setStep('type')}
             />
           )}
           {selectedType === 'construct_sentence' && (
-            <ConstructSentenceForm onSave={handleConstructSentenceSave} />
+            <ConstructSentenceForm onSave={handleConstructSentenceSave} onBack={() => setStep('type')} />
           )}
           {selectedType === 'match_pairs' && (
-            <MatchPairsForm onSave={handleMatchPairsSave} />
+            <MatchPairsForm onSave={handleMatchPairsSave} onBack={() => setStep('type')} />
           )}
           {selectedType === 'typing' && (
-            <TypingForm onSave={handleTypingSave} />
+            <TypingForm onSave={handleTypingSave} onBack={() => setStep('type')} />
           )}
         </div>
       )}
