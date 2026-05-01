@@ -59,5 +59,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     APP_ENV,
+    eas: {
+      projectId: "8a4a7286-1dde-40df-8825-ed41d793f811",
+    },
   },
 });

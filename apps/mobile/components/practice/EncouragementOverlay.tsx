@@ -79,7 +79,7 @@ export function EncouragementOverlay({ visible, streak, onFinish }: Props) {
       pointerEvents="none"
     >
       <Animated.View
-        className="bg-emerald-500 px-8 py-8 rounded-3xl items-center max-w-[80%] shadow-lg"
+        className="bg-emerald-500 px-8 py-8 rounded-3xl items-center w-72 shadow-lg"
         style={{
           transform: [{ scale: scaleAnim }],
         }}

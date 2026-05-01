@@ -122,11 +122,13 @@ export default function LessonPracticeSession() {
   };
 
   const getTriggerPoints = (lessonLength: number) => {
-    const early = [2];
+    if (lessonLength <= 7) {
+      return [3];
+    }
     const percentages = [0.35, 0.6, 0.85];
 
     const dynamic = percentages.map(p => Math.round(lessonLength * p));
-    return [...new Set([...early, ...dynamic])].sort((a, b) => a - b);
+    return [...new Set([...dynamic])].sort((a, b) => a - b);
   }
 
   const triggerPoints = getTriggerPoints(questions.length);

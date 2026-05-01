@@ -115,10 +115,22 @@ export default function GrammarPracticeSession() {
     setCorrectCount(correctCountRef.current);
   };
 
+  const getTriggerPoints = (lessonLength: number) => {
+    if (lessonLength <= 7) {
+      return [3];
+    }
+    const percentages = [0.35, 0.6, 0.85];
+
+    const dynamic = percentages.map(p => Math.round(lessonLength * p));
+    return [...new Set([...dynamic])].sort((a, b) => a - b);
+  };
+
+  const triggerPoints = getTriggerPoints(questions.length);
+
   const handleFirstAnswer = (isCorrect: boolean) => {
     if (isCorrect) {
       streakRef.current += 1;
-      if ([4, 9, 13, 17].includes(streakRef.current)) {
+      if (triggerPoints.includes(streakRef.current)) {
         setShowEncouragement(true);
       }
     } else {
