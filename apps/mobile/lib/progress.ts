@@ -20,6 +20,11 @@ interface RecordWeeklyLeaderboardScoreParams {
   xpEarned: number;
 }
 
+interface RecordLessonAttemptParams {
+  lessonId: number;
+  xpEarned: number;
+}
+
 function toDateOnly(date: Date) {
   return date.toISOString().slice(0, 10);
 }
@@ -147,6 +152,20 @@ export async function recordWeeklyLeaderboardScore({
   const { error } = await supabase.rpc("record_weekly_leaderboard_score", {
     p_activity_type: activityType,
     p_activity_id: activityId,
+    p_xp_earned: xpEarned,
+  });
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function recordLessonAttempt({
+  lessonId,
+  xpEarned,
+}: RecordLessonAttemptParams) {
+  const { error } = await supabase.rpc("record_lesson_attempt", {
+    p_lesson_id: lessonId,
     p_xp_earned: xpEarned,
   });
 

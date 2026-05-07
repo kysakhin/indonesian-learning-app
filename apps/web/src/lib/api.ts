@@ -491,6 +491,30 @@ export type AdminStats = {
     current_streak: number;
     total_xp: number;
   }[];
+  student_performance: {
+    user_id: string;
+    name: string;
+    email: string;
+    total_xp: number;
+    current_streak: number;
+    last_activity_date: string | null;
+    lessons_completed: number;
+    lessons_in_progress: number;
+    grammar_completed: number;
+    grammar_in_progress: number;
+    lesson_attempts: number;
+    last_lesson_attempt_at: string | null;
+  }[];
+  lesson_attempts: {
+    lesson_id: number;
+    lesson_name: string;
+    section_name: string;
+    level_name: string;
+    total_attempts: number;
+    unique_students: number;
+    repeat_attempts: number;
+    last_attempted_at: string | null;
+  }[];
 };
 
 export async function getAdminStats(): Promise<AdminStats> {

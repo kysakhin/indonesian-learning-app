@@ -8,7 +8,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuth } from "@/context/AuthContext";
 import type { QuestionWithData } from "@repo/shared";
 import { cleanupAudioCache, configureAudioUrls } from "@/lib/audio";
-import { recordWeeklyLeaderboardScore, updateUserActivity } from "@/lib/progress";
+import { recordLessonAttempt, recordWeeklyLeaderboardScore, updateUserActivity } from "@/lib/progress";
 
 import { McqQuestion } from "@/components/practice/McqQuestion";
 import { FillInBlankQuestion } from "@/components/practice/FillInBlankQuestion";
@@ -232,6 +232,15 @@ export default function LessonPracticeSession() {
         xpEarned: xpRef.current,
         lastLessonId: nextLessonId,
       });
+
+      try {
+        await recordLessonAttempt({
+          lessonId: currentLessonId,
+          xpEarned: xpRef.current,
+        });
+      } catch (attemptError) {
+        console.error("Error recording lesson attempt:", attemptError);
+      }
 
       try {
         await recordWeeklyLeaderboardScore({
