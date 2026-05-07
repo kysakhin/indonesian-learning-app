@@ -8,7 +8,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuth } from "@/context/AuthContext";
 import type { QuestionWithData } from "@repo/shared";
 import { cleanupAudioCache, configureAudioUrls } from "@/lib/audio";
-import { updateUserActivity } from "@/lib/progress";
+import { recordWeeklyLeaderboardScore, updateUserActivity } from "@/lib/progress";
 
 import { McqQuestion } from "@/components/practice/McqQuestion";
 import { FillInBlankQuestion } from "@/components/practice/FillInBlankQuestion";
@@ -232,6 +232,17 @@ export default function LessonPracticeSession() {
         xpEarned: xpRef.current,
         lastLessonId: nextLessonId,
       });
+
+      try {
+        await recordWeeklyLeaderboardScore({
+          activityType: "lesson",
+          activityId: currentLessonId,
+          xpEarned: xpRef.current,
+        });
+      } catch (leaderboardError) {
+        console.error("Error recording weekly leaderboard score:", leaderboardError);
+      }
+
       setIsFinished(true);
     } catch (e) {
       console.error("Error saving progress:", e);

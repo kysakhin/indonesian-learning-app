@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { calculateActiveDisplayStreak } from '@/lib/progress';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import type { User } from '@repo/shared';
+import type { User, WeeklyLeaderboardRow } from '@repo/shared';
 
 interface ProfileStats {
   lessonsCompleted: number;
@@ -40,6 +40,7 @@ export default function ProfileScreen() {
     grammarInProgress: 0,
   });
   const [recentHistory, setRecentHistory] = useState<StreakEntry[]>([]);
+  const [weeklyLeaderboardRow, setWeeklyLeaderboardRow] = useState<WeeklyLeaderboardRow | null>(null);
   const [historyRange, setHistoryRange] = useState<'7d' | '1m' | '3m' | '6m'>('7d');
   const [historyLoading, setHistoryLoading] = useState(false);
   const isRefreshingRef = useRef(false);
@@ -79,18 +80,22 @@ export default function ProfileScreen() {
         .eq('user_id', userId)
         .eq('status', 'in_progress');
 
+      const leaderboardPromise = supabase.rpc('get_weekly_leaderboard', { p_limit: 25 });
+
       const [
         profileRes,
         lessonCompletedRes,
         lessonInProgressRes,
         grammarCompletedRes,
         grammarInProgressRes,
+        leaderboardRes,
       ] = await Promise.all([
         profilePromise,
         lessonCompletedPromise,
         lessonInProgressPromise,
         grammarCompletedPromise,
         grammarInProgressPromise,
+        leaderboardPromise,
       ]);
 
       if (profileRes.error) throw profileRes.error;
@@ -100,6 +105,13 @@ export default function ProfileScreen() {
       if (grammarInProgressRes.error) throw grammarInProgressRes.error;
 
       setProfile(profileRes.data as User);
+      if (leaderboardRes.error) {
+        console.error('Error loading weekly leaderboard preview:', leaderboardRes.error);
+        setWeeklyLeaderboardRow(null);
+      } else {
+        const rows = (leaderboardRes.data ?? []) as WeeklyLeaderboardRow[];
+        setWeeklyLeaderboardRow(rows.find((row) => row.is_current_user) ?? null);
+      }
       setStats({
         lessonsCompleted: lessonCompletedRes.count ?? 0,
         lessonsInProgress: lessonInProgressRes.count ?? 0,
@@ -153,6 +165,7 @@ export default function ProfileScreen() {
       setLoading(false);
       setProfile(null);
       setRecentHistory([]);
+      setWeeklyLeaderboardRow(null);
       setStats({
         lessonsCompleted: 0,
         lessonsInProgress: 0,
@@ -345,6 +358,27 @@ export default function ProfileScreen() {
             <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Best Streak</Text>
           </View>
         </View>
+
+        <TouchableOpacity
+          onPress={() => router.push('/(tabs)/profile/leaderboard' as any)}
+          activeOpacity={0.8}
+          className="bg-surface border border-border rounded-[24px] p-5 mb-8 shadow-sm shadow-black/5"
+        >
+          <View className="flex-row items-center">
+            <View className="h-12 w-12 rounded-2xl bg-primary-soft items-center justify-center mr-4">
+              <IconSymbol name="trophy.fill" size={26} color={primaryColor} />
+            </View>
+            <View className="flex-1">
+              <Text className="text-text-primary text-base font-extrabold">Weekly leaderboard</Text>
+              <Text className="text-text-muted text-sm mt-1">
+                {weeklyLeaderboardRow
+                  ? `Rank ${weeklyLeaderboardRow.rank} · ${weeklyLeaderboardRow.weekly_xp} XP this week`
+                  : 'Complete a lesson or grammar topic to join this week'}
+              </Text>
+            </View>
+            <IconSymbol name="chevron.right" size={22} color={mutedColor} />
+          </View>
+        </TouchableOpacity>
 
         <Text className="text-lg font-bold text-text-primary mb-4">Study Progress</Text>
         

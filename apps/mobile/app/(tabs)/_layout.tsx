@@ -91,6 +91,13 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
+        name="profile/leaderboard"
+        options={{
+          href: null, // hide from tab bar — profile detail screen
+        }}
+      />
+
+      <Tabs.Screen
         name="words/level/[levelId]"
         options={{
           href: null, // hide from tab bar

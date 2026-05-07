@@ -8,7 +8,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuth } from "@/context/AuthContext";
 import type { GrammarQuestionWithData } from "@repo/shared";
 import { cleanupAudioCache, configureAudioUrls } from "@/lib/audio";
-import { updateUserActivity } from "@/lib/progress";
+import { recordWeeklyLeaderboardScore, updateUserActivity } from "@/lib/progress";
 
 // Reuse the same question UI components as lessons
 import { McqQuestion } from "@/components/practice/McqQuestion";
@@ -199,7 +199,7 @@ export default function GrammarPracticeSession() {
         completed_at: status === "completed" ? new Date().toISOString() : null,
       });
 
-      if (existingError || upsertError) {
+      if ((existingError && existingError.code !== "PGRST116") || upsertError) {
         alert("Error saving progress");
         return;
       }
@@ -211,6 +211,17 @@ export default function GrammarPracticeSession() {
         xpEarned: finalXpEarned,
         lastGrammarTopicId: nextGrammarTopicId,
       });
+
+      try {
+        await recordWeeklyLeaderboardScore({
+          activityType: "grammar",
+          activityId: id,
+          xpEarned: finalXpEarned,
+        });
+      } catch (leaderboardError) {
+        console.error("Error recording weekly leaderboard score:", leaderboardError);
+      }
+
       setIsFinished(true);
     } catch (e) {
       console.error("Error saving grammar progress:", e);

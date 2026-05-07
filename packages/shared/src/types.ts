@@ -208,6 +208,16 @@ export interface AppAccessResult {
   access_starts_at?: string | null;
 }
 
+export interface WeeklyLeaderboardRow {
+  rank: number;
+  user_id: string;
+  name: string;
+  avatar_url: string | null;
+  weekly_xp: number;
+  current_streak: number;
+  is_current_user: boolean;
+}
+
 export interface UserLessonProgress {
   user_id: string; // uuid
   lesson_id: number;
@@ -365,4 +375,3 @@ export interface GenerateTtsResponse {
   audioUrl: string;
   path: string;
 }
-

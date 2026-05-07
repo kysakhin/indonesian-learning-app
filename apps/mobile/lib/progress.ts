@@ -14,6 +14,12 @@ interface UpdateUserActivityParams {
   lastGrammarTopicId?: number;
 }
 
+interface RecordWeeklyLeaderboardScoreParams {
+  activityType: "lesson" | "grammar";
+  activityId: number;
+  xpEarned: number;
+}
+
 function toDateOnly(date: Date) {
   return date.toISOString().slice(0, 10);
 }
@@ -130,5 +136,21 @@ export async function updateUserActivity({
 
   if (streakHistoryError) {
     throw streakHistoryError;
+  }
+}
+
+export async function recordWeeklyLeaderboardScore({
+  activityType,
+  activityId,
+  xpEarned,
+}: RecordWeeklyLeaderboardScoreParams) {
+  const { error } = await supabase.rpc("record_weekly_leaderboard_score", {
+    p_activity_type: activityType,
+    p_activity_id: activityId,
+    p_xp_earned: xpEarned,
+  });
+
+  if (error) {
+    throw error;
   }
 }

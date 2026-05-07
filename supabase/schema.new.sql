@@ -186,6 +186,17 @@ CREATE TABLE public.user_streak_history (
   CONSTRAINT user_streak_history_pkey PRIMARY KEY (user_id, activity_date),
   CONSTRAINT user_streak_history_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
 );
+CREATE TABLE public.user_weekly_leaderboard_scores (
+  user_id uuid NOT NULL,
+  period_start date NOT NULL,
+  activity_type text NOT NULL CHECK (activity_type = ANY (ARRAY['lesson'::text, 'grammar'::text])),
+  activity_id integer NOT NULL,
+  best_xp integer NOT NULL DEFAULT 0 CHECK (best_xp >= 0),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT user_weekly_leaderboard_scores_pkey PRIMARY KEY (user_id, period_start, activity_type, activity_id),
+  CONSTRAINT user_weekly_leaderboard_scores_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
+);
 CREATE TABLE public.users (
   id uuid NOT NULL,
   name character varying NOT NULL,

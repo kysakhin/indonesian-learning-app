@@ -17,6 +17,7 @@ import {
   CircleX,
   ArrowRight,
   Star,
+  Trophy,
   type LucideIcon, 
   ClipboardPen
 } from 'lucide-react-native';
@@ -44,6 +45,7 @@ const MAPPING: Record<string, LucideIcon> = {
   'xmark.circle.fill': CircleX,
   'arrow.right': ArrowRight,
   'star.fill': Star,
+  'trophy.fill': Trophy,
 };
 
 export type IconSymbolName = keyof typeof MAPPING;
