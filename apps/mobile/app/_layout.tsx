@@ -19,12 +19,14 @@ function RootNavigator() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const [accessChecking, setAccessChecking] = useState(false);
+  const [hasCheckedAccess, setHasCheckedAccess] = useState(false);
   const [accessAllowed, setAccessAllowed] = useState(false);
   const [accessResult, setAccessResult] = useState<AppAccessResult | null>(null);
 
   const verifyAccess = useCallback(async () => {
     if (!session) {
       setAccessChecking(false);
+      setHasCheckedAccess(false);
       setAccessAllowed(false);
       setAccessResult(null);
       return;
@@ -39,6 +41,7 @@ function RootNavigator() {
       setAccessResult(parsed);
       setAccessAllowed(parsed.allowed);
     }
+    setHasCheckedAccess(true);
     setAccessChecking(false);
   }, [session]);
 
@@ -54,9 +57,8 @@ function RootNavigator() {
   }, [session, verifyAccess]);
 
   useEffect(() => {
-    if (loading) return;
-    if (session && accessChecking) return;
-    if (session && !accessAllowed) return;
+    if (loading || accessChecking) return;
+    if (session && !hasCheckedAccess) return;
 
     const inAuthGroup = segments[0] === '(auth)';
     const inTabsGroup = segments[0] === '(tabs)';
@@ -68,7 +70,7 @@ function RootNavigator() {
     }
   }, [session, loading, accessChecking, accessAllowed, segments, router]);
 
-  if (loading || (session && accessChecking)) {
+  if (loading || (session && !hasCheckedAccess)) {
     return (
       <View className='flex-1 items-center justify-center bg-bg'>
         <ActivityIndicator size="large" color={colorScheme === 'dark' ? '#2DD4BF' : '#0D9488'} />

@@ -112,6 +112,10 @@ export async function getLevelTerms(levelId: number): Promise<TermCard[]> {
   return getTermsForLessons(lessonIds);
 }
 
+export async function getLessonTerms(lessonId: number): Promise<TermCard[]> {
+  return getTermsForLessons([lessonId]);
+}
+
 export async function getTermsForLessons(lessonIds: number[]): Promise<TermCard[]> {
   const questions = await getQuestionsForLessons(lessonIds);
   return buildTermsFromQuestions(questions);

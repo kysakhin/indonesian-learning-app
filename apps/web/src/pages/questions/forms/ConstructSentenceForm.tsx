@@ -7,7 +7,6 @@ import { AudioModalButton } from '../../../components/AudioModalButton';
 interface ConstructSentenceWord {
   word: string;
   correct_position: number;
-  is_distractor: boolean;
   word_audio_url?: string | null;
 }
 
@@ -23,13 +22,13 @@ interface ConstructSentenceFormProps {
 
 export function ConstructSentenceForm({ onSave, initial, onBack }: ConstructSentenceFormProps) {
   const [words, setWords] = useState<ConstructSentenceWord[]>(
-    initial?.word_bank ?? [{ word: '', correct_position: 0, is_distractor: false }]
+    initial?.word_bank ?? [{ word: '', correct_position: 0 }]
   );
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const addWord = () => {
-    setWords((prev) => [...prev, { word: '', correct_position: prev.length, is_distractor: false }]);
+    setWords((prev) => [...prev, { word: '', correct_position: prev.length }]);
   };
 
   const removeWord = (index: number) => {
@@ -54,7 +53,7 @@ export function ConstructSentenceForm({ onSave, initial, onBack }: ConstructSent
       .map((w, i) => ({ ...w, correct_position: i }));
 
     if (cleaned.length < 2) {
-      setFormError('Add at least two words in the word bank (distractors count).');
+      setFormError('Add at least two words in the word bank.');
       return;
     }
 
@@ -72,8 +71,8 @@ export function ConstructSentenceForm({ onSave, initial, onBack }: ConstructSent
         Construct Sentence
       </h3>
       <p className="text-xs text-gray-400">
-        Add words in order. Mark distractors to include extra incorrect choices. You can record your own clip per word, or
-        leave it empty to use computer speech on save when the speech service is available.
+        Add words in the exact answer order. You can record your own clip per word, or leave it empty to use computer
+        speech on save when the speech service is available.
       </p>
       {formError && <p className="text-sm text-red-600">{formError}</p>}
 
@@ -87,15 +86,6 @@ export function ConstructSentenceForm({ onSave, initial, onBack }: ConstructSent
               onChange={(e) => updateWord(i, { word: e.target.value })}
               placeholder="Word"
             />
-            <label className="flex items-center gap-1.5 text-xs text-gray-600 whitespace-nowrap">
-              <input
-                type="checkbox"
-                checked={w.is_distractor}
-                onChange={(e) => updateWord(i, { is_distractor: e.target.checked })}
-                className="rounded"
-              />
-              Distractor
-            </label>
             <AudioModalButton
               audioUrl={w.word_audio_url ?? null}
               onAudioUrlChange={(url) => updateWord(i, { word_audio_url: url })}

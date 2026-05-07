@@ -220,7 +220,7 @@ export default function LessonsScreen() {
       const { section } = item;
       return (
         <View className="flex-row items-center justify-between mb-3 mt-4 px-2">
-          <Text className="text-sm font-bold text-text-muted uppercase tracking-widest">
+          <Text className="text-sm font-bold text-text-primary uppercase tracking-widest">
             {section.name}
           </Text>
           <TouchableOpacity
@@ -247,8 +247,7 @@ export default function LessonsScreen() {
               className="px-5 py-5 flex-row items-center"
               activeOpacity={0.7}
               onPress={() => {
-                // @ts-ignore
-                router.push(`/(tabs)/lesson/${lesson.id}`);
+                router.push(`/words/lesson/${lesson.id}`);
               }}
             >
               <View className={`h-10 w-10 rounded-full items-center justify-center mr-4 ${isSuggested ? 'bg-primary' : 'bg-primary-soft'}`}>

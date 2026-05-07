@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, Dimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, Dimensions, Image } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -25,6 +25,7 @@ interface StreakEntry {
 
 export default function ProfileScreen() {
   const { session, signOut } = useAuth();
+  const router = useRouter();
   const userId = session?.user?.id;
   const colorScheme = useColorScheme() ?? 'light';
   const primaryColor = colorScheme === 'dark' ? '#2DD4BF' : '#0D9488';
@@ -279,10 +280,18 @@ export default function ProfileScreen() {
 
         {/* Profile Header */}
         <View className="items-center mb-10">
-          <View className="h-28 w-28 bg-surface items-center justify-center rounded-full mb-4 shadow-sm shadow-black/5 border-[3px] border-border">
-            <Text className="text-5xl font-black text-primary">
-              {(profile?.name || session?.user?.email || 'L').charAt(0).toUpperCase()}
-            </Text>
+          <View className="h-28 w-28 bg-surface items-center justify-center rounded-full mb-4 shadow-sm shadow-black/5 border-[3px] border-border overflow-hidden">
+            {profile?.avatar_url ? (
+              <Image 
+                source={{ uri: supabase.storage.from('avatars').getPublicUrl(profile.avatar_url).data.publicUrl }}
+                className="w-full h-full"
+                resizeMode="cover"
+              />
+            ) : (
+              <Text className="text-5xl font-black text-primary">
+                {(profile?.name || session?.user?.email || 'L').charAt(0).toUpperCase()}
+              </Text>
+            )}
           </View>
           <Text className="text-3xl font-extrabold text-text-primary tracking-tight">
             {profile?.name || 'Learner'}
@@ -295,6 +304,7 @@ export default function ProfileScreen() {
         {/* Account Actions */}
         <View className="flex-row gap-4 mb-10">
           <TouchableOpacity
+            onPress={() => router.push('/profile/edit')}
             activeOpacity={0.8}
             className="flex-1 bg-surface border border-border rounded-[20px] py-4 items-center justify-center shadow-sm shadow-black/5 flex-row"
           >

@@ -24,16 +24,7 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
     correctWordsInOrder.find((w) => w.word_audio_url)?.word_audio_url ||
     null;
 
-  // Shuffle word bank once on mount
-  const allWords = useMemo(() => {
-    if (!question.construct_sentence_word_bank) return [];
-    const words = [...question.construct_sentence_word_bank];
-    for (let i = words.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [words[i], words[j]] = [words[j], words[i]];
-    }
-    return words;
-  }, [question]);
+  const [shuffledWordBank, setShuffledWordBank] = useState<ConstructSentenceWordBank[]>([]);
 
   const [selectedWords, setSelectedWords] = useState<ConstructSentenceWordBank[]>([]);
   const [isChecking, setIsChecking] = useState(false);
@@ -53,6 +44,14 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
     setIsCorrect(null);
     setWrongAttempts(0);
     setHasAnswered(false);
+
+    // Shuffle bank each time a new question is shown.
+    const words = [...(question.construct_sentence_word_bank ?? [])];
+    for (let i = words.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [words[i], words[j]] = [words[j], words[i]];
+    }
+    setShuffledWordBank(words);
   }, [question]);
 
   // Tap a word from the bank → add to sentence (only if not already selected)
@@ -166,7 +165,7 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
 
         {/* Word bank — all words always visible; selected ones appear faded/ghost */}
         <View className="flex-row flex-wrap justify-center gap-2">
-          {allWords.map((word) => {
+          {shuffledWordBank.map((word) => {
             const isSelected = selectedWords.some((sw) => sw.id === word.id);
             return (
               <TouchableOpacity

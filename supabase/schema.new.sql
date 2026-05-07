@@ -200,6 +200,7 @@ CREATE TABLE public.users (
   last_lesson_id integer,
   whitelisted_email character varying,
   last_grammar_topic_id integer,
+  avatar_url text,
   CONSTRAINT users_pkey PRIMARY KEY (id),
   CONSTRAINT users_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id),
   CONSTRAINT users_last_lesson_id_fkey FOREIGN KEY (last_lesson_id) REFERENCES public.lessons(id),

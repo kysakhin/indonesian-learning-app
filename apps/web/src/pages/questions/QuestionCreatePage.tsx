@@ -14,7 +14,7 @@ import {
   updateMatchPairAudioUrls,
   updateTypingDataAudioUrl,
 } from '../../lib/api';
-import { FormField, Input, Button } from '../../components/FormField';
+import { FormField, Input } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { ImageUploader } from '../../components/ImageUploader';
 import { McqForm } from './forms/McqForm';
@@ -60,6 +60,8 @@ export function QuestionCreatePage() {
       setQuestionText('Match the following words to their right meanings');
     } else if (type === 'typing') {
       setQuestionText('Type what you hear');
+    } else if (type === 'construct_sentence') {
+      setQuestionText('Arrange the words to form a meaningful sentence');
     } else {
       setQuestionText('');
     }
@@ -72,7 +74,7 @@ export function QuestionCreatePage() {
       setCommonSaveError('Invalid lesson. Open this screen from a lesson again.');
       return false;
     }
-    const needsText = ['mcq', 'construct_sentence', 'fill_in_blank'].includes(selectedType!);
+    const needsText = ['mcq', 'fill_in_blank'].includes(selectedType!);
     if (needsText && !questionText.trim()) {
       setCommonSaveError('Question text is required.');
       return false;
@@ -137,12 +139,12 @@ export function QuestionCreatePage() {
   };
 
   const handleConstructSentenceSave = async (data: {
-    word_bank: { word: string; correct_position: number; is_distractor: boolean; word_audio_url?: string | null }[];
+    word_bank: { word: string; correct_position: number; word_audio_url?: string | null }[];
   }) => {
     if (!validateCreateContext()) return;
     const question = await createBaseQuestion();
     const savedWords = await createConstructSentenceWordBank(
-      data.word_bank.map((w) => ({ ...w, question_id: question.id }))
+      data.word_bank.map((w) => ({ ...w, is_distractor: false, question_id: question.id }))
     );
 
     let firstTtsError: string | null = null;
@@ -318,9 +320,11 @@ export function QuestionCreatePage() {
                 placeholder={
                   selectedType === 'fill_in_blank'
                     ? 'Sentence with blank, e.g. Saya ___ nasi goreng'
-                    : 'Enter question text (or leave empty if not needed)'
+                    : selectedType === 'construct_sentence'
+                      ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
+                      : 'Enter question text (or leave empty if not needed)'
                 }
-                required={['mcq', 'construct_sentence', 'fill_in_blank'].includes(selectedType!)}
+                required={['mcq', 'fill_in_blank'].includes(selectedType!)}
               />
             </FormField>
 

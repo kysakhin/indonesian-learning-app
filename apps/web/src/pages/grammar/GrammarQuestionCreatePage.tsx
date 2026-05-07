@@ -56,6 +56,11 @@ export function GrammarQuestionCreatePage() {
 
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
+    if (type === 'construct_sentence') {
+      setQuestionText('Arrange the words to form a meaningful sentence');
+    } else {
+      setQuestionText('');
+    }
     setStep('data');
   };
 
@@ -117,11 +122,14 @@ export function GrammarQuestionCreatePage() {
   };
 
   const handleConstructSentenceSave = async (data: {
-    word_bank: { word: string; correct_position: number; is_distractor: boolean; word_audio_url?: string | null }[];
+    word_bank: { word: string; correct_position: number; word_audio_url?: string | null }[];
   }) => {
     if (!validateCreateContext()) return;
     const q = await createBaseQuestion();
-    const savedWords = await createGrammarConstructSentenceWordBank(q.id, data.word_bank);
+    const savedWords = await createGrammarConstructSentenceWordBank(
+      q.id,
+      data.word_bank.map((w) => ({ ...w, is_distractor: false }))
+    );
     let firstTtsError: string | null = null;
     let anyStillMissing = false;
     await Promise.all(
@@ -286,7 +294,9 @@ export function GrammarQuestionCreatePage() {
                 placeholder={
                   selectedType === 'fill_in_blank'
                     ? 'Sentence with blank, e.g. Saya ___ nasi goreng'
-                    : 'Enter question text (or leave empty if not needed)'
+                    : selectedType === 'construct_sentence'
+                      ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
+                      : 'Enter question text (or leave empty if not needed)'
                 }
                 required={selectedType === 'fill_in_blank'}
               />

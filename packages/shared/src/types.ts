@@ -156,6 +156,7 @@ export interface User {
   id: string; // uuid
   name: string;
   email: string;
+  avatar_url: string | null;
   is_admin: boolean;
   total_xp: number;
   current_streak: number;

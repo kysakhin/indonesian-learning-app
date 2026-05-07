@@ -84,6 +84,13 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
+        name="profile/edit"
+        options={{
+          href: null, // hide from tab bar — modal screen
+        }}
+      />
+
+      <Tabs.Screen
         name="words/level/[levelId]"
         options={{
           href: null, // hide from tab bar
@@ -92,6 +99,13 @@ export default function TabLayout() {
 
       <Tabs.Screen
         name="words/section/[sectionId]"
+        options={{
+          href: null, // hide from tab bar
+        }}
+      />
+
+      <Tabs.Screen
+        name="words/lesson/[lessonId]"
         options={{
           href: null, // hide from tab bar
         }}

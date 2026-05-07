@@ -151,7 +151,7 @@ export default function HomeScreen() {
                 <Text className="text-4xl font-black text-primary -mt-1">{level}</Text>
               </View>
             </View>
-            <View className="bg-surface px-4 py-2 rounded-full border border-border shadow-sm shadow-black/5">
+            <View className="bg-primary-soft px-4 py-2 rounded-full border border-primary/20 shadow-sm shadow-black/5">
               <Text className="text-xs font-bold text-text-primary">
                 {xpIntoCurrentLevel} <Text className="text-text-muted">/ {xpForNext} XP</Text>
               </Text>
@@ -160,7 +160,7 @@ export default function HomeScreen() {
 
           {/* Streak Highlights */}
           <View className="flex-1 items-center justify-center px-2">
-            <View className="bg-surface border border-border rounded-[32px] p-6 items-center justify-center shadow-sm shadow-black/5 w-full aspect-square">
+            <View className="bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900/50 rounded-[32px] p-6 items-center justify-center shadow-sm shadow-black/5 w-full aspect-square">
               <IconSymbol name="flame.fill" size={42} color="#F97316" />
               <Text className="text-4xl font-black text-text-primary mt-2">
                 {stats.dayStreak}
@@ -179,32 +179,32 @@ export default function HomeScreen() {
           <View className="flex-row gap-4 mb-4">
             {/* Lessons - Primary Focus */}
             <TouchableOpacity
-              className="flex-1 bg-surface border border-border rounded-3xl p-6 items-center shadow-sm shadow-black/5"
+              className="flex-1 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 rounded-3xl p-6 items-center shadow-sm shadow-black/5"
               activeOpacity={0.8}
               onPress={() => router.push('/lessons')}
             >
-              <IconSymbol name="book.fill" size={36} color={primaryColor} />
+              <IconSymbol name="book.fill" size={36} color={colorScheme === 'dark' ? '#60A5FA' : '#3B82F6'} />
               <Text className="text-text-primary text-lg font-bold mt-3">Lessons</Text>
             </TouchableOpacity>
 
             {/* Quiz - Primary Focus */}
             <TouchableOpacity
-              className="flex-1 bg-surface border border-border rounded-3xl p-6 items-center shadow-sm shadow-black/5"
+              className="flex-1 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900/50 rounded-3xl p-6 items-center shadow-sm shadow-black/5"
               activeOpacity={0.8}
               onPress={() => router.push('/practice')}
             >
-              <IconSymbol name="questionmark.circle.fill" size={36} color={primaryColor} />
+              <IconSymbol name="questionmark.circle.fill" size={36} color={colorScheme === 'dark' ? '#C084FC' : '#A855F7'} />
               <Text className="text-text-primary text-lg font-bold mt-3">Quiz</Text>
             </TouchableOpacity>
           </View>
 
           {/* Grammar - Secondary Focus */}
           <TouchableOpacity
-            className="bg-surface border border-border rounded-3xl p-5 flex-row items-center justify-center shadow-sm shadow-black/5"
+            className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 rounded-3xl p-5 flex-row items-center justify-center shadow-sm shadow-black/5"
             activeOpacity={0.8}
             onPress={() => router.push('/grammar')}
           >
-            <IconSymbol name="character.book.closed.fill" size={24} color={primaryColor} />
+            <IconSymbol name="character.book.closed.fill" size={24} color={colorScheme === 'dark' ? '#34D399' : '#10B981'} />
             <Text className="text-text-primary text-lg font-bold ml-3">Grammar Rules</Text>
           </TouchableOpacity>
         </View>

@@ -69,7 +69,7 @@ export function QuestionEditPage() {
   } | undefined>();
   const [existingFillInBlankAudioUrl, setExistingFillInBlankAudioUrl] = useState<string | null>(null);
   const [constructSentenceInitial, setConstructSentenceInitial] = useState<{
-    word_bank: { word: string; correct_position: number; is_distractor: boolean; word_audio_url?: string | null }[];
+    word_bank: { word: string; correct_position: number; word_audio_url?: string | null }[];
   } | undefined>();
   const [matchInitial, setMatchInitial] = useState<{
     dutch_word: string;
@@ -91,7 +91,11 @@ export function QuestionEditPage() {
       try {
         const q = await getQuestion(questionId);
         setQuestion(q);
-        setQuestionText(q.question_text ?? '');
+        const normalizedQuestionText =
+          q.question_type === 'construct_sentence'
+            ? (q.question_text?.trim() || 'Arrange the words to form a meaningful sentence')
+            : (q.question_text ?? '');
+        setQuestionText(normalizedQuestionText);
         setPoints(q.points_full);
         setQuestionImageUrl(q.question_image_url ?? null);
         setImageCropData((q.image_crop_data as ImageCropData) ?? null);
@@ -117,10 +121,9 @@ export function QuestionEditPage() {
           case 'construct_sentence': {
             const words = await getConstructSentenceWordBank(questionId);
             setConstructSentenceInitial({
-              word_bank: words.map(({ word, correct_position, is_distractor, word_audio_url }) => ({
+              word_bank: words.map(({ word, correct_position, word_audio_url }) => ({
                 word,
                 correct_position,
-                is_distractor,
                 word_audio_url: word_audio_url ?? null,
               })),
             });
@@ -193,7 +196,7 @@ export function QuestionEditPage() {
 
   const validateEditContext = (): boolean => {
     setEditContextError('');
-    const needsText = ['mcq', 'construct_sentence', 'fill_in_blank'].includes(question!.question_type);
+    const needsText = ['mcq', 'fill_in_blank'].includes(question!.question_type);
     if (needsText && !questionText.trim()) {
       setEditContextError('Question text is required.');
       return false;
@@ -241,14 +244,14 @@ export function QuestionEditPage() {
   };
 
   const handleConstructSentenceSave = async (data: {
-    word_bank: { word: string; correct_position: number; is_distractor: boolean; word_audio_url?: string | null }[];
+    word_bank: { word: string; correct_position: number; word_audio_url?: string | null }[];
   }) => {
     if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteConstructSentenceWordBank(questionId);
 
     const savedWords = await createConstructSentenceWordBank(
-      data.word_bank.map((w) => ({ ...w, question_id: questionId }))
+      data.word_bank.map((w) => ({ ...w, is_distractor: false, question_id: questionId }))
     );
 
     let firstTtsError: string | null = null;
@@ -382,7 +385,7 @@ export function QuestionEditPage() {
       <div className="space-y-4 mb-8">
         <FormField
           label={question.question_type === 'fill_in_blank' ? 'Sentence (use ___ for the blank)' : 'Question Text'}
-          required={['mcq', 'construct_sentence', 'fill_in_blank'].includes(question.question_type)}
+          required={['mcq', 'fill_in_blank'].includes(question.question_type)}
           error={question.question_type === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
         >
           <Input
@@ -392,9 +395,13 @@ export function QuestionEditPage() {
               if (fillBlankSentenceError) setFillBlankSentenceError('');
             }}
             placeholder={
-              question.question_type === 'fill_in_blank' ? '_____ berwarna merah.' : 'Question text'
+              question.question_type === 'fill_in_blank'
+                ? '_____ berwarna merah.'
+                : question.question_type === 'construct_sentence'
+                  ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
+                  : 'Question text'
             }
-            required={['mcq', 'construct_sentence', 'fill_in_blank'].includes(question.question_type)}
+            required={['mcq', 'fill_in_blank'].includes(question.question_type)}
           />
         </FormField>
 

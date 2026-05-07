@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict sDFImDazfhH5WpK6aNFdhfvoyVsl8o9xoqHRf5W8w11ikMG6PctKnbm2YiORs2z
+\restrict DUlTohzObhprD1Bda9mNMpmjD414r7crut3TurEpJBY2Bl8F80BDrITWX9oQ8Ce
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 18.3
@@ -932,7 +932,8 @@ CREATE TABLE public.users (
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     last_lesson_id integer,
     whitelisted_email character varying,
-    last_grammar_topic_id integer
+    last_grammar_topic_id integer,
+    avatar_url text
 );
 
 
@@ -1863,5 +1864,5 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict sDFImDazfhH5WpK6aNFdhfvoyVsl8o9xoqHRf5W8w11ikMG6PctKnbm2YiORs2z
+\unrestrict DUlTohzObhprD1Bda9mNMpmjD414r7crut3TurEpJBY2Bl8F80BDrITWX9oQ8Ce
 

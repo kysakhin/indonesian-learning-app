@@ -149,7 +149,7 @@ export default function LevelPracticeScreen() {
               <View key={section.id} className="mb-8">
                 {/* Section Header */}
                 <View className="flex-row items-center justify-between mb-3 px-2">
-                  <Text className="text-sm font-bold text-text-muted uppercase tracking-widest">
+                  <Text className="text-sm font-bold text-text-primary uppercase tracking-widest">
                     {section.name}
                   </Text>
                   <TouchableOpacity

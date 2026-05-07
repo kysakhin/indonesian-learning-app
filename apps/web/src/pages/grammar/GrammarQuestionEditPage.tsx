@@ -65,7 +65,7 @@ export function GrammarQuestionEditPage() {
   >();
   const [existingFillInBlankAudioUrl, setExistingFillInBlankAudioUrl] = useState<string | null>(null);
   const [constructSentenceInitial, setConstructSentenceInitial] = useState<
-    { word_bank: { word: string; correct_position: number; is_distractor: boolean; word_audio_url?: string | null }[] } | undefined
+    { word_bank: { word: string; correct_position: number; word_audio_url?: string | null }[] } | undefined
   >();
   const [matchInitial, setMatchInitial] = useState<
     {
@@ -88,7 +88,11 @@ export function GrammarQuestionEditPage() {
       try {
         const q = await getGrammarQuestion(questionId);
         setQuestion(q);
-        setQuestionText(q.question_text ?? '');
+        const normalizedQuestionText =
+          q.question_type === 'construct_sentence'
+            ? (q.question_text?.trim() || 'Arrange the words to form a meaningful sentence')
+            : (q.question_text ?? '');
+        setQuestionText(normalizedQuestionText);
         setPoints(q.points_full);
         setQuestionImageUrl(q.question_image_url ?? null);
         setImageCropData((q.image_crop_data as ImageCropData) ?? null);
@@ -115,10 +119,9 @@ export function GrammarQuestionEditPage() {
           case 'construct_sentence': {
             const words = await getGrammarConstructSentenceWordBank(questionId);
             setConstructSentenceInitial({
-              word_bank: words.map(({ word, correct_position, is_distractor, word_audio_url }) => ({
+              word_bank: words.map(({ word, correct_position, word_audio_url }) => ({
                 word,
                 correct_position,
-                is_distractor,
                 word_audio_url: word_audio_url ?? null,
               })),
             });
@@ -217,12 +220,15 @@ export function GrammarQuestionEditPage() {
   };
 
   const handleConstructSentenceSave = async (data: {
-    word_bank: { word: string; correct_position: number; is_distractor: boolean; word_audio_url?: string | null }[];
+    word_bank: { word: string; correct_position: number; word_audio_url?: string | null }[];
   }) => {
     if (!validateEditContext()) return;
     await updateBaseFields();
     await deleteGrammarConstructSentenceWordBank(questionId);
-    const savedWords = await createGrammarConstructSentenceWordBank(questionId, data.word_bank);
+    const savedWords = await createGrammarConstructSentenceWordBank(
+      questionId,
+      data.word_bank.map((w) => ({ ...w, is_distractor: false }))
+    );
     let firstTtsError: string | null = null;
     let anyStillMissing = false;
     await Promise.all(
@@ -352,7 +358,13 @@ export function GrammarQuestionEditPage() {
               setQuestionText(e.target.value);
               if (fillBlankSentenceError) setFillBlankSentenceError('');
             }}
-            placeholder={question.question_type === 'fill_in_blank' ? '_____ berwarna merah.' : 'Question text'}
+            placeholder={
+              question.question_type === 'fill_in_blank'
+                ? '_____ berwarna merah.'
+                : question.question_type === 'construct_sentence'
+                  ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
+                  : 'Question text'
+            }
             required={question.question_type === 'fill_in_blank'}
           />
         </FormField>
