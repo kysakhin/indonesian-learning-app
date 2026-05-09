@@ -28,7 +28,8 @@ import { FormField, Input } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { ImageUploader } from '../../components/ImageUploader';
 import { McqForm } from './forms/McqForm';
-import { FillInBlankForm, buildFillInBlankTtsText } from './forms/FillInBlankForm';
+import { FillInBlankForm } from './forms/FillInBlankForm';
+import { buildFillInBlankTtsText } from './forms/fillInBlankText';
 import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
 import { MatchPairsForm } from './forms/MatchPairsForm';
 import { TypingForm } from './forms/TypingForm';
@@ -160,6 +161,9 @@ export function QuestionEditPage() {
                 accepted_alternatives: (data.accepted_alternatives as string[]) ?? [],
               });
               setExistingTypingAudioUrl(data.correct_indonesian_audio_url);
+              if (!q.question_text.trim() || q.question_text.trim().toLowerCase() === 'type what you hear') {
+                setQuestionText(data.correct_indonesian);
+              }
             } catch (err) {
               // Legacy/incomplete records may miss typing_data. Keep edit form usable.
               console.warn('Typing data missing for question; showing empty typing form.', err);
@@ -183,8 +187,6 @@ export function QuestionEditPage() {
     let finalQuestionText = questionText.trim();
     if (question!.question_type === 'match_pairs' && !finalQuestionText) {
       finalQuestionText = 'Match the following words to their right meanings';
-    } else if (question!.question_type === 'typing' && !finalQuestionText) {
-      finalQuestionText = 'Type what you hear';
     }
     await updateQuestion(questionId, {
       question_text: finalQuestionText,
@@ -196,9 +198,11 @@ export function QuestionEditPage() {
 
   const validateEditContext = (): boolean => {
     setEditContextError('');
-    const needsText = ['mcq', 'fill_in_blank'].includes(question!.question_type);
+    const needsText = ['mcq', 'fill_in_blank', 'typing'].includes(question!.question_type);
     if (needsText && !questionText.trim()) {
-      setEditContextError('Question text is required.');
+      setEditContextError(
+        question!.question_type === 'typing' ? 'Enter the Indonesian sentence students will hear.' : 'Question text is required.'
+      );
       return false;
     }
     if (!Number.isFinite(points) || points < 1) {
@@ -349,14 +353,14 @@ export function QuestionEditPage() {
     await deleteTypingData(questionId);
     await createTypingData({
       question_id: questionId,
-      correct_indonesian: data.correct_indonesian,
+      correct_indonesian: questionText.trim(),
       correct_indonesian_audio_url: existingTypingAudioUrl,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
     });
 
     if (!existingTypingAudioUrl) {
       const { audioUrl, errorMessage } = await tryGenerateTts({
-        text: data.correct_indonesian,
+        text: questionText.trim(),
         languageCode: 'id-ID',
         prefix: 'typing-answer',
       });
@@ -384,9 +388,21 @@ export function QuestionEditPage() {
 
       <div className="space-y-4 mb-8">
         <FormField
-          label={question.question_type === 'fill_in_blank' ? 'Sentence (use ___ for the blank)' : 'Question Text'}
-          required={['mcq', 'fill_in_blank'].includes(question.question_type)}
-          error={question.question_type === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
+          label={
+            question.question_type === 'fill_in_blank'
+              ? 'Sentence (use ___ for the blank)'
+              : question.question_type === 'typing'
+                ? 'Indonesian sentence to dictate'
+                : 'Question Text'
+          }
+          required={['mcq', 'fill_in_blank', 'typing'].includes(question.question_type)}
+          error={
+            question.question_type === 'fill_in_blank'
+              ? fillBlankSentenceError || undefined
+              : question.question_type === 'typing' && editContextError.startsWith('Enter the Indonesian')
+                ? editContextError
+                : undefined
+          }
         >
           <Input
             value={questionText}
@@ -399,9 +415,11 @@ export function QuestionEditPage() {
                 ? '_____ berwarna merah.'
                 : question.question_type === 'construct_sentence'
                   ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
-                  : 'Question text'
+                  : question.question_type === 'typing'
+                    ? 'Selamat pagi'
+                    : 'Question text'
             }
-            required={['mcq', 'fill_in_blank'].includes(question.question_type)}
+            required={['mcq', 'fill_in_blank', 'typing'].includes(question.question_type)}
           />
         </FormField>
 
@@ -431,7 +449,11 @@ export function QuestionEditPage() {
         )}
 
         <div className="grid grid-cols-2 gap-4">
-          <FormField label="Points" required error={editContextError || undefined}>
+          <FormField
+            label="Points"
+            required
+            error={editContextError.startsWith('Enter the Indonesian') ? undefined : editContextError || undefined}
+          >
             <Input
               type="number"
               min={1}
@@ -475,6 +497,7 @@ export function QuestionEditPage() {
           />
           <TypingForm
             onSave={handleTypingSave}
+            dictationText={questionText}
             initial={typingInitial ?? { correct_indonesian: '', accepted_alternatives: [] }}
           />
         </>

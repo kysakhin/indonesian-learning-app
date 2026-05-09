@@ -18,7 +18,8 @@ import { FormField, Input } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { ImageUploader } from '../../components/ImageUploader';
 import { McqForm } from './forms/McqForm';
-import { FillInBlankForm, buildFillInBlankTtsText } from './forms/FillInBlankForm';
+import { FillInBlankForm } from './forms/FillInBlankForm';
+import { buildFillInBlankTtsText } from './forms/fillInBlankText';
 import { ConstructSentenceForm } from './forms/ConstructSentenceForm';
 import { MatchPairsForm } from './forms/MatchPairsForm';
 import { TypingForm } from './forms/TypingForm';
@@ -59,7 +60,7 @@ export function QuestionCreatePage() {
     if (type === 'match_pairs') {
       setQuestionText('Match the following words to their right meanings');
     } else if (type === 'typing') {
-      setQuestionText('Type what you hear');
+      setQuestionText('');
     } else if (type === 'construct_sentence') {
       setQuestionText('Arrange the words to form a meaningful sentence');
     } else {
@@ -74,9 +75,9 @@ export function QuestionCreatePage() {
       setCommonSaveError('Invalid lesson. Open this screen from a lesson again.');
       return false;
     }
-    const needsText = ['mcq', 'fill_in_blank'].includes(selectedType!);
+    const needsText = ['mcq', 'fill_in_blank', 'typing'].includes(selectedType!);
     if (needsText && !questionText.trim()) {
-      setCommonSaveError('Question text is required.');
+      setCommonSaveError(selectedType === 'typing' ? 'Enter the Indonesian sentence students will hear.' : 'Question text is required.');
       return false;
     }
     if (!Number.isFinite(points) || points < 1) {
@@ -91,8 +92,6 @@ export function QuestionCreatePage() {
     let finalQuestionText = questionText.trim();
     if (selectedType === 'match_pairs' && !finalQuestionText) {
       finalQuestionText = 'Match the following words to their right meanings';
-    } else if (selectedType === 'typing' && !finalQuestionText) {
-      finalQuestionText = 'Type what you hear';
     }
     return createQuestion({
       lesson_id: lessonId,
@@ -242,14 +241,14 @@ export function QuestionCreatePage() {
     const question = await createBaseQuestion();
     await createTypingData({
       question_id: question.id,
-      correct_indonesian: data.correct_indonesian,
+      correct_indonesian: questionText.trim(),
       correct_indonesian_audio_url: typingManualAudioUrl,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
     });
 
     if (!typingManualAudioUrl) {
       const { audioUrl, errorMessage } = await tryGenerateTts({
-        text: data.correct_indonesian,
+        text: questionText.trim(),
         languageCode: 'id-ID',
         prefix: 'typing-answer',
       });
@@ -306,8 +305,8 @@ export function QuestionCreatePage() {
 
           <div className="space-y-4">
             <FormField
-              label="Question Text"
-              required={['mcq', 'construct_sentence', 'fill_in_blank'].includes(selectedType!)}
+              label={selectedType === 'typing' ? 'Indonesian sentence to dictate' : 'Question Text'}
+              required={['mcq', 'construct_sentence', 'fill_in_blank', 'typing'].includes(selectedType!)}
               error={selectedType === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
             >
               <Input
@@ -322,9 +321,11 @@ export function QuestionCreatePage() {
                     ? 'Sentence with blank, e.g. Saya ___ nasi goreng'
                     : selectedType === 'construct_sentence'
                       ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
-                      : 'Enter question text (or leave empty if not needed)'
+                      : selectedType === 'typing'
+                        ? 'Selamat pagi'
+                        : 'Enter question text (or leave empty if not needed)'
                 }
-                required={['mcq', 'fill_in_blank'].includes(selectedType!)}
+                required={['mcq', 'fill_in_blank', 'typing'].includes(selectedType!)}
               />
             </FormField>
 
@@ -399,7 +400,7 @@ export function QuestionCreatePage() {
             <MatchPairsForm onSave={handleMatchPairsSave} onBack={() => setStep('type')} />
           )}
           {selectedType === 'typing' && (
-            <TypingForm onSave={handleTypingSave} onBack={() => setStep('type')} />
+            <TypingForm onSave={handleTypingSave} dictationText={questionText} onBack={() => setStep('type')} />
           )}
         </div>
       )}

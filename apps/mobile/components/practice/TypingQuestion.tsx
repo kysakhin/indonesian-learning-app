@@ -104,7 +104,7 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
     <View className="flex-1 justify-between flex-col">
       <View>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-          {question.question_text || "Type what you hear"}
+          Type what you hear
         </Text>
 
         {/* Large audio play button */}

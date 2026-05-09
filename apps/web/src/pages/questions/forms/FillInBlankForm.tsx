@@ -2,18 +2,11 @@ import { useState } from 'react';
 import { FormField, Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
+import { hasFillInBlankBlank } from './fillInBlankText';
 
 interface FillInBlankFormData {
   correct_answer: string;
   accepted_alternatives: string[];
-}
-
-/** Sentence with `___`-style blanks replaced by the answer, for TTS (whole sentence, not just the word). */
-export function buildFillInBlankTtsText(sentence: string, correctAnswer: string): string {
-  const word = correctAnswer.trim();
-  const text = sentence.trim();
-  if (!text) return word;
-  return text.replace(/_{2,}/g, word);
 }
 
 interface FillInBlankFormProps {
@@ -47,6 +40,10 @@ export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenc
     if (blankSentence !== undefined) {
       if (!blankSentence.trim()) {
         onBlankSentenceError?.('Enter the sentence with ___ where the blank goes.');
+        return;
+      }
+      if (!hasFillInBlankBlank(blankSentence)) {
+        onBlankSentenceError?.('Use ___ where the blank goes.');
         return;
       }
       onBlankSentenceError?.(null);

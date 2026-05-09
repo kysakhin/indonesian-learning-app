@@ -18,7 +18,8 @@ import { FormField, Input, Button } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { ImageUploader } from '../../components/ImageUploader';
 import { McqForm } from '../questions/forms/McqForm';
-import { FillInBlankForm, buildFillInBlankTtsText } from '../questions/forms/FillInBlankForm';
+import { FillInBlankForm } from '../questions/forms/FillInBlankForm';
+import { buildFillInBlankTtsText } from '../questions/forms/fillInBlankText';
 import { ConstructSentenceForm } from '../questions/forms/ConstructSentenceForm';
 import { MatchPairsForm } from '../questions/forms/MatchPairsForm';
 import { TypingForm } from '../questions/forms/TypingForm';
@@ -74,6 +75,10 @@ export function GrammarQuestionCreatePage() {
       setCommonSaveError('Points must be at least 1.');
       return false;
     }
+    if (selectedType === 'typing' && !questionText.trim()) {
+      setCommonSaveError('Enter the Indonesian sentence students will hear.');
+      return false;
+    }
     return true;
   };
 
@@ -82,7 +87,7 @@ export function GrammarQuestionCreatePage() {
     return createGrammarQuestion({
       grammar_topic_id: topicId,
       question_type: selectedType!,
-      question_text: questionText,
+      question_text: questionText.trim(),
       order_number: existing.length + 1,
       points_full: points,
       question_image_url: questionImageUrl,
@@ -219,13 +224,13 @@ export function GrammarQuestionCreatePage() {
     if (!validateCreateContext()) return;
     const q = await createBaseQuestion();
     await createGrammarTypingData(q.id, {
-      correct_indonesian: data.correct_indonesian,
+      correct_indonesian: questionText.trim(),
       correct_indonesian_audio_url: typingManualAudioUrl,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
     });
     if (!typingManualAudioUrl) {
       const { audioUrl, errorMessage } = await tryGenerateTts({
-        text: data.correct_indonesian,
+        text: questionText.trim(),
         languageCode: 'id-ID',
         prefix: 'typing-answer',
       });
@@ -280,8 +285,8 @@ export function GrammarQuestionCreatePage() {
 
           <div className="space-y-4 rounded-lg border border-gray-200 p-4">
             <FormField
-              label="Question Text"
-              required={selectedType === 'fill_in_blank'}
+              label={selectedType === 'typing' ? 'Indonesian sentence to dictate' : 'Question Text'}
+              required={selectedType === 'fill_in_blank' || selectedType === 'typing'}
               error={selectedType === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
             >
               <Input
@@ -296,9 +301,11 @@ export function GrammarQuestionCreatePage() {
                     ? 'Sentence with blank, e.g. Saya ___ nasi goreng'
                     : selectedType === 'construct_sentence'
                       ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
-                      : 'Enter question text (or leave empty if not needed)'
+                      : selectedType === 'typing'
+                        ? 'Selamat pagi'
+                        : 'Enter question text (or leave empty if not needed)'
                 }
-                required={selectedType === 'fill_in_blank'}
+                required={selectedType === 'fill_in_blank' || selectedType === 'typing'}
               />
             </FormField>
 
@@ -372,7 +379,7 @@ export function GrammarQuestionCreatePage() {
             <ConstructSentenceForm onSave={handleConstructSentenceSave} />
           )}
           {selectedType === 'match_pairs' && <MatchPairsForm onSave={handleMatchPairsSave} />}
-          {selectedType === 'typing' && <TypingForm onSave={handleTypingSave} />}
+          {selectedType === 'typing' && <TypingForm onSave={handleTypingSave} dictationText={questionText} />}
         </div>
       )}
     </div>

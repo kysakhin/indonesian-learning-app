@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FormField, Input, Button } from '../../../components/FormField';
+import { Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
 
@@ -11,11 +11,11 @@ interface TypingFormData {
 interface TypingFormProps {
   onSave: (data: TypingFormData) => Promise<void>;
   initial?: TypingFormData;
+  dictationText: string;
   onBack?: () => void;
 }
 
-export function TypingForm({ onSave, initial, onBack }: TypingFormProps) {
-  const [correctIndo, setCorrectIndo] = useState(initial?.correct_indonesian ?? '');
+export function TypingForm({ onSave, initial, dictationText, onBack }: TypingFormProps) {
   const [alternatives, setAlternatives] = useState<string[]>(initial?.accepted_alternatives ?? []);
   const [saving, setSaving] = useState(false);
   const [answerError, setAnswerError] = useState<string | null>(null);
@@ -29,9 +29,9 @@ export function TypingForm({ onSave, initial, onBack }: TypingFormProps) {
     e.preventDefault();
     setAnswerError(null);
 
-    const trimmed = correctIndo.trim();
+    const trimmed = dictationText.trim();
     if (!trimmed) {
-      setAnswerError('Correct Indonesian text is required.');
+      setAnswerError('Enter the Indonesian sentence in Question Text above.');
       return;
     }
 
@@ -50,19 +50,10 @@ export function TypingForm({ onSave, initial, onBack }: TypingFormProps) {
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Typing</h3>
       <p className="text-xs text-gray-400">
-        Enter the Indonesian text. Audio will be generated automatically on save. Students will hear the audio and type what they hear.
+        Students hear the Indonesian sentence from Question Text and type it back.
       </p>
 
-      <FormField label="Correct Indonesian Text" required error={answerError ?? undefined}>
-        <Input
-          value={correctIndo}
-          onChange={(e) => {
-            setCorrectIndo(e.target.value);
-            if (answerError) setAnswerError(null);
-          }}
-          placeholder="Selamat pagi"
-        />
-      </FormField>
+      {answerError && <p className="text-sm text-red-600">{answerError}</p>}
 
       <div>
         <h4 className="text-sm font-medium text-gray-700 mb-2">Accepted Alternatives</h4>
