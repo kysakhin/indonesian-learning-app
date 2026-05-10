@@ -6,8 +6,8 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useEffect } from "react";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState, useEffect, useCallback } from "react";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import type { Level, Section, Lesson } from "@repo/shared";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -33,69 +33,78 @@ export default function LevelPracticeScreen() {
   const mutedColor = colorScheme === "dark" ? "#6B7280" : "#9CA3AF";
   const primaryColor = colorScheme === "dark" ? "#2DD4BF" : "#0D9488";
 
-  useEffect(() => {
+  const fetchData = useCallback(async () => {
     if (!id) return;
 
-    // Reset state when navigating to a different level
-    setLevel(null);
-    setSections([]);
     setLoading(true);
 
-    const fetchData = async () => {
-      // Fetch level info
-      const { data: levelData } = await supabase
-        .from("levels")
-        .select("*")
-        .eq("id", Number(id))
-        .single();
+    // Fetch level info
+    const { data: levelData } = await supabase
+      .from("levels")
+      .select("*")
+      .eq("id", Number(id))
+      .single();
 
-      // Fetch sections for this level, with their lessons
-      const { data: sectionsData } = await supabase
-        .from("sections")
-        .select("*, lessons(*)")
-        .eq("level_id", Number(id))
-        .order("order_number");
+    // Fetch sections for this level, with their lessons
+    const { data: sectionsData } = await supabase
+      .from("sections")
+      .select("*, lessons(*)")
+      .eq("level_id", Number(id))
+      .order("order_number");
 
-      setLevel(levelData);
+    setLevel(levelData);
 
-      if (sectionsData) {
-        // Sort lessons within each section
-        const sorted = sectionsData.map((section: any) => ({
-          ...section,
-          lessons: (section.lessons ?? []).sort(
-            (a: Lesson, b: Lesson) => a.order_number - b.order_number
-          ),
-        }));
-        setSections(sorted);
+    if (sectionsData) {
+      // Sort lessons within each section
+      const sorted = sectionsData.map((section: any) => ({
+        ...section,
+        lessons: (section.lessons ?? []).sort(
+          (a: Lesson, b: Lesson) => a.order_number - b.order_number
+        ),
+      }));
+      setSections(sorted);
 
-        // Fetch last lesson
-        if (userId) {
-          const { data: userData } = await supabase
-            .from("users")
-            .select("last_lesson_id")
-            .eq("id", userId)
-            .single();
+      // Fetch last lesson
+      if (userId) {
+        const { data: userData } = await supabase
+          .from("users")
+          .select("last_lesson_id")
+          .eq("id", userId)
+          .single();
 
-          if (userData?.last_lesson_id) {
-            setLastLessonId(userData.last_lesson_id);
-          } else {
-            setIsFirstTime(true);
-            // Default to first lesson of first section
-            for (const sec of sorted) {
-              if (sec.lessons.length > 0) {
-                setLastLessonId(sec.lessons[0].id);
-                break;
-              }
+        if (userData?.last_lesson_id) {
+          setLastLessonId(userData.last_lesson_id);
+          setIsFirstTime(false);
+        } else {
+          setIsFirstTime(true);
+          // Default to first lesson of first section
+          for (const sec of sorted) {
+            if (sec.lessons.length > 0) {
+              setLastLessonId(sec.lessons[0].id);
+              break;
             }
           }
         }
       }
+    }
 
-      setLoading(false);
-    };
+    setLoading(false);
+  }, [id, userId]);
 
-    fetchData();
-  }, [id]);
+  useEffect(() => {
+    // Reset state when navigating to a different level
+    setLevel(null);
+    setSections([]);
+    setLastLessonId(null);
+    setIsFirstTime(false);
+    void fetchData();
+  }, [fetchData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void fetchData();
+    }, [fetchData])
+  );
 
   if (loading) {
     return (

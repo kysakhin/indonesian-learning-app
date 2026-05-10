@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity, ActivityIndicator, useWindowDimensions, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useEffect, useState, useRef } from "react";
-import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import { useEffect, useState, useRef, useCallback } from "react";
+import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from "expo-router";
 import RenderHtml from "react-native-render-html";
 import { supabase } from "@/lib/supabase";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -55,6 +55,17 @@ export default function GrammarTopicScreen() {
     extrapolate: "clamp",
   });
 
+  const loadProgress = useCallback(async () => {
+    if (!userId || !Number.isFinite(id)) return;
+    const { data: progressData } = await supabase
+      .from("user_grammar_progress")
+      .select("status")
+      .eq("grammar_topic_id", id)
+      .eq("user_id", userId)
+      .single();
+    setHasStarted(!!progressData && progressData.status !== "not_started");
+  }, [id, userId]);
+
   useEffect(() => {
     if (!Number.isFinite(id)) return;
     let cancelled = false;
@@ -101,6 +112,13 @@ export default function GrammarTopicScreen() {
     void load();
     return () => { cancelled = true; };
   }, [id]);
+
+  // Re-check progress whenever this screen regains focus (e.g. returning from a practice session)
+  useFocusEffect(
+    useCallback(() => {
+      void loadProgress();
+    }, [loadProgress])
+  );
 
   // Tailwind-compatible HTML rendering styles
   const isDark = colorScheme === "dark";

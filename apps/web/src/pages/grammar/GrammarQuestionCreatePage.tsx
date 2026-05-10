@@ -303,7 +303,7 @@ export function GrammarQuestionCreatePage() {
                       ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
                       : selectedType === 'typing'
                         ? 'Selamat pagi'
-                        : 'Enter question text (or leave empty if not needed)'
+                        : 'Enter question text'
                 }
                 required={selectedType === 'fill_in_blank' || selectedType === 'typing'}
               />

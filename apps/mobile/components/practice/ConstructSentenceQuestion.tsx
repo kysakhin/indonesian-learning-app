@@ -111,10 +111,6 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
     if (!correct) {
       setWrongAttempts(prev => prev + 1);
     }
-
-    if (correct && successAudioUrl) {
-      void playAudioUrl(successAudioUrl);
-    }
   };
 
   return (
@@ -123,15 +119,6 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
           {question.question_text || "Arrange the words to form the correct sentence"}
         </Text>
-
-        {successAudioUrl && (
-          <TouchableOpacity
-            className="self-start mb-6 rounded-full bg-primary-soft p-3"
-            onPress={() => void playAudioUrl(successAudioUrl)}
-          >
-            <IconSymbol name="speaker.wave.2.fill" size={24} color="#0D9488" />
-          </TouchableOpacity>
-        )}
 
         {/* Sentence construction area */}
         <View

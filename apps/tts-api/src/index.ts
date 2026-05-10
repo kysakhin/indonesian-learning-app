@@ -32,7 +32,7 @@ process.env.ENV = RUNTIME_ENV;
 
 const PORT = Number(process.env.PORT ?? 8787);
 const DEFAULT_LANGUAGE_CODE = 'id-ID';
-const DEFAULT_SPEAKING_RATE = 0.9;
+const DEFAULT_SPEAKING_RATE = 0.8;
 const AUDIO_BUCKET = process.env.SUPABASE_AUDIO_BUCKET ?? 'question-audio';
 const ENV = process.env.ENV === 'production' ? 'production' : 'development';
 /** Chirp 3 HD voice name suffix (e.g. Aoede). Full name is `${languageCode}-Chirp3-HD-${suffix}`. */
@@ -232,6 +232,6 @@ app.post('/tts/generate', async (req: Request<unknown, unknown, GenerateTtsBody>
 
 app.listen(PORT, () => {
   console.log(
-    `TTS API listening on http://localhost:${PORT} (ENV=${ENV}, voice=${resolveVoiceName(DEFAULT_LANGUAGE_CODE)})`
+    `TTS API listening on http://localhost:${PORT} (ENV=${ENV}, voice=${resolveVoiceName(DEFAULT_LANGUAGE_CODE)}), speaking rate=${DEFAULT_SPEAKING_RATE}`
   );
 });

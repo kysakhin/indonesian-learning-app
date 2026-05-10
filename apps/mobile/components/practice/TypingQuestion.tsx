@@ -175,6 +175,14 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
           </View>
         )}
 
+        {isCorrect && (
+          <View className="mt-4 bg-surface p-4 rounded-xl border border-border">
+            <Text className="text-success text-xl font-bold">
+              {data.correct_indonesian}
+            </Text>
+          </View>
+        )}
+
         <TouchableOpacity
           className={`rounded-xl py-4 items-center ${answer.trim() !== "" ? "bg-primary" : "bg-surface border border-border"}`}
           disabled={answer.trim() === ""}

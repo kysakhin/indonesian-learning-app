@@ -318,12 +318,16 @@ export function QuestionCreatePage() {
                 }}
                 placeholder={
                   selectedType === 'fill_in_blank'
-                    ? 'Sentence with blank, e.g. Saya ___ nasi goreng'
+                    ? 'e.g. Saya ___ nasi goreng'
                     : selectedType === 'construct_sentence'
                       ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
                       : selectedType === 'typing'
                         ? 'Selamat pagi'
-                        : 'Enter question text (or leave empty if not needed)'
+                        : selectedType === 'mcq'
+                          ? 'Translate the word "apple" into Indonesian.'
+                          : selectedType === 'match_pairs'
+                            ? 'Match the following words to their right meanings'
+                            : ''
                 }
                 required={['mcq', 'fill_in_blank', 'typing'].includes(selectedType!)}
               />
