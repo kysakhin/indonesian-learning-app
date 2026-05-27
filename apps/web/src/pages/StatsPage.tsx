@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { getAdminStats, type AdminStats } from '../lib/api';
 import {
   BarChart,
@@ -9,7 +10,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { AlertTriangle, BookOpen, Clock, GraduationCap, TrendingUp, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BookOpen, Clock, TrendingUp, Users } from 'lucide-react';
 
 function formatDate(value: string | null) {
   if (!value) return 'Never';
@@ -64,6 +65,14 @@ export function StatsPage() {
         </p>
       </div>
 
+      <Link
+        to="/stats/students"
+        className="flex items-center justify-between rounded-xl border border-teal-100 bg-teal-50 px-4 py-3 text-sm font-medium text-teal-800 transition hover:bg-teal-100"
+      >
+        <span>View per-student performance</span>
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+
       <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
@@ -109,78 +118,6 @@ export function StatsPage() {
               />
             </BarChart>
           </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-gray-800">
-              Per-student performance
-            </h2>
-            <p className="text-sm text-gray-500">
-              Progress, XP, streaks, and lesson attempts by student.
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 text-sm">
-            <thead>
-              <tr className="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                <th className="px-3 py-2">Student</th>
-                <th className="px-3 py-2 text-right">XP</th>
-                <th className="px-3 py-2 text-right">Streak</th>
-                <th className="px-3 py-2 text-right">Lessons</th>
-                <th className="px-3 py-2 text-right">Grammar</th>
-                <th className="px-3 py-2 text-right">Lesson attempts</th>
-                <th className="px-3 py-2">Last active</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {stats.student_performance.length === 0 ? (
-                <tr>
-                  <td className="px-3 py-6 text-center text-gray-500" colSpan={7}>
-                    No student progress yet.
-                  </td>
-                </tr>
-              ) : (
-                stats.student_performance.map((student) => (
-                  <tr key={student.user_id}>
-                    <td className="px-3 py-3">
-                      <div className="font-medium text-gray-800">
-                        {student.name || student.email}
-                      </div>
-                      <div className="text-xs text-gray-500">{student.email}</div>
-                    </td>
-                    <td className="px-3 py-3 text-right font-medium text-gray-800">
-                      {student.total_xp}
-                    </td>
-                    <td className="px-3 py-3 text-right text-gray-700">
-                      {student.current_streak}
-                    </td>
-                    <td className="px-3 py-3 text-right text-gray-700">
-                      {student.lessons_completed}
-                      <span className="text-xs text-gray-400"> done</span>
-                    </td>
-                    <td className="px-3 py-3 text-right text-gray-700">
-                      {student.grammar_completed}
-                      <span className="text-xs text-gray-400"> done</span>
-                    </td>
-                    <td className="px-3 py-3 text-right text-gray-700">
-                      {student.lesson_attempts}
-                    </td>
-                    <td className="px-3 py-3 text-gray-600">
-                      {formatDate(student.last_activity_date)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
         </div>
       </section>
 

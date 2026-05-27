@@ -517,8 +517,190 @@ export type AdminStats = {
   }[];
 };
 
+export type AdminStudentPerformance = AdminStats['student_performance'][number];
+
+export type AdminStudentSectionRepeats = {
+  section_id: number;
+  section_name: string;
+  level_name: string;
+  lessons_attempted: number;
+  total_attempts: number;
+  repeat_attempts: number;
+  last_attempted_at: string | null;
+};
+
 export async function getAdminStats(): Promise<AdminStats> {
   const { data, error } = await supabase.rpc('get_admin_stats');
   if (error) throw error;
   return data as AdminStats;
+}
+
+function firstRelated<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
+type LessonAttemptSectionRow = {
+  attempted_at: string | null;
+  lesson_id: number;
+  lessons:
+    | {
+        id: number;
+        name: string;
+        sections:
+          | {
+              id: number;
+              name: string;
+              levels:
+                | {
+                    id: number;
+                    name: string;
+                  }
+                | {
+                    id: number;
+                    name: string;
+                  }[]
+                | null;
+            }
+          | {
+              id: number;
+              name: string;
+              levels:
+                | {
+                    id: number;
+                    name: string;
+                  }
+                | {
+                    id: number;
+                    name: string;
+                  }[]
+                | null;
+            }[]
+          | null;
+      }
+    | {
+        id: number;
+        name: string;
+        sections:
+          | {
+              id: number;
+              name: string;
+              levels:
+                | {
+                    id: number;
+                    name: string;
+                  }
+                | {
+                    id: number;
+                    name: string;
+                  }[]
+                | null;
+            }
+          | {
+              id: number;
+              name: string;
+              levels:
+                | {
+                    id: number;
+                    name: string;
+                  }
+                | {
+                    id: number;
+                    name: string;
+                  }[]
+                | null;
+            }[]
+          | null;
+      }[]
+    | null;
+};
+
+export async function getStudentSectionRepeats(
+  studentId: string
+): Promise<AdminStudentSectionRepeats[]> {
+  const { data, error } = await supabase
+    .from('user_lesson_attempts')
+    .select(`
+      attempted_at,
+      lesson_id,
+      lessons!inner (
+        id,
+        name,
+        sections!inner (
+          id,
+          name,
+          levels!inner (
+            id,
+            name
+          )
+        )
+      )
+    `)
+    .eq('user_id', studentId)
+    .order('attempted_at', { ascending: false });
+
+  if (error) throw error;
+
+  const grouped = new Map<
+    number,
+    {
+      section_id: number;
+      section_name: string;
+      level_name: string;
+      lesson_counts: Map<number, number>;
+      total_attempts: number;
+      last_attempted_at: string | null;
+    }
+  >();
+
+  for (const row of (data ?? []) as LessonAttemptSectionRow[]) {
+    const lesson = firstRelated(row.lessons);
+    const section = firstRelated(lesson?.sections);
+    const level = firstRelated(section?.levels);
+
+    if (!lesson || !section || !level) continue;
+
+    const current =
+      grouped.get(section.id) ??
+      {
+        section_id: section.id,
+        section_name: section.name,
+        level_name: level.name,
+        lesson_counts: new Map<number, number>(),
+        total_attempts: 0,
+        last_attempted_at: null,
+      };
+
+    current.total_attempts += 1;
+    current.lesson_counts.set(lesson.id, (current.lesson_counts.get(lesson.id) ?? 0) + 1);
+
+    if (
+      row.attempted_at &&
+      (!current.last_attempted_at ||
+        new Date(row.attempted_at).getTime() > new Date(current.last_attempted_at).getTime())
+    ) {
+      current.last_attempted_at = row.attempted_at;
+    }
+
+    grouped.set(section.id, current);
+  }
+
+  return Array.from(grouped.values())
+    .map((section) => ({
+      section_id: section.section_id,
+      section_name: section.section_name,
+      level_name: section.level_name,
+      lessons_attempted: section.lesson_counts.size,
+      total_attempts: section.total_attempts,
+      repeat_attempts: Array.from(section.lesson_counts.values()).reduce(
+        (sum, count) => sum + Math.max(count - 1, 0),
+        0
+      ),
+      last_attempted_at: section.last_attempted_at,
+    }))
+    .sort((a, b) => {
+      if (b.repeat_attempts !== a.repeat_attempts) return b.repeat_attempts - a.repeat_attempts;
+      if (b.total_attempts !== a.total_attempts) return b.total_attempts - a.total_attempts;
+      return a.section_name.localeCompare(b.section_name);
+    });
 }

@@ -5,6 +5,8 @@ import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { StatsPage } from './pages/StatsPage';
+import { StudentStatsDetailPage } from './pages/stats/StudentStatsDetailPage';
+import { StudentStatsPage } from './pages/stats/StudentStatsPage';
 import { PracticePage } from './pages/practice/PracticePage';
 import { LevelsPage } from './pages/levels/LevelsPage';
 import { VocabularyPage } from './pages/levels/VocabularyPage';
@@ -34,6 +36,8 @@ function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/students" element={<StudentsAccessPage />} />
             <Route path="/stats" element={<StatsPage />} />
+            <Route path="/stats/students" element={<StudentStatsPage />} />
+            <Route path="/stats/students/:studentId" element={<StudentStatsDetailPage />} />
             <Route path="/grammar" element={<GrammarTopicsPage />} />
             <Route path="/grammar/:topicId" element={<GrammarTopicDetailPage />} />
             <Route path="/grammar/:topicId/questions/new" element={<GrammarQuestionCreatePage />} />
