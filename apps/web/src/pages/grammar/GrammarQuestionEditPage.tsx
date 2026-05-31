@@ -177,8 +177,12 @@ export function GrammarQuestionEditPage() {
   }, [questionId]);
 
   const updateBaseFields = async () => {
+    let finalQuestionText = questionText.trim();
+    if (question!.question_type === 'match_pairs' && !finalQuestionText) {
+      finalQuestionText = 'Match the following words to their right meanings';
+    }
     await updateGrammarQuestion(questionId, {
-      question_text: questionText.trim(),
+      question_text: finalQuestionText,
       points_full: points,
       question_image_url: questionImageUrl,
       image_crop_data: imageCropData,
@@ -191,8 +195,11 @@ export function GrammarQuestionEditPage() {
       setEditContextError('Points must be at least 1.');
       return false;
     }
-    if (question!.question_type === 'typing' && !questionText.trim()) {
-      setEditContextError('Enter the Indonesian sentence students will hear.');
+    const needsText = ['mcq', 'fill_in_blank', 'typing'].includes(question!.question_type);
+    if (needsText && !questionText.trim()) {
+      setEditContextError(
+        question!.question_type === 'typing' ? 'Enter the Indonesian sentence students will hear.' : 'Question text is required.'
+      );
       return false;
     }
     return true;
@@ -363,7 +370,7 @@ export function GrammarQuestionEditPage() {
                 ? 'Indonesian sentence to dictate'
                 : 'Question Text'
           }
-          required={question.question_type === 'fill_in_blank' || question.question_type === 'typing'}
+          required={['mcq', 'fill_in_blank', 'typing'].includes(question.question_type)}
           error={
             question.question_type === 'fill_in_blank'
               ? fillBlankSentenceError || undefined
@@ -377,6 +384,7 @@ export function GrammarQuestionEditPage() {
             onChange={(e) => {
               setQuestionText(e.target.value);
               if (fillBlankSentenceError) setFillBlankSentenceError('');
+              if (editContextError) setEditContextError('');
             }}
             placeholder={
               question.question_type === 'fill_in_blank'
@@ -387,7 +395,7 @@ export function GrammarQuestionEditPage() {
                     ? 'Selamat pagi'
                     : 'Question text'
             }
-            required={question.question_type === 'fill_in_blank' || question.question_type === 'typing'}
+            required={['mcq', 'fill_in_blank', 'typing'].includes(question.question_type)}
           />
         </FormField>
 

@@ -14,7 +14,7 @@ import {
   createGrammarTypingData,
   updateGrammarTypingDataAudioUrl,
 } from '../../lib/api.grammar';
-import { FormField, Input, Button } from '../../components/FormField';
+import { FormField, Input } from '../../components/FormField';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { ImageUploader } from '../../components/ImageUploader';
 import { McqForm } from '../questions/forms/McqForm';
@@ -57,7 +57,11 @@ export function GrammarQuestionCreatePage() {
 
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
-    if (type === 'construct_sentence') {
+    if (type === 'match_pairs') {
+      setQuestionText('Match the following words to their right meanings');
+    } else if (type === 'typing') {
+      setQuestionText('');
+    } else if (type === 'construct_sentence') {
       setQuestionText('Arrange the words to form a meaningful sentence');
     } else {
       setQuestionText('');
@@ -75,8 +79,9 @@ export function GrammarQuestionCreatePage() {
       setCommonSaveError('Points must be at least 1.');
       return false;
     }
-    if (selectedType === 'typing' && !questionText.trim()) {
-      setCommonSaveError('Enter the Indonesian sentence students will hear.');
+    const needsText = ['mcq', 'fill_in_blank', 'typing'].includes(selectedType!);
+    if (needsText && !questionText.trim()) {
+      setCommonSaveError(selectedType === 'typing' ? 'Enter the Indonesian sentence students will hear.' : 'Question text is required.');
       return false;
     }
     return true;
@@ -84,10 +89,14 @@ export function GrammarQuestionCreatePage() {
 
   const createBaseQuestion = async () => {
     const existing = await getGrammarQuestions(topicId);
+    let finalQuestionText = questionText.trim();
+    if (selectedType === 'match_pairs' && !finalQuestionText) {
+      finalQuestionText = 'Match the following words to their right meanings';
+    }
     return createGrammarQuestion({
       grammar_topic_id: topicId,
       question_type: selectedType!,
-      question_text: questionText.trim(),
+      question_text: finalQuestionText,
       order_number: existing.length + 1,
       points_full: points,
       question_image_url: questionImageUrl,
@@ -283,10 +292,10 @@ export function GrammarQuestionCreatePage() {
             {typeOptions.find((t) => t.value === selectedType)!.label}
           </div>
 
-          <div className="space-y-4 rounded-lg border border-gray-200 p-4">
+          <div className="space-y-4">
             <FormField
               label={selectedType === 'typing' ? 'Indonesian sentence to dictate' : 'Question Text'}
-              required={selectedType === 'fill_in_blank' || selectedType === 'typing'}
+              required={['mcq', 'construct_sentence', 'fill_in_blank', 'typing'].includes(selectedType!)}
               error={selectedType === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
             >
               <Input
@@ -298,14 +307,18 @@ export function GrammarQuestionCreatePage() {
                 }}
                 placeholder={
                   selectedType === 'fill_in_blank'
-                    ? 'Sentence with blank, e.g. Saya ___ nasi goreng'
+                    ? 'e.g. Saya ___ nasi goreng'
                     : selectedType === 'construct_sentence'
                       ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
                       : selectedType === 'typing'
                         ? 'Selamat pagi'
-                        : 'Enter question text'
+                        : selectedType === 'mcq'
+                          ? 'Translate the word "apple" into Indonesian.'
+                          : selectedType === 'match_pairs'
+                            ? 'Match the following words to their right meanings'
+                            : ''
                 }
-                required={selectedType === 'fill_in_blank' || selectedType === 'typing'}
+                required={['mcq', 'fill_in_blank', 'typing'].includes(selectedType!)}
               />
             </FormField>
 
@@ -349,12 +362,6 @@ export function GrammarQuestionCreatePage() {
             </div>
           </div>
 
-          <div className="flex justify-start">
-            <Button variant="secondary" type="button" onClick={() => setStep('type')}>
-              Back
-            </Button>
-          </div>
-
           {commonSaveError && <p className="text-sm text-red-600">{commonSaveError}</p>}
 
           {selectedType === 'typing' && (
@@ -367,19 +374,26 @@ export function GrammarQuestionCreatePage() {
             />
           )}
 
-          {selectedType === 'mcq' && <McqForm onSave={handleMcqSave} />}
+          {selectedType === 'mcq' && (
+            <McqForm onSave={handleMcqSave} onBack={() => setStep('type')} />
+          )}
           {selectedType === 'fill_in_blank' && (
             <FillInBlankForm
               onSave={handleFillInBlankSave}
               blankSentence={questionText}
               onBlankSentenceError={(msg) => setFillBlankSentenceError(msg ?? '')}
+              onBack={() => setStep('type')}
             />
           )}
           {selectedType === 'construct_sentence' && (
-            <ConstructSentenceForm onSave={handleConstructSentenceSave} />
+            <ConstructSentenceForm onSave={handleConstructSentenceSave} onBack={() => setStep('type')} />
           )}
-          {selectedType === 'match_pairs' && <MatchPairsForm onSave={handleMatchPairsSave} />}
-          {selectedType === 'typing' && <TypingForm onSave={handleTypingSave} dictationText={questionText} />}
+          {selectedType === 'match_pairs' && (
+            <MatchPairsForm onSave={handleMatchPairsSave} onBack={() => setStep('type')} />
+          )}
+          {selectedType === 'typing' && (
+            <TypingForm onSave={handleTypingSave} dictationText={questionText} onBack={() => setStep('type')} />
+          )}
         </div>
       )}
     </div>

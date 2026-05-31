@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import type { GrammarTopic, GrammarQuestion, QuestionType } from '@repo/shared';
 import {
@@ -25,6 +25,17 @@ const TYPE_BADGES: Record<QuestionType, { label: string; color: string }> = {
   typing: { label: 'Typing', color: '#ef4444' },
 };
 
+function normalizeExplanationHtml(html: string): string | null {
+  const clean = DOMPurify.sanitize(html, { USE_PROFILES: { html: true } }).trim();
+  if (!clean) return null;
+
+  const container = document.createElement('div');
+  container.innerHTML = clean;
+  const text = (container.textContent ?? '').replace(/\u00a0/g, ' ').trim();
+
+  return text ? clean : null;
+}
+
 export function GrammarTopicDetailPage() {
   const { topicId: topicIdStr } = useParams<{ topicId: string }>();
   const navigate = useNavigate();
@@ -40,25 +51,28 @@ export function GrammarTopicDetailPage() {
   const [savingExplanation, setSavingExplanation] = useState(false);
   const [explanationSaved, setExplanationSaved] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
+  const load = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const [t, qs] = await Promise.all([getGrammarTopic(topicId), getGrammarQuestions(topicId)]);
       setTopic(t);
       setExplanationHtml(t.explanation_html ?? '');
       setQuestions(qs);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
-  };
+  }, [topicId]);
 
-  useEffect(() => { load(); }, [topicId]);
+  useEffect(() => { load(); }, [load]);
 
   const handleSaveExplanation = async () => {
     if (!topic) return;
     setSavingExplanation(true);
     try {
-      await updateGrammarTopic(topic.id, { explanation_html: explanationHtml });
+      await updateGrammarTopic(topic.id, {
+        explanation_html: normalizeExplanationHtml(explanationHtml),
+      });
+      await load(false);
       setExplanationSaved(true);
       setTimeout(() => {
         setExplanationSaved(false);
@@ -84,6 +98,8 @@ export function GrammarTopicDetailPage() {
   if (loading) return <p className="text-gray-500">Loading…</p>;
   if (!topic) return <p className="text-gray-500">Topic not found.</p>;
 
+  const topicExplanationHtml = normalizeExplanationHtml(topic.explanation_html ?? '');
+
   return (
     <div>
       <Breadcrumbs
@@ -103,7 +119,7 @@ export function GrammarTopicDetailPage() {
           <p className="text-sm font-semibold text-gray-700">Grammar Explanation</p>
         </div>
 
-        {topic.explanation_html ? (
+        {topicExplanationHtml ? (
           <button
             onClick={() => setExplanationModalOpen(true)}
             className="group relative w-full overflow-hidden rounded-xl border border-gray-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-300 hover:shadow-md"
@@ -121,7 +137,7 @@ export function GrammarTopicDetailPage() {
 
             <div
               className="prose prose-sm prose-blue max-w-none text-gray-600 line-clamp-4"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(topic.explanation_html) }}
+              dangerouslySetInnerHTML={{ __html: topicExplanationHtml }}
             />
           </button>
         ) : (
