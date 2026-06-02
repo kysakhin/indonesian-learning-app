@@ -4,12 +4,12 @@
   "version": "1.0.0",
   "scripts": {
     "start": "APP_ENV=development expo start",
-    "start:prod": "APP_ENV=production expo start",
+    "start:prod": "APP_ENV=prod expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "APP_ENV=development expo start --android",
-    "android:prod": "APP_ENV=production expo start --android",
+    "android:prod": "APP_ENV=prod expo start --android",
     "ios": "APP_ENV=development expo start --ios",
-    "ios:prod": "APP_ENV=production expo start --ios",
+    "ios:prod": "APP_ENV=prod expo start --ios",
     "web": "APP_ENV=development expo start --web",
     "lint": "expo lint"
   },

@@ -5,8 +5,11 @@ import path from "path";
 // Load env file based on APP_ENV (defaults to "development")
 const APP_ENV = process.env.APP_ENV ?? "development";
 const envFile =
-  APP_ENV === "production" ? ".env.production" : ".env.development";
-dotenv.config({ path: path.resolve(__dirname, envFile) });
+  APP_ENV === "prod" ? ".env.prod" : ".env.development";
+dotenv.config({ 
+  path: path.resolve(__dirname, envFile),
+  override: true,
+});
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -59,6 +62,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     APP_ENV,
+    supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
+    supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
     eas: {
       projectId: "8a4a7286-1dde-40df-8825-ed41d793f811",
     },

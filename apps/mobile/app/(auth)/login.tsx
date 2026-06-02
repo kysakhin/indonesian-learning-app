@@ -69,7 +69,6 @@ export default function AuthScreen() {
     // }
 
     setLoading(false);
-    Alert.alert('Success', 'Account created! Check your email for a confirmation link.');
   };
 
   const handleSubmit = () => {

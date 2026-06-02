@@ -26,7 +26,7 @@ const emptyOption = (): Omit<CreateMcqOption, 'question_id'> => ({
 export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
   const [options, setOptions] = useState<Omit<CreateMcqOption, 'question_id'>[]>(
     initialOptions ?? [
-      { ...emptyOption(), order_number: 1, is_correct: true },
+      { ...emptyOption(), order_number: 1 },
       { ...emptyOption(), order_number: 2 },
     ]
   );

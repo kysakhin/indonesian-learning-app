@@ -21,7 +21,7 @@ function loadEnvironmentFiles(env: 'development' | 'production'): void {
   const roots = [APP_DIR, process.cwd()];
   for (const root of roots) {
     for (const filename of filenames) {
-      dotenv.config({ path: path.join(root, filename), override: false });
+      dotenv.config({ path: path.join(root, filename), override: true });
     }
   }
 }
