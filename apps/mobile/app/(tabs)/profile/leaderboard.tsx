@@ -56,7 +56,8 @@ function LeaderboardRow({ row }: { row: WeeklyLeaderboardRow }) {
           {row.name}
         </Text>
         {row.is_current_user ? (
-          <Text className="text-primary text-xs font-bold mt-0.5">You</Text>
+          /* You */
+          <Text className="text-primary text-xs font-bold mt-0.5">Jij</Text>
         ) : null}
       </View>
 
@@ -88,7 +89,8 @@ export default function WeeklyLeaderboardScreen() {
     if (error) {
       console.error('Error loading weekly leaderboard:', error);
       setRows([]);
-      setErrorMessage('Could not load the leaderboard right now.');
+      // Could not load the leaderboard right now.
+      setErrorMessage('Kan het klassement momenteel niet laden.');
     } else {
       setRows((data ?? []) as WeeklyLeaderboardRow[]);
     }
@@ -106,7 +108,8 @@ export default function WeeklyLeaderboardScreen() {
     <SafeAreaView className="flex-1 bg-bg" edges={['bottom']}>
       <Stack.Screen
         options={{
-          title: 'Leaderboard',
+          /* Leaderboard */
+          title: 'Klassement',
           headerShown: true,
           headerStyle: { backgroundColor: headerBackground },
           headerTintColor: headerText,
@@ -121,8 +124,10 @@ export default function WeeklyLeaderboardScreen() {
 
       <ScrollView className="flex-1" contentContainerClassName="px-6 py-8">
         <View className="mb-6">
-          <Text className="text-text-muted text-sm uppercase tracking-widest font-bold">This week</Text>
-          <Text className="text-3xl font-extrabold text-text-primary mt-1">Weekly leaderboard</Text>
+          {/* This week */}
+          <Text className="text-text-muted text-sm uppercase tracking-widest font-bold">Deze week</Text>
+          {/* Weekly leaderboard */}
+          <Text className="text-3xl font-extrabold text-text-primary mt-1">Wekelijks klassement</Text>
         </View>
 
         {loading ? (
@@ -136,9 +141,11 @@ export default function WeeklyLeaderboardScreen() {
         ) : rows.length === 0 ? (
           <View className="bg-surface border border-border rounded-[24px] p-6 items-center">
             <IconSymbol name="trophy.fill" size={34} color={primaryColor} />
-            <Text className="text-text-primary text-lg font-bold mt-3">No scores yet this week</Text>
+            {/* No scores yet this week */}
+            <Text className="text-text-primary text-lg font-bold mt-3">Nog geen scores deze week</Text>
+            {/* Complete a lesson or grammar topic to appear here. */}
             <Text className="text-text-muted text-center mt-2">
-              Complete a lesson or grammar topic to appear here.
+              Voltooi een les of grammatica-onderwerp om hier te verschijnen.
             </Text>
           </View>
         ) : (

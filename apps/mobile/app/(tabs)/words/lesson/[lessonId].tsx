@@ -34,7 +34,8 @@ export default function LessonWordsScreen() {
         void preloadAudioUrls(t.flatMap((x) => [x.term_audio_url, x.definition_audio_url]));
       } catch (e) {
         console.error("Error loading lesson terms:", e);
-        if (!cancelled) setError("Could not load words.");
+        // Could not load words.
+        if (!cancelled) setError("Kan woorden niet laden.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -47,8 +48,9 @@ export default function LessonWordsScreen() {
   }, [id]);
 
   const headerText = useMemo(() => {
-    if (loading) return "Lesson words";
-    return `Lesson words (${terms.length})`;
+    // Lesson words
+    if (loading) return "Leswoorden";
+    return `Leswoorden (${terms.length})`;
   }, [loading, terms.length]);
 
   const renderItem = ({ item }: { item: TermCard }) => {
@@ -84,7 +86,8 @@ export default function LessonWordsScreen() {
       <View className="px-4 pt-2 pb-3 flex-row items-center justify-between">
         <TouchableOpacity onPress={() => router.back()} className="flex-row items-center" activeOpacity={0.7}>
           <IconSymbol name="chevron.left" size={18} color={mutedColor} />
-          <Text className="text-text-muted text-sm ml-1">Back</Text>
+          {/* Back */}
+          <Text className="text-text-muted text-sm ml-1">Terug</Text>
         </TouchableOpacity>
       </View>
 
@@ -96,12 +99,14 @@ export default function LessonWordsScreen() {
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-text-primary font-semibold mb-2">{error}</Text>
           <TouchableOpacity className="bg-primary rounded-xl px-5 py-3" onPress={() => router.back()}>
-            <Text className="text-white font-bold">Go Back</Text>
+            {/* Go Back */}
+            <Text className="text-white font-bold">Ga terug</Text>
           </TouchableOpacity>
         </View>
       ) : terms.length === 0 ? (
         <View className="flex-1 items-center justify-center px-6">
-          <Text className="text-text-muted text-base text-center">No words available yet.</Text>
+          {/* No words available yet. */}
+          <Text className="text-text-muted text-base text-center">Nog geen woorden beschikbaar.</Text>
         </View>
       ) : (
         <FlatList

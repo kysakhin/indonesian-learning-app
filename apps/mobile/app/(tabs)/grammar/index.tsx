@@ -152,8 +152,8 @@ export default function GrammarScreen() {
 
   const getStatusLabel = (topic: TopicWithProgress) => {
     if (!topic.progress || topic.progress.status === "not_started") return null;
-    if (topic.progress.status === "completed") return "✓ Completed";
-    return "In progress";
+    if (topic.progress.status === "completed") return "✓ Voltooid"; // ✓ Completed
+    return "Bezig"; // In progress
   };
 
   const getStatusColor = (topic: TopicWithProgress) => {
@@ -165,14 +165,17 @@ export default function GrammarScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <ScrollView className="flex-1" contentContainerClassName="px-4 py-6">
-        <Text className="heading-1 mb-2">Grammar</Text>
+        {/* Grammar */}
+        <Text className="heading-1 mb-2">Grammatica</Text>
         <Text className={`body-text ${allCompleted ? 'mb-3' : 'mb-6'}`}>
-          Learn Indonesian grammar rules and practise with exercises.
+          {/* Learn Indonesian grammar rules and practise with exercises. */}
+          Leer Indonesische grammaticaregels en oefen met opdrachten.
         </Text>
 
         {allCompleted && (
           <Text className="text-sm font-semibold text-primary mb-5">
-            You've reached the end — feel free to go back and revise.
+            {/* You've reached the end — feel free to go back and revise. */}
+            Je hebt het einde bereikt — ga gerust terug om te herhalen.
           </Text>
         )}
 
@@ -180,7 +183,8 @@ export default function GrammarScreen() {
           <ActivityIndicator className="mt-10" size="large" />
         ) : topics.length === 0 ? (
           <View className="card items-center py-10">
-            <Text className="text-text-muted text-base">No grammar topics yet.</Text>
+            {/* No grammar topics yet. */}
+            <Text className="text-text-muted text-base">Nog geen grammatica-onderwerpen.</Text>
           </View>
         ) : (
           topics.map((topic) => {
@@ -202,7 +206,8 @@ export default function GrammarScreen() {
                         <View className="bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1 flex-row items-center">
                           <IconSymbol name="star.fill" size={10} color="#0D9488" />
                           <Text className="text-primary text-[10px] font-bold uppercase tracking-widest ml-1">
-                            {isFirstTime ? 'Start Here' : 'Continue Here'}
+                            {/* Start Here / Continue Here */}
+                            {isFirstTime ? 'Start hier' : 'Ga hier verder'}
                           </Text>
                         </View>
                       </View>
@@ -210,9 +215,10 @@ export default function GrammarScreen() {
                     <Text className="text-lg font-bold text-text-primary">{topic.name}</Text>
                     {topic.questionCount > 0 && (
                       <Text className="text-xs text-text-muted mt-0.5">
-                        {topic.questionCount} question{topic.questionCount !== 1 ? "s" : ""}
+                        {/* questions */}
+                        {topic.questionCount} vraag{topic.questionCount !== 1 ? "en" : ""}
                         {topic.progress?.xp_earned
-                          ? ` · ${topic.progress.xp_earned} XP earned`
+                          ? ` · ${topic.progress.xp_earned} XP verdiend` // XP earned
                           : ""}
                       </Text>
                     )}

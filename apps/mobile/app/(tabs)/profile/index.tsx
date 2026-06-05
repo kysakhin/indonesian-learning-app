@@ -307,7 +307,8 @@ export default function ProfileScreen() {
             )}
           </View>
           <Text className="text-3xl font-extrabold text-text-primary tracking-tight">
-            {profile?.name || 'Learner'}
+            {/* Learner */}
+            {profile?.name || 'Leerder'}
           </Text>
           <Text className="text-sm font-bold text-text-muted mt-1">
             {profile?.email || session?.user?.email}
@@ -322,7 +323,8 @@ export default function ProfileScreen() {
             className="flex-1 bg-surface border border-border rounded-[20px] py-4 items-center justify-center shadow-sm shadow-black/5 flex-row"
           >
             <IconSymbol name="pencil" color={colorScheme === 'dark' ? '#9CA3AF' : '#6B7280'} size={20} />
-            <Text className="text-text-primary font-bold text-sm ml-2">Edit Profile</Text>
+            {/* Edit Profile */}
+            <Text className="text-text-primary font-bold text-sm ml-2">Profiel bewerken</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -330,18 +332,21 @@ export default function ProfileScreen() {
             activeOpacity={0.8}
             className="flex-1 bg-error/10 border border-error/20 rounded-[20px] py-4 items-center justify-center shadow-sm shadow-black/5 flex-row"
           >
-            <Text className="text-error font-bold text-sm ml-2">Sign Out</Text>
+            {/* Sign Out */}
+            <Text className="text-error font-bold text-sm ml-2">Uitloggen</Text>
           </TouchableOpacity>
         </View>
 
-        <Text className="text-lg font-bold text-text-primary mb-4">Performance</Text>
+        {/* Performance */}
+        <Text className="text-lg font-bold text-text-primary mb-4">Prestaties</Text>
 
         {/* Stats Grid */}
         <View className="flex-row gap-4 mb-8">
           <View className="flex-1 bg-surface border border-border rounded-[28px] p-5 items-center justify-center shadow-sm shadow-black/5 aspect-square">
             <IconSymbol name="star.fill" size={32} color={primaryColor} />
             <Text className="text-3xl font-black text-text-primary mt-2">{profile?.total_xp ?? 0}</Text>
-            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Total XP</Text>
+            {/* Total XP */}
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Totaal XP</Text>
           </View>
 
           <View className="flex-1 bg-surface border border-border rounded-[28px] p-5 items-center justify-center shadow-sm shadow-black/5 aspect-square">
@@ -349,13 +354,15 @@ export default function ProfileScreen() {
             <Text className="text-3xl font-black text-text-primary mt-2">
               {calculateActiveDisplayStreak(profile?.current_streak, profile?.last_activity_date)}
             </Text>
-            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Day Streak</Text>
+            {/* Day Streak */}
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Dagenreeks</Text>
           </View>
 
           <View className="flex-1 bg-surface border border-border rounded-[28px] p-5 items-center justify-center shadow-sm shadow-black/5 aspect-square">
             <IconSymbol name="flame.fill" size={32} color={mutedColor} />
             <Text className="text-3xl font-black text-text-primary mt-2">{profile?.longest_streak ?? 0}</Text>
-            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Best Streak</Text>
+            {/* Best Streak */}
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Beste reeks</Text>
           </View>
         </View>
 
@@ -369,31 +376,36 @@ export default function ProfileScreen() {
               <IconSymbol name="trophy.fill" size={26} color={primaryColor} />
             </View>
             <View className="flex-1">
-              <Text className="text-text-primary text-base font-extrabold">Weekly leaderboard</Text>
+              {/* Weekly leaderboard */}
+              <Text className="text-text-primary text-base font-extrabold">Wekelijks klassement</Text>
               <Text className="text-text-muted text-sm mt-1">
+                {/* Rank X · Y XP this week / Complete a lesson or grammar topic to join this week */}
                 {weeklyLeaderboardRow
-                  ? `Rank ${weeklyLeaderboardRow.rank} · ${weeklyLeaderboardRow.weekly_xp} XP this week`
-                  : 'Complete a lesson or grammar topic to join this week'}
+                  ? `Rang ${weeklyLeaderboardRow.rank} · ${weeklyLeaderboardRow.weekly_xp} XP deze week`
+                  : 'Voltooi een les of grammatica-onderwerp om deze week mee te doen'}
               </Text>
             </View>
             <IconSymbol name="chevron.right" size={22} color={mutedColor} />
           </View>
         </TouchableOpacity>
 
-        <Text className="text-lg font-bold text-text-primary mb-4">Study Progress</Text>
+        {/* Study Progress */}
+        <Text className="text-lg font-bold text-text-primary mb-4">Studievoortgang</Text>
         
         {/* Progress Grid */}
         <View className="flex-row gap-4 mb-4">
           <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
             <IconSymbol name="book.fill" color={primaryColor} size={32} />
             <Text className="text-3xl font-black text-text-primary mt-3">{stats.lessonsCompleted}</Text>
-            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Lessons{'\n'}Done</Text>
+            {/* Lessons Done */}
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Lessen{'\n'}Klaar</Text>
           </View>
 
           <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
             <IconSymbol name="pencil" color={mutedColor} size={32} />
             <Text className="text-3xl font-black text-text-primary mt-3">{stats.lessonsInProgress}</Text>
-            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Lessons{'\n'}Active</Text>
+            {/* Lessons Active */}
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Lessen{'\n'}Actief</Text>
           </View>
         </View>
 
@@ -401,18 +413,21 @@ export default function ProfileScreen() {
           <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
             <IconSymbol name="character.book.closed.fill" color={primaryColor} size={32} />
             <Text className="text-3xl font-black text-text-primary mt-3">{stats.grammarCompleted}</Text>
-            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Grammar{'\n'}Done</Text>
+            {/* Grammar Done */}
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Grammatica{'\n'}Klaar</Text>
           </View>
 
           <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
             <IconSymbol name="square.grid.2x2.fill" color={mutedColor} size={32} />
             <Text className="text-3xl font-black text-text-primary mt-3">{stats.grammarInProgress}</Text>
-            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Grammar{'\n'}Active</Text>
+            {/* Grammar Active */}
+            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Grammatica{'\n'}Actief</Text>
           </View>
         </View>
 
         {/* Recent History Graph */}
-        <Text className="text-lg font-bold text-text-primary mb-4">XP History</Text>
+        {/* XP History */}
+        <Text className="text-lg font-bold text-text-primary mb-4">XP-geschiedenis</Text>
         <View className="flex-row justify-between items-center mb-4">
           <View className="flex-1 flex-row bg-surface rounded-2xl p-1.5 border border-border shadow-sm shadow-black/5">
             {(['7d', '1m', '3m', '6m'] as const).map((r) => (

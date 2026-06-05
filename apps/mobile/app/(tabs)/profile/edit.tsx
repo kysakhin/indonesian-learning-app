@@ -78,7 +78,8 @@ export default function EditProfileScreen() {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission required', 'Please allow access to your photo library to change your profile picture.');
+        // Permission required / Please allow access to your photo library to change your profile picture.
+        Alert.alert('Toestemming vereist', 'Geef toegang tot je fotobibliotheek om je profielfoto te wijzigen.');
         return;
       }
 
@@ -95,7 +96,8 @@ export default function EditProfileScreen() {
       }
     } catch (error) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', 'Failed to pick image.');
+      // Error / Failed to pick image.
+      Alert.alert('Fout', 'Kiezen van afbeelding mislukt.');
     }
   };
 
@@ -138,7 +140,8 @@ export default function EditProfileScreen() {
     } catch (error: unknown) {
       console.error('Error saving profile:', error);
       const message = error instanceof Error ? error.message : 'Failed to save profile.';
-      Alert.alert('Error', message);
+      // Error
+      Alert.alert('Fout', message);
     } finally {
       setSaving(false);
     }
@@ -156,14 +159,16 @@ export default function EditProfileScreen() {
     <SafeAreaView className="flex-1 bg-bg" edges={['bottom']}>
       <Stack.Screen
         options={{
-          title: 'Edit Profile',
+          /* Edit Profile */
+          title: 'Profiel bewerken',
           headerShown: true,
           headerStyle: { backgroundColor: colorScheme === 'dark' ? '#0C1716' : '#F6FAF9' },
           headerTintColor: colorScheme === 'dark' ? '#E0F2F1' : '#134E4A',
           headerShadowVisible: false,
           headerLeft: () => (
             <TouchableOpacity onPress={() => router.back()} className="mr-4">
-              <Text className="text-primary font-bold text-base">Cancel</Text>
+              {/* Cancel */}
+              <Text className="text-primary font-bold text-base">Annuleren</Text>
             </TouchableOpacity>
           ),
         }}
@@ -189,21 +194,25 @@ export default function EditProfileScreen() {
                   </Text>
                 )}
                 <View className="absolute bottom-0 w-full bg-black/40 py-1.5 items-center">
-                  <Text className="text-white text-[10px] font-bold uppercase tracking-wider">Edit</Text>
+                  {/* Edit */}
+                  <Text className="text-white text-[10px] font-bold uppercase tracking-wider">Bewerk</Text>
                 </View>
               </View>
             </TouchableOpacity>
-            <Text className="text-sm text-text-muted mt-2">Tap to change profile picture</Text>
+            {/* Tap to change profile picture */}
+            <Text className="text-sm text-text-muted mt-2">Tik om profielfoto te wijzigen</Text>
           </View>
 
           {/* Form Section */}
           <View className="mb-6">
-            <Text className="text-sm font-bold text-text-secondary mb-2 uppercase tracking-widest">Name</Text>
+            {/* Name */}
+            <Text className="text-sm font-bold text-text-secondary mb-2 uppercase tracking-widest">Naam</Text>
             <TextInput
               className="bg-surface border border-border text-text-primary rounded-2xl px-5 py-4 text-base font-medium shadow-sm shadow-black/5"
               value={name}
               onChangeText={setName}
-              placeholder="Your name"
+              /* Your name */
+              placeholder="Jouw naam"
               placeholderTextColor={colorScheme === 'dark' ? '#6B7280' : '#9CA3AF'}
               autoCapitalize="words"
               autoCorrect={false}
@@ -219,7 +228,8 @@ export default function EditProfileScreen() {
             {saving ? (
               <ActivityIndicator color="white" />
             ) : (
-              <Text className="text-white font-bold text-lg">Save Changes</Text>
+              /* Save Changes */
+              <Text className="text-white font-bold text-lg">Wijzigingen opslaan</Text>
             )}
           </TouchableOpacity>
         </ScrollView>

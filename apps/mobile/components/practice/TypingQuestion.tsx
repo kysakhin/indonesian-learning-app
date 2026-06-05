@@ -104,7 +104,8 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
     <View className="flex-1 justify-between flex-col">
       <View>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-          Type what you hear
+          {/* Type what you hear */}
+          Typ wat je hoort
         </Text>
 
         {/* Large audio play button */}
@@ -116,7 +117,8 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
             >
               <IconSymbol name="speaker.wave.3.fill" size={48} color="white" />
             </TouchableOpacity>
-            <Text className="mt-4 text-text-muted">Tap to replay</Text>
+            {/* Tap to replay */}
+            <Text className="mt-4 text-text-muted">Tik om opnieuw af te spelen</Text>
           </View>
         )}
 
@@ -130,7 +132,8 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
           }`}
           value={answer}
           onChangeText={(text) => { if (!isChecking) setAnswer(text); }}
-          placeholder="Type in Indonesian"
+          // Type in Indonesian
+          placeholder="Typ in het Indonesisch"
           placeholderTextColor="#9CA3AF"
           autoCapitalize="none"
           editable={!isChecking}
@@ -139,7 +142,8 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
 
         {isChecking && !isCorrect && wrongAttempts >= 3 && (
           <View className="mt-4 bg-surface p-4 rounded-xl border border-border">
-            <Text className="text-text-muted text-sm mb-1">Correct Answer:</Text>
+            {/* Correct Answer: */}
+            <Text className="text-text-muted text-sm mb-1">Juiste antwoord:</Text>
             <View className="flex-row items-center">
               <Text className="text-success text-xl font-bold flex-1">
                 {data.correct_indonesian}
@@ -164,11 +168,13 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
             />
             <View className="ml-3 flex-1">
               <Text className={`font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
-                {isCorrect ? "Correct!" : "Try again"}
+                {/* Correct! / Try again */}
+                {isCorrect ? "Goed!" : "Probeer het opnieuw"}
               </Text>
               {!isCorrect && wrongAttempts < 3 && (
                 <Text className="text-error mt-1">
-                  Answer will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
+                  {/* Answer will be revealed in {x} more tries. */}
+                  Het antwoord wordt onthuld over {3 - wrongAttempts} {3 - wrongAttempts === 1 ? 'poging' : 'pogingen'}.
                 </Text>
               )}
             </View>
@@ -189,7 +195,8 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
           onPress={handleCheck}
         >
           <Text className={`font-bold text-lg ${answer.trim() !== "" ? "text-white" : "text-text-muted"}`}>
-            {isChecking ? (isCorrect ? "Continue" : "Got it") : "Check Answer"}
+            {/* Continue / Got it / Check Answer */}
+            {isChecking ? (isCorrect ? "Verdergaan" : "Begrepen") : "Controleer antwoord"}
           </Text>
         </TouchableOpacity>
       </View>

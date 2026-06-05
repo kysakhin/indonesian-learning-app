@@ -73,7 +73,8 @@ export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer }:
     <View className="flex-1 flex-col">
       <ScrollView className="flex-1" contentContainerClassName="pb-6" showsVerticalScrollIndicator={false}>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-          {question.question_text || "Select the correct answer"}
+          {/* Select the correct answer */}
+          {question.question_text || "Kies het juiste antwoord"}
         </Text>
 
         <View className="flex-row flex-wrap content-start items-start -mx-1.5">
@@ -147,16 +148,19 @@ export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer }:
             />
             <View className="ml-3 flex-1">
               <Text className={`font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
-                {isCorrect ? "Correct!" : "Not quite, try again."}
+                {/* Correct! / Not quite, try again. */}
+                {isCorrect ? "Goed!" : "Niet helemaal, probeer het opnieuw."}
               </Text>
               {!isCorrect && wrongAttempts < 3 && (
                 <Text className="text-error mt-1">
-                  Answer will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
+                  {/* Answer will be revealed in {x} more tries. */}
+                  Het antwoord wordt onthuld over {3 - wrongAttempts} {3 - wrongAttempts === 1 ? 'poging' : 'pogingen'}.
                 </Text>
               )}
               {!isCorrect && wrongAttempts >= 3 && (
                 <Text className="text-error mt-1 font-medium">
-                  The correct answer is highlighted above.
+                  {/* The correct answer is highlighted above. */}
+                  Het juiste antwoord is hierboven gemarkeerd.
                 </Text>
               )}
             </View>
@@ -169,7 +173,8 @@ export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer }:
           onPress={handleCheck}
         >
           <Text className={`font-bold text-lg ${selectedOptionId !== null ? "text-white" : "text-text-muted"}`}>
-            {isChecking ? (isCorrect ? "Continue" : "Got it") : "Check Answer"}
+            {/* Continue / Got it / Check Answer */}
+            {isChecking ? (isCorrect ? "Verdergaan" : "Begrepen") : "Controleer antwoord"}
           </Text>
         </TouchableOpacity>
       </View>

@@ -103,7 +103,8 @@ export default function GrammarTopicScreen() {
           }
         }
       } catch {
-        if (!cancelled) setError("Could not load this topic.");
+        // Could not load this topic.
+        if (!cancelled) setError("Kan dit onderwerp niet laden.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -162,9 +163,11 @@ export default function GrammarTopicScreen() {
   if (error || !topic) {
     return (
       <SafeAreaView className="flex-1 bg-bg items-center justify-center px-6">
-        <Text className="text-text-primary font-semibold mb-4">{error ?? "Topic not found."}</Text>
+        {/* Topic not found. */}
+        <Text className="text-text-primary font-semibold mb-4">{error ?? "Onderwerp niet gevonden."}</Text>
         <TouchableOpacity className="bg-primary rounded-xl px-5 py-3" onPress={() => router.back()}>
-          <Text className="text-white font-bold">Go Back</Text>
+          {/* Go Back */}
+          <Text className="text-white font-bold">Ga terug</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -178,7 +181,8 @@ export default function GrammarTopicScreen() {
       <View className="px-4 pt-2 pb-1 flex-row items-center">
         <TouchableOpacity onPress={() => router.back()} className="flex-row items-center" activeOpacity={0.7}>
           <IconSymbol name="chevron.left" size={18} color={mutedColor} />
-          <Text className="text-text-muted text-sm ml-1">Grammar</Text>
+          {/* Grammar */}
+          <Text className="text-text-muted text-sm ml-1">Grammatica</Text>
         </TouchableOpacity>
       </View>
 
@@ -198,7 +202,8 @@ export default function GrammarTopicScreen() {
       >
         {/* Header */}
         <Text className="text-xs font-semibold text-primary uppercase tracking-wider mb-1 mt-2">
-          Grammar Topic
+          {/* Grammar Topic */}
+          Grammatica-onderwerp
         </Text>
         <Text className="text-2xl font-bold text-text-primary mb-4">{topic.name}</Text>
 
@@ -214,7 +219,8 @@ export default function GrammarTopicScreen() {
           </View>
         ) : (
           <View className="bg-surface border border-border rounded-2xl p-4 mb-6 items-center">
-            <Text className="text-text-muted text-sm">No explanation written yet.</Text>
+            {/* No explanation written yet. */}
+            <Text className="text-text-muted text-sm">Nog geen uitleg geschreven.</Text>
           </View>
         )}
 
@@ -230,12 +236,14 @@ export default function GrammarTopicScreen() {
             onPress={() => router.push(`/(tabs)/grammar/practice/${id}` as any)}
           >
             <Text className="text-white font-bold text-base">
-              {hasStarted ? 'Continue Quiz' : 'Start Quiz'} · {questionCount} question{questionCount !== 1 ? "s" : ""}
+              {/* Start Quiz / Continue Quiz / questions */}
+              {hasStarted ? 'Verdergaan' : 'Start Quiz'} · {questionCount} vraag{questionCount !== 1 ? "en" : ""}
             </Text>
           </TouchableOpacity>
         ) : (
           <View className="bg-surface border border-border rounded-2xl py-4 items-center mb-4">
-            <Text className="text-text-muted">No practice questions yet.</Text>
+            {/* No practice questions yet. */}
+            <Text className="text-text-muted">Nog geen oefenvragen.</Text>
           </View>
         )}
       </Animated.ScrollView>
@@ -256,7 +264,8 @@ export default function GrammarTopicScreen() {
             onPress={() => router.push(`/(tabs)/grammar/practice/${id}` as any)}
           >
             <Text className="text-white font-bold text-base">
-              {hasStarted ? 'Continue Quiz' : 'Start Quiz'} · {questionCount} question{questionCount !== 1 ? "s" : ""}
+              {/* Start Quiz / Continue Quiz / questions */}
+              {hasStarted ? 'Verdergaan' : 'Start Quiz'} · {questionCount} vraag{questionCount !== 1 ? "en" : ""}
             </Text>
           </TouchableOpacity>
         </Animated.View>

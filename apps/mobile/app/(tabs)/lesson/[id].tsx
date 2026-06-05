@@ -72,7 +72,8 @@ export default function LessonPracticeSession() {
 
       if (error) {
         console.error("Error fetching questions:", error);
-        Alert.alert("Error", "Could not load lesson questions");
+        // Could not load lesson questions
+        Alert.alert("Fout", "Kan lesvragen niet laden");
       } else if (data) {
         // Data casting can be tricky here, since Supabase returns arrays for one-to-one sometimes
         // But the shared types expect objects for one-to-one (fill_in_blank_data, typing_data). 
@@ -190,7 +191,8 @@ export default function LessonPracticeSession() {
 
   const finishLesson = async () => {
     if (!userId) {
-      alert("Session error. Please log in again");
+      // Session error. Please log in again
+      alert("Sessiefout. Log opnieuw in");
       return;
     }
 
@@ -221,7 +223,8 @@ export default function LessonPracticeSession() {
         });
 
       if (upsertError) {
-        alert("Error saving progress");
+        // Error saving progress
+        alert("Fout bij opslaan van voortgang");
         return;
       }
 
@@ -283,12 +286,14 @@ export default function LessonPracticeSession() {
       default:
         return (
           <View className="flex-1 mt-4">
-            <Text className="text-text-primary text-xl font-bold mb-4">Unsupported Question Type</Text>
+            {/* Unsupported Question Type */}
+            <Text className="text-text-primary text-xl font-bold mb-4">Niet-ondersteund vraagtype</Text>
             <TouchableOpacity
               className="bg-primary rounded-xl py-4 items-center mt-auto mb-6"
               onPress={onContinue}
             >
-              <Text className="text-white font-bold text-base">Skip / Next</Text>
+              {/* Skip / Next */}
+              <Text className="text-white font-bold text-base">Overslaan / Volgende</Text>
             </TouchableOpacity>
           </View>
         );
@@ -306,12 +311,14 @@ export default function LessonPracticeSession() {
   if (questions.length === 0) {
     return (
       <SafeAreaView className="flex-1 bg-bg items-center justify-center p-6">
-        <Text className="text-text-primary text-center mb-4">No questions found for this lesson.</Text>
+        {/* No questions found for this lesson. */}
+        <Text className="text-text-primary text-center mb-4">Geen vragen gevonden voor deze les.</Text>
         <TouchableOpacity
           className="bg-primary rounded-xl py-3 px-6"
           onPress={() => router.back()}
         >
-          <Text className="text-white font-bold">Go Back</Text>
+          {/* Go Back */}
+          <Text className="text-white font-bold">Ga terug</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -322,8 +329,10 @@ export default function LessonPracticeSession() {
       <SafeAreaView className="flex-1 bg-bg p-6 items-center justify-center">
         <View className="mb-8 items-center">
           <IconSymbol name="checkmark.seal.fill" size={80} color="#10B981" />
-          <Text className="heading-1 mt-4 text-center">Lesson Complete!</Text>
-          <Text className="text-text-muted mt-2 text-center text-lg">You earned {xp} XP</Text>
+          {/* Lesson Complete! */}
+          <Text className="heading-1 mt-4 text-center">Les voltooid!</Text>
+          {/* You earned {xp} XP */}
+          <Text className="text-text-muted mt-2 text-center text-lg">Je hebt {xp} XP verdiend</Text>
         </View>
 
         {saving ? (
@@ -333,7 +342,8 @@ export default function LessonPracticeSession() {
             className="bg-primary rounded-xl w-full py-4 items-center"
             onPress={() => router.back()}
           >
-            <Text className="text-white font-bold text-lg">Continue</Text>
+            {/* Continue */}
+            <Text className="text-white font-bold text-lg">Verdergaan</Text>
           </TouchableOpacity>
         )}
       </SafeAreaView>

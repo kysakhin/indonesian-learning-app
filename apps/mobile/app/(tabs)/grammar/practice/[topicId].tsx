@@ -67,7 +67,8 @@ export default function GrammarPracticeSession() {
         .select("name")
         .eq("id", id)
         .single();
-      setTopicName(topicData?.name ?? "Grammar Practice");
+      // Grammar Practice
+      setTopicName(topicData?.name ?? "Grammatica-oefening");
 
       // Fetch grammar questions with all satellite data
       const { data, error } = await supabase
@@ -85,7 +86,8 @@ export default function GrammarPracticeSession() {
 
       if (error) {
         console.error("Error fetching grammar questions:", error);
-        Alert.alert("Error", "Could not load grammar questions");
+        // Could not load grammar questions
+        Alert.alert("Fout", "Kan grammaticavragen niet laden");
       } else if (data) {
         // Normalise one-to-one relations (Supabase returns arrays for them)
         const normalised: GrammarQuestionWithData[] = data.map((q: any) => {
@@ -169,7 +171,8 @@ export default function GrammarPracticeSession() {
 
   const finishSession = async () => {
     if (!userId) {
-      alert("Session error. Please log in again");
+      // Session error. Please log in again
+      alert("Sessiefout. Log opnieuw in");
       return;
     }
 
@@ -200,7 +203,8 @@ export default function GrammarPracticeSession() {
       });
 
       if ((existingError && existingError.code !== "PGRST116") || upsertError) {
-        alert("Error saving progress");
+        // Error saving progress
+        alert("Fout bij opslaan van voortgang");
         return;
       }
 
@@ -253,9 +257,11 @@ export default function GrammarPracticeSession() {
       default:
         return (
           <View className="flex-1 mt-4">
-            <Text className="text-text-primary text-xl font-bold mb-4">Unsupported Question Type</Text>
+            {/* Unsupported Question Type */}
+            <Text className="text-text-primary text-xl font-bold mb-4">Niet-ondersteund vraagtype</Text>
             <TouchableOpacity className="bg-primary rounded-xl py-4 items-center mt-auto mb-6" onPress={onContinue}>
-              <Text className="text-white font-bold text-base">Skip / Next</Text>
+              {/* Skip / Next */}
+              <Text className="text-white font-bold text-base">Overslaan / Volgende</Text>
             </TouchableOpacity>
           </View>
         );
@@ -273,9 +279,11 @@ export default function GrammarPracticeSession() {
   if (questions.length === 0) {
     return (
       <SafeAreaView className="flex-1 bg-bg items-center justify-center p-6">
-        <Text className="text-text-primary text-center mb-4">No questions found for this topic.</Text>
+        {/* No questions found for this topic. */}
+        <Text className="text-text-primary text-center mb-4">Geen vragen gevonden voor dit onderwerp.</Text>
         <TouchableOpacity className="bg-primary rounded-xl py-3 px-6" onPress={() => router.back()}>
-          <Text className="text-white font-bold">Go Back</Text>
+          {/* Go Back */}
+          <Text className="text-white font-bold">Ga terug</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -286,10 +294,13 @@ export default function GrammarPracticeSession() {
       <SafeAreaView className="flex-1 bg-bg p-6 items-center justify-center">
         <View className="mb-8 items-center">
           <IconSymbol name="checkmark.seal.fill" size={80} color="#10B981" />
-          <Text className="heading-1 mt-4 text-center">{topicName} Complete!</Text>
-          <Text className="text-text-muted mt-2 text-center text-lg">You earned {xp} XP</Text>
+          {/* Complete! */}
+          <Text className="heading-1 mt-4 text-center">{topicName} Voltooid!</Text>
+          {/* You earned {xp} XP */}
+          <Text className="text-text-muted mt-2 text-center text-lg">Je hebt {xp} XP verdiend</Text>
+          {/* {correctCount} / {questions.length} correct */}
           <Text className="text-text-muted mt-1 text-center text-sm">
-            {correctCount} / {questions.length} correct
+            {correctCount} / {questions.length} goed
           </Text>
         </View>
 
@@ -300,7 +311,8 @@ export default function GrammarPracticeSession() {
             className="bg-primary rounded-xl w-full py-4 items-center"
             onPress={() => router.back()}
           >
-            <Text className="text-white font-bold text-lg">Continue</Text>
+            {/* Continue */}
+            <Text className="text-white font-bold text-lg">Verdergaan</Text>
           </TouchableOpacity>
         )}
       </SafeAreaView>

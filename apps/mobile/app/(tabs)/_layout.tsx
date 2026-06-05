@@ -29,6 +29,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          // Home
           title: 'Home',
           tabBarIcon: ({ color }) => (
             <IconSymbol name="house.fill" size={26} color={color} />
@@ -39,7 +40,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="lessons/index"
         options={{
-          title: 'Lessons',
+          // Lessons
+          title: 'Lessen',
           tabBarIcon: ({ color }) => (
             <IconSymbol name="book.fill" size={26} color={color} />
           ),
@@ -49,6 +51,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="practice"
         options={{
+          // Quiz
           title: 'Quiz',
           tabBarIcon: ({ color }) => (
             <IconSymbol name="questionmark.circle.fill" size={26} color={color} />
@@ -66,7 +69,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="grammar/index"
         options={{
-          title: 'Grammar',
+          // Grammar
+          title: 'Grammatica',
           tabBarIcon: ({ color }) => (
             <IconSymbol name="character.book.closed.fill" size={26} color={color} />
           ),
@@ -76,7 +80,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile/index"
         options={{
-          title: 'Profile',
+          // Profile
+          title: 'Profiel',
           tabBarIcon: ({ color }) => (
             <IconSymbol name="person.fill" size={26} color={color} />
           ),

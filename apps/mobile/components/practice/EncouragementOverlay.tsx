@@ -3,13 +3,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Text } from 'react-native';
 
 const MESSAGES = [
-  "Wow! {streak} in a row!",
-  "You're on fire! {streak} correct answers!",
-  "Amazing focus! That's {streak} in a row!",
-  "Unstoppable! {streak} right!",
-  "Great job! Keep this {streak} streak going!",
-  "You're doing fantastic! {streak} in a row!",
-  "Perfect! {streak} in a row!"
+  // "Wow! {streak} in a row!"
+  "Wow! {streak} op een rij!",
+  // "You're on fire! {streak} correct answers!"
+  "Goed bezig! {streak} goede antwoorden!",
+  // "Amazing focus! That's {streak} in a row!"
+  "Geweldige focus! Dat is {streak} op een rij!",
+  // "Unstoppable! {streak} right!"
+  "Niet te stoppen! {streak} goed!",
+  // "Great job! Keep this {streak} streak going!"
+  "Goed gedaan! Ga door met deze reeks van {streak}!",
+  // "You're doing fantastic! {streak} in a row!"
+  "Je doet het fantastisch! {streak} op een rij!",
+  // "Perfect! {streak} in a row!"
+  "Perfect! {streak} op een rij!"
 ];
 
 interface Props {

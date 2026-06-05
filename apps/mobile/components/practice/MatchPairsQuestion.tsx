@@ -87,7 +87,8 @@ export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAn
     <View className="flex-1 flex-col">
       <ScrollView className="flex-1" contentContainerClassName="pb-6" showsVerticalScrollIndicator={false}>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-          {question.question_text || "Match the pairs"}
+          {/* Match the pairs */}
+          {question.question_text || "Zoek de juiste paren"}
         </Text>
 
         {wrongAttempts >= 3 ? (
@@ -197,7 +198,8 @@ export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAn
         {!allMatched && !isFailed && wrongAttempts > 0 && (
           <View className="bg-error/10 rounded-xl p-4 mb-4">
             <Text className="text-error text-center font-medium">
-              Answers will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
+              {/* Answers will be revealed in {x} more tries. */}
+              De antwoorden worden onthuld over {3 - wrongAttempts} {3 - wrongAttempts === 1 ? 'poging' : 'pogingen'}.
             </Text>
           </View>
         )}
@@ -207,7 +209,8 @@ export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAn
             <IconSymbol name="checkmark.circle.fill" size={24} color="#10B981" />
             <View className="ml-3 flex-1">
               <Text className="font-bold text-lg text-success">
-                All pairs matched!
+                {/* All pairs matched! */}
+                Alle paren gevonden!
               </Text>
             </View>
           </View>
@@ -218,7 +221,8 @@ export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAn
             <IconSymbol name="xmark.circle.fill" size={24} color="#EF4444" />
             <View className="ml-3 flex-1">
               <Text className="font-bold text-lg text-error">
-                Answers revealed.
+                {/* Answers revealed. */}
+                Antwoorden onthuld.
               </Text>
             </View>
           </View>
@@ -237,7 +241,8 @@ export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAn
           }}
         >
           <Text className={`font-bold text-lg ${allMatched || isFailed ? "text-white" : "text-text-muted"}`}>
-            {isFailed ? "Got it" : "Continue"}
+            {/* Got it / Continue */}
+            {isFailed ? "Begrepen" : "Verdergaan"}
           </Text>
         </TouchableOpacity>
       </View>

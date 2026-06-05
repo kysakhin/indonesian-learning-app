@@ -113,7 +113,8 @@ export default function HomeScreen() {
       <ScrollView className="flex-1" contentContainerClassName="px-6 py-8">
         {/* Greeting */}
         <View className="mb-10">
-          <Text className="text-text-muted text-sm uppercase tracking-widest font-bold">Welcome back,</Text>
+          {/* Welcome back, */}
+          <Text className="text-text-muted text-sm uppercase tracking-widest font-bold">Welkom terug,</Text>
           <Text className="text-3xl font-extrabold text-text-primary mt-1">{userName}</Text>
         </View>
 
@@ -147,7 +148,8 @@ export default function HomeScreen() {
                 />
               </Svg>
               <View className="absolute items-center justify-center">
-                <Text className="text-text-muted text-[10px] font-bold uppercase tracking-widest">Level</Text>
+                {/* Level */}
+                <Text className="text-text-muted text-[10px] font-bold uppercase tracking-widest">Niveau</Text>
                 <Text className="text-4xl font-black text-primary -mt-1">{level}</Text>
               </View>
             </View>
@@ -165,14 +167,16 @@ export default function HomeScreen() {
               <Text className="text-4xl font-black text-text-primary mt-2">
                 {stats.dayStreak}
               </Text>
+              {/* Day Streak */}
               <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">
-                Day Streak
+                Dagenreeks
               </Text>
             </View>
           </View>
         </View>
 
-        <Text className="text-lg font-bold text-text-primary mb-4">Continue Learning</Text>
+        {/* Continue Learning */}
+        <Text className="text-lg font-bold text-text-primary mb-4">Verder leren</Text>
 
         {/* Primary CTAs */}
         <View>
@@ -184,7 +188,8 @@ export default function HomeScreen() {
               onPress={() => router.push('/lessons')}
             >
               <IconSymbol name="book.fill" size={36} color={colorScheme === 'dark' ? '#60A5FA' : '#3B82F6'} />
-              <Text className="text-text-primary text-lg font-bold mt-3">Lessons</Text>
+              {/* Lessons */}
+              <Text className="text-text-primary text-lg font-bold mt-3">Lessen</Text>
             </TouchableOpacity>
 
             {/* Quiz - Primary Focus */}
@@ -194,6 +199,7 @@ export default function HomeScreen() {
               onPress={() => router.push('/practice')}
             >
               <IconSymbol name="questionmark.circle.fill" size={36} color={colorScheme === 'dark' ? '#C084FC' : '#A855F7'} />
+              {/* Quiz */}
               <Text className="text-text-primary text-lg font-bold mt-3">Quiz</Text>
             </TouchableOpacity>
           </View>
@@ -205,7 +211,8 @@ export default function HomeScreen() {
             onPress={() => router.push('/grammar')}
           >
             <IconSymbol name="character.book.closed.fill" size={24} color={colorScheme === 'dark' ? '#34D399' : '#10B981'} />
-            <Text className="text-text-primary text-lg font-bold ml-3">Grammar Rules</Text>
+            {/* Grammar Rules */}
+            <Text className="text-text-primary text-lg font-bold ml-3">Grammaticaregels</Text>
           </TouchableOpacity>
         </View>
 

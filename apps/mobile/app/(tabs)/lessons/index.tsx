@@ -181,13 +181,16 @@ export default function LessonsScreen() {
     if (item.type === 'header') {
       return (
         <View className="mb-6">
-          <Text className="heading-1 mb-2">Lessons</Text>
+          {/* Lessons */}
+          <Text className="heading-1 mb-2">Lessen</Text>
           <Text className="body-text">
-            Browse and study Indonesian language lessons organized by level and topic.
+            {/* Browse and study Indonesian language lessons organized by level and topic. */}
+            Bekijk en bestudeer Indonesische taallessen, georganiseerd op niveau en onderwerp.
           </Text>
           {allCompleted && (
             <Text className="text-sm font-semibold text-primary mt-4">
-              You've reached the end — feel free to go back and revise.
+              {/* You've reached the end — feel free to go back and revise. */}
+              Je hebt het einde bereikt — ga gerust terug om te herhalen.
             </Text>
           )}
         </View>
@@ -200,7 +203,8 @@ export default function LessonsScreen() {
         <View className="flex-row items-center justify-between mb-4 mt-8 px-2">
           <View>
             <Text className="text-sm font-bold text-primary uppercase tracking-widest mb-1">
-              Level {level.order_number}
+              {/* Level */}
+              Niveau {level.order_number}
             </Text>
             <Text className="text-3xl font-black text-text-primary">{level.name}</Text>
           </View>
@@ -210,7 +214,8 @@ export default function LessonsScreen() {
             onPress={() => router.push(`/words/level/${level.id}`)}
           >
             <IconSymbol name="text.book.closed.fill" size={16} color={primaryColor} />
-            <Text className="text-primary font-bold ml-2">All Words</Text>
+            {/* All Words */}
+            <Text className="text-primary font-bold ml-2">Alle woorden</Text>
           </TouchableOpacity>
         </View>
       );
@@ -229,7 +234,8 @@ export default function LessonsScreen() {
             className="flex-row items-center bg-primary/10 px-3 py-1.5 rounded-full"
           >
             <IconSymbol name="text.book.closed.fill" size={14} color={primaryColor} />
-            <Text className="text-primary text-xs font-bold ml-1.5">Words</Text>
+            {/* Words */}
+            <Text className="text-primary text-xs font-bold ml-1.5">Woorden</Text>
           </TouchableOpacity>
         </View>
       );
@@ -260,7 +266,8 @@ export default function LessonsScreen() {
                 {isSuggested && (
                   <View className="flex-row items-center mb-1">
                     <Text className="text-primary text-[10px] font-bold uppercase tracking-widest">
-                      {isFirstTime ? 'Start Here' : 'Current Lesson'}
+                      {/* Start Here / Current Lesson */}
+                      {isFirstTime ? 'Start hier' : 'Huidige les'}
                     </Text>
                   </View>
                 )}
@@ -292,7 +299,8 @@ export default function LessonsScreen() {
       ) : flatData.length <= 1 ? (
         <View className="flex-1 items-center justify-center px-4">
           <View className="card items-center py-10 w-full">
-            <Text className="text-text-muted text-base">No lessons available yet.</Text>
+            {/* No lessons available yet. */}
+            <Text className="text-text-muted text-base">Nog geen lessen beschikbaar.</Text>
           </View>
         </View>
       ) : (

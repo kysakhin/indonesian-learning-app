@@ -38,17 +38,24 @@ export function accessDeniedMessage(result: AppAccessResult): string {
   switch (result.reason) {
     case 'expired':
       return result.is_trial
-        ? 'Your trial has ended. Contact your instructor if you want to continue.'
-        : 'Your app access has ended. Contact your instructor to renew.';
+        // 'Your trial has ended. Contact your instructor if you want to continue.'
+        ? 'Je proefperiode is afgelopen. Neem contact op met je docent als je door wilt gaan.'
+        // 'Your app access has ended. Contact your instructor to renew.'
+        : 'Je toegang tot de app is beëindigd. Neem contact op met je docent om te verlengen.';
     case 'revoked':
-      return 'Your access to this app has been withdrawn. Contact your instructor if you think this is a mistake.';
+      // 'Your access to this app has been withdrawn. Contact your instructor if you think this is a mistake.'
+      return 'Je toegang tot deze app is ingetrokken. Neem contact op met je docent als je denkt dat dit een fout is.';
     case 'not_started':
-      return 'Your access is not active yet. Try again later or contact your instructor.';
+      // 'Your access is not active yet. Try again later or contact your instructor.'
+      return 'Je toegang is nog niet actief. Probeer het later opnieuw of neem contact op met je docent.';
     case 'not_whitelisted':
-      return 'This account is not registered for app access. Contact your instructor if you think this is a mistake.';
+      // 'This account is not registered for app access. Contact your instructor if you think this is a mistake.'
+      return 'Dit account is niet geregistreerd voor app-toegang. Neem contact op met je docent als je denkt dat dit een fout is.';
     case 'no_profile':
-      return 'We could not load your profile. Please sign in again or contact support.';
+      // 'We could not load your profile. Please sign in again or contact support.'
+      return 'We konden je profiel niet laden. Log opnieuw in of neem contact op met de ondersteuning.';
     default:
-      return 'You cannot use the app right now. Contact your instructor.';
+      // 'You cannot use the app right now. Contact your instructor.'
+      return 'Je kunt de app nu niet gebruiken. Neem contact op met je docent.';
   }
 }

@@ -105,7 +105,8 @@ export function FillInBlankQuestion({ question, onContinue, streak = 0, onFirstA
     <View className="flex-1 justify-between flex-col">
       <View>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-          Fill in the blank
+          {/* Fill in the blank */}
+          Vul het ontbrekende woord in
         </Text>
 
         {questionImageUrl && (
@@ -155,7 +156,8 @@ export function FillInBlankQuestion({ question, onContinue, streak = 0, onFirstA
 
         {isChecking && !isCorrect && wrongAttempts >= 3 && (
           <View className="mt-4 bg-surface p-4 rounded-xl border border-border">
-            <Text className="text-text-muted text-sm mb-1">Correct Answer:</Text>
+            {/* Correct Answer: */}
+            <Text className="text-text-muted text-sm mb-1">Juiste antwoord:</Text>
             <View className="flex-row items-center">
               <Text className="text-success text-lg font-bold flex-1">
                 {sentenceTemplate.replace(/_{2,}/, data.correct_answer)}
@@ -180,11 +182,13 @@ export function FillInBlankQuestion({ question, onContinue, streak = 0, onFirstA
             />
             <View className="ml-3 flex-1">
               <Text className={`font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
-                {isCorrect ? "Correct!" : "Try again"}
+                {/* Correct! / Try again */}
+                {isCorrect ? "Goed!" : "Probeer het opnieuw"}
               </Text>
               {!isCorrect && wrongAttempts < 3 && (
                 <Text className="text-error mt-1">
-                  Answer will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
+                  {/* Answer will be revealed in {x} more tries. */}
+                  Het antwoord wordt onthuld over {3 - wrongAttempts} {3 - wrongAttempts === 1 ? 'poging' : 'pogingen'}.
                 </Text>
               )}
             </View>
@@ -197,7 +201,8 @@ export function FillInBlankQuestion({ question, onContinue, streak = 0, onFirstA
           onPress={handleCheck}
         >
           <Text className={`font-bold text-lg ${answer.trim() !== "" ? "text-white" : "text-text-muted"}`}>
-            {isChecking ? (isCorrect ? "Continue" : "Got it") : "Check Answer"}
+            {/* Continue / Got it / Check Answer */}
+            {isChecking ? (isCorrect ? "Verdergaan" : "Begrepen") : "Controleer antwoord"}
           </Text>
         </TouchableOpacity>
       </View>

@@ -124,13 +124,15 @@ export default function LevelPracticeScreen() {
           activeOpacity={0.7}
         >
           <IconSymbol name="chevron.left" size={18} color={mutedColor} />
-          <Text className="text-text-muted text-sm ml-1">Back to Levels</Text>
+          {/* Back to Levels */}
+          <Text className="text-text-muted text-sm ml-1">Terug naar niveaus</Text>
         </TouchableOpacity>
 
         {level && (
           <View className="mb-6">
             <Text className="text-xs font-semibold text-primary uppercase tracking-wider mb-1">
-              Level {level.order_number}
+              {/* Level */}
+              Niveau {level.order_number}
             </Text>
             <Text className="heading-1">{level.name}</Text>
             <TouchableOpacity
@@ -139,7 +141,8 @@ export default function LevelPracticeScreen() {
               onPress={() => router.push(`/words/level/${level.id}`)}
             >
               <IconSymbol name="square.grid.2x2.fill" size={18} color="#ffffff" />
-              <Text className="text-white font-bold text-base ml-2">View All Words</Text>
+              {/* View All Words */}
+              <Text className="text-white font-bold text-base ml-2">Bekijk alle woorden</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -147,7 +150,8 @@ export default function LevelPracticeScreen() {
         {sections.length === 0 ? (
           <View className="card items-center py-10">
             <Text className="text-text-muted text-base">
-              No sections or lessons available yet.
+              {/* No sections or lessons available yet. */}
+              Nog geen secties of lessen beschikbaar.
             </Text>
           </View>
         ) : (
@@ -169,7 +173,8 @@ export default function LevelPracticeScreen() {
                     accessibilityLabel={`View words for ${section.name}`}
                   >
                     <IconSymbol name="text.book.closed.fill" size={14} color={primaryColor} />
-                    <Text className="text-primary text-xs font-bold ml-1.5">Words</Text>
+                    {/* Words */}
+                    <Text className="text-primary text-xs font-bold ml-1.5">Woorden</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -199,7 +204,8 @@ export default function LevelPracticeScreen() {
                             {isSuggested && (
                               <View className="flex-row items-center mb-1">
                                 <Text className="text-primary text-[10px] font-bold uppercase tracking-widest">
-                                  {isFirstTime ? 'Start Here' : 'Continue Here'}
+                                  {/* Start Here / Continue Here */}
+                                  {isFirstTime ? 'Start hier' : 'Ga hier verder'}
                                 </Text>
                               </View>
                             )}

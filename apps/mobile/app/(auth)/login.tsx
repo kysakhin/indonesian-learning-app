@@ -21,20 +21,25 @@ export default function AuthScreen() {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Missing Fields', 'Please enter both email and password');
+      // Missing Fields
+      // Please enter both email and password
+      Alert.alert('Ontbrekende velden', 'Vul zowel e-mailadres als wachtwoord in');
       return;
     }
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
-      Alert.alert('Login Error', error.message);
+      // Login Error
+      Alert.alert('Fout bij inloggen', error.message);
     }
   };
 
   const handleSignup = async () => {
     if (!name.trim()) {
-      Alert.alert('Missing Name', 'Please enter your name.');
+      // Missing Name
+      // Please enter your name.
+      Alert.alert('Ontbrekende naam', 'Vul je naam in.');
       return;
     }
     setLoading(true);
@@ -49,7 +54,8 @@ export default function AuthScreen() {
     });
     if (error) {
       setLoading(false);
-      Alert.alert('Signup Error', error.message);
+      // Signup Error
+      Alert.alert('Fout bij registreren', error.message);
       return;
     }
 
@@ -92,8 +98,9 @@ export default function AuthScreen() {
         {/* Header */}
         <View className="items-center mb-12">
           <Text className="text-3xl font-extrabold text-text-primary tracking-tight">Teman Bahasa</Text>
+          {/* Sign in to continue / Create your account */}
           <Text className="text-base text-text-muted mt-2">
-            {mode === 'login' ? 'Sign in to continue' : 'Create your account'}
+            {mode === 'login' ? 'Meld je aan om door te gaan' : 'Maak je account aan'}
           </Text>
         </View>
 
@@ -101,10 +108,12 @@ export default function AuthScreen() {
         <View className="w-full max-w-sm self-center">
           {mode === 'signup' && (
             <View className="mb-5">
-              <Text className="text-xs font-semibold text-text-muted mb-1.5 ml-1 uppercase tracking-wider">Name</Text>
+              {/* Name */}
+              <Text className="text-xs font-semibold text-text-muted mb-1.5 ml-1 uppercase tracking-wider">Naam</Text>
               <TextInput
                 className="rounded-2xl px-5 py-4 text-base text-text-primary bg-black/5 dark:bg-white/5"
-                placeholder="Your name"
+                /* Your name */
+                placeholder="Jouw naam"
                 placeholderTextColor="#9ca3af"
                 value={name}
                 onChangeText={setName}
@@ -114,10 +123,12 @@ export default function AuthScreen() {
           )}
 
           <View className="mb-5">
-            <Text className="text-xs font-semibold text-text-muted mb-1.5 ml-1 uppercase tracking-wider">Email</Text>
+            {/* Email */}
+            <Text className="text-xs font-semibold text-text-muted mb-1.5 ml-1 uppercase tracking-wider">E-mail</Text>
             <TextInput
               className="rounded-2xl px-5 py-4 text-base text-text-primary bg-black/5 dark:bg-white/5"
-              placeholder="you@example.com"
+              /* you@example.com */
+              placeholder="jij@voorbeeld.nl"
               placeholderTextColor="#9ca3af"
               value={email}
               onChangeText={setEmail}
@@ -128,7 +139,8 @@ export default function AuthScreen() {
           </View>
 
           <View className="mb-8">
-            <Text className="text-xs font-semibold text-text-muted mb-1.5 ml-1 uppercase tracking-wider">Password</Text>
+            {/* Password */}
+            <Text className="text-xs font-semibold text-text-muted mb-1.5 ml-1 uppercase tracking-wider">Wachtwoord</Text>
             <TextInput
               className="rounded-2xl px-5 py-4 text-base text-text-primary bg-black/5 dark:bg-white/5"
               placeholder="••••••••"
@@ -149,7 +161,8 @@ export default function AuthScreen() {
               <ActivityIndicator color="#fff" />
             ) : (
               <Text className="text-primary-foreground font-bold text-lg">
-                {mode === 'login' ? 'Sign In' : 'Create Account'}
+                {/* Sign In / Create Account */}
+                {mode === 'login' ? 'Inloggen' : 'Account aanmaken'}
               </Text>
             )}
           </TouchableOpacity>
@@ -160,11 +173,13 @@ export default function AuthScreen() {
         {/* Toggle */}
         <View className="flex-row justify-center mt-6">
           <Text className="text-text-muted text-sm">
-            {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+            {/* Don't have an account? / Already have an account? */}
+            {mode === 'login' ? "Heb je nog geen account? " : 'Heb je al een account? '}
           </Text>
           <TouchableOpacity onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}>
             <Text className="text-primary font-semibold text-sm">
-              {mode === 'login' ? 'Sign Up' : 'Sign In'}
+              {/* Sign Up / Sign In */}
+              {mode === 'login' ? 'Registreren' : 'Inloggen'}
             </Text>
           </TouchableOpacity>
         </View>

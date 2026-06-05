@@ -117,7 +117,8 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
     <View className="flex-1 justify-between flex-col">
       <View>
         <Text className="text-text-primary text-xl font-bold mb-6 mt-4">
-          {question.question_text || "Arrange the words to form the correct sentence"}
+          {/* Arrange the words to form the correct sentence */}
+          {question.question_text || "Zet de woorden in de juiste volgorde"}
         </Text>
 
         {/* Sentence construction area */}
@@ -131,7 +132,8 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
           }`}
         >
           {selectedWords.length === 0 ? (
-            <Text className="text-text-muted mt-2 ml-2">Tap words below to build your sentence</Text>
+            /* Tap words below to build your sentence */
+            <Text className="text-text-muted mt-2 ml-2">Tik op de woorden hieronder om je zin te maken</Text>
           ) : (
             selectedWords.map((word, index) => (
               <TouchableOpacity
@@ -188,11 +190,13 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
             />
             <View className="ml-3 flex-1">
               <Text className={`font-bold text-lg ${isCorrect ? "text-success" : "text-error"}`}>
-                {isCorrect ? "Correct!" : "Try again"}
+                {/* Correct! / Try again */}
+                {isCorrect ? "Goed!" : "Probeer het opnieuw"}
               </Text>
               {!isCorrect && wrongAttempts < 3 && (
                 <Text className="text-error mt-1">
-                  Answer will be revealed in {3 - wrongAttempts} more {3 - wrongAttempts === 1 ? 'try' : 'tries'}.
+                  {/* Answer will be revealed in {x} more tries. */}
+                  Het antwoord wordt onthuld over {3 - wrongAttempts} {3 - wrongAttempts === 1 ? 'poging' : 'pogingen'}.
                 </Text>
               )}
             </View>
@@ -201,7 +205,8 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
 
         {isChecking && !isCorrect && wrongAttempts >= 3 && (
           <View className="mb-4 bg-surface p-4 rounded-xl border border-border">
-            <Text className="text-text-muted text-sm mb-1">Correct sentence:</Text>
+            {/* Correct sentence: */}
+            <Text className="text-text-muted text-sm mb-1">Juiste zin:</Text>
             <Text className="text-success text-lg font-bold">
               {question.construct_sentence_word_bank
                 .filter((w) => !w.is_distractor)
@@ -218,7 +223,8 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
           onPress={handleCheck}
         >
           <Text className={`font-bold text-lg ${selectedWords.length > 0 ? "text-white" : "text-text-muted"}`}>
-            {isChecking ? (isCorrect ? "Continue" : "Got it") : "Check Answer"}
+            {/* Continue / Got it / Check Answer */}
+            {isChecking ? (isCorrect ? "Verdergaan" : "Begrepen") : "Controleer antwoord"}
           </Text>
         </TouchableOpacity>
       </View>

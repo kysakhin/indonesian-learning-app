@@ -137,14 +137,17 @@ export default function PracticeScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <ScrollView className="flex-1" contentContainerClassName="px-4 py-6">
+        {/* Quiz */}
         <Text className="heading-1 mb-2">Quiz</Text>
         <Text className={`body-text ${allCompleted ? 'mb-3' : 'mb-6'}`}>
-          Choose a level to practice your Indonesian skills.
+          {/* Choose a level to practice your Indonesian skills. */}
+          Kies een niveau om je Indonesische vaardigheden te oefenen.
         </Text>
 
         {allCompleted && (
           <Text className="text-sm font-semibold text-primary mb-5">
-            You've reached the end — feel free to go back and practise.
+            {/* You've reached the end — feel free to go back and practise. */}
+            Je hebt het einde bereikt — ga gerust terug om te oefenen.
           </Text>
         )}
 
@@ -153,7 +156,8 @@ export default function PracticeScreen() {
         ) : levels.length === 0 ? (
           <View className="card items-center py-10">
             <Text className="text-text-muted text-base">
-              No levels available yet.
+              {/* No levels available yet. */}
+              Nog geen niveaus beschikbaar.
             </Text>
           </View>
         ) : (
@@ -173,13 +177,15 @@ export default function PracticeScreen() {
                       <View className="bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1 flex-row items-center">
                         <IconSymbol name="star.fill" size={10} color="#0D9488" />
                         <Text className="text-primary text-[10px] font-bold uppercase tracking-widest ml-1">
-                          {isFirstTime ? 'Start Here' : 'Continue Here'}
+                          {/* Start Here / Continue Here */}
+                          {isFirstTime ? 'Start hier' : 'Ga hier verder'}
                         </Text>
                       </View>
                     </View>
                   )}
                   <Text className="text-xs font-bold text-text-muted uppercase tracking-widest mb-1">
-                    Level {level.order_number}
+                    {/* Level */}
+                    Niveau {level.order_number}
                   </Text>
                   <Text className="text-2xl font-black text-text-primary">
                     {level.name}
