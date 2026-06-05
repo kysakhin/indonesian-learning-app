@@ -46,6 +46,8 @@ const TYPE_LABELS: Record<QuestionType, string> = {
   typing: 'Typing',
 };
 
+const normalizedText = (value: string | null | undefined) => (value ?? '').trim();
+
 export function QuestionEditPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -225,16 +227,20 @@ export function QuestionEditPage() {
     accepted_alternatives: string[];
   }) => {
     if (!validateEditContext()) return;
+    const answerChanged =
+      normalizedText(fillInBlankInitial?.correct_answer) !== normalizedText(data.correct_answer);
+    const fillInBlankAudioUrl = answerChanged ? null : existingFillInBlankAudioUrl;
+
     await updateBaseFields();
     await deleteFillInBlankData(questionId);
     await createFillInBlankData({
       question_id: questionId,
       correct_answer: data.correct_answer,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
-      correct_answer_audio_url: existingFillInBlankAudioUrl,
+      correct_answer_audio_url: fillInBlankAudioUrl,
     });
 
-    if (!existingFillInBlankAudioUrl) {
+    if (!fillInBlankAudioUrl) {
       const { audioUrl, errorMessage } = await tryGenerateTts({
         text: buildFillInBlankTtsText(questionText, data.correct_answer),
         languageCode: 'id-ID',
@@ -255,14 +261,26 @@ export function QuestionEditPage() {
     await deleteConstructSentenceWordBank(questionId);
 
     const savedWords = await createConstructSentenceWordBank(
-      data.word_bank.map((w) => ({ ...w, is_distractor: false, question_id: questionId }))
+      data.word_bank.map((w, i) => {
+        const wordChanged =
+          normalizedText(constructSentenceInitial?.word_bank[i]?.word) !== normalizedText(w.word);
+
+        return {
+          ...w,
+          word_audio_url: wordChanged ? null : w.word_audio_url,
+          is_distractor: false,
+          question_id: questionId,
+        };
+      })
     );
 
     let firstTtsError: string | null = null;
     let anyStillMissing = false;
     await Promise.all(
       savedWords.map(async (w, i) => {
-        const pending = data.word_bank[i]?.word_audio_url;
+        const wordChanged =
+          normalizedText(constructSentenceInitial?.word_bank[i]?.word) !== normalizedText(data.word_bank[i]?.word);
+        const pending = wordChanged ? null : data.word_bank[i]?.word_audio_url;
         if (pending) {
           if (!w.word_audio_url) await updateConstructSentenceWordAudioUrl(w.id, pending);
           return;
@@ -304,15 +322,20 @@ export function QuestionEditPage() {
     await updateBaseFields();
     await deleteMatchPairs(questionId);
     const savedPairs = await createMatchPairs(
-      pairs.map((p) => ({
-        question_id: questionId,
-        dutch_word: p.dutch_word,
-        indonesian_word: p.indonesian_word,
-        pair_number: p.pair_number,
-        indonesian_audio_url: p.indonesian_audio_url ?? null,
-        indonesian_image_url: p.indonesian_image_url ?? null,
-        image_crop_data: p.image_crop_data ?? null,
-      }))
+      pairs.map((p, i) => {
+        const indonesianChanged =
+          normalizedText(matchInitial?.[i]?.indonesian_word) !== normalizedText(p.indonesian_word);
+
+        return {
+          question_id: questionId,
+          dutch_word: p.dutch_word,
+          indonesian_word: p.indonesian_word,
+          pair_number: p.pair_number,
+          indonesian_audio_url: indonesianChanged ? null : p.indonesian_audio_url ?? null,
+          indonesian_image_url: p.indonesian_image_url ?? null,
+          image_crop_data: p.image_crop_data ?? null,
+        };
+      })
     );
 
     let firstTtsError: string | null = null;
@@ -349,16 +372,20 @@ export function QuestionEditPage() {
     accepted_alternatives: string[];
   }) => {
     if (!validateEditContext()) return;
+    const dictationChanged =
+      normalizedText(typingInitial?.correct_indonesian) !== normalizedText(questionText);
+    const typingAudioUrl = dictationChanged ? null : existingTypingAudioUrl;
+
     await updateBaseFields();
     await deleteTypingData(questionId);
     await createTypingData({
       question_id: questionId,
       correct_indonesian: questionText.trim(),
-      correct_indonesian_audio_url: existingTypingAudioUrl,
+      correct_indonesian_audio_url: typingAudioUrl,
       accepted_alternatives: data.accepted_alternatives.length > 0 ? data.accepted_alternatives : null,
     });
 
-    if (!existingTypingAudioUrl) {
+    if (!typingAudioUrl) {
       const { audioUrl, errorMessage } = await tryGenerateTts({
         text: questionText.trim(),
         languageCode: 'id-ID',

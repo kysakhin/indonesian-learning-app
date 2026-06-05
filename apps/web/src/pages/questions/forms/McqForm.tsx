@@ -23,6 +23,8 @@ const emptyOption = (): Omit<CreateMcqOption, 'question_id'> => ({
   order_number: 0,
 });
 
+const normalizedText = (value: string | null | undefined) => (value ?? '').trim();
+
 export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
   const [options, setOptions] = useState<Omit<CreateMcqOption, 'question_id'>[]>(
     initialOptions ?? [
@@ -60,7 +62,17 @@ export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
       return;
     }
 
-    const normalized = filled.map((o, i) => ({ ...o, order_number: i + 1 }));
+    const normalized = filled.map((o, i) => {
+      const initial = initialOptions?.[i];
+      const optionTextChanged =
+        initial !== undefined && normalizedText(initial.option_text) !== normalizedText(o.option_text);
+
+      return {
+        ...o,
+        option_audio_url: optionTextChanged ? null : o.option_audio_url,
+        order_number: i + 1,
+      };
+    });
     setSaving(true);
     try {
       let firstTtsError: string | null = null;
