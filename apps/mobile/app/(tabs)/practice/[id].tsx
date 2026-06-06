@@ -66,24 +66,36 @@ export default function LevelPracticeScreen() {
 
       // Fetch last lesson
       if (userId) {
-        const { data: userData } = await supabase
-          .from("users")
-          .select("last_lesson_id")
-          .eq("id", userId)
-          .single();
+        const allLessonIds = sorted.flatMap((sec) =>
+          sec.lessons.map((l: Lesson) => l.id)
+        );
 
-        if (userData?.last_lesson_id) {
-          setLastLessonId(userData.last_lesson_id);
-          setIsFirstTime(false);
+        if (allLessonIds.length > 0) {
+          const { data: progressRows } = await supabase
+            .from("user_lesson_progress")
+            .select("lesson_id, status")
+            .eq("user_id", userId)
+            .in("lesson_id", allLessonIds);
+
+          const completedIds = new Set(
+            (progressRows ?? [])
+              .filter((r) => r.status === "completed")
+              .map((r) => r.lesson_id)
+          );
+
+          // First lesson in curriculum order (section → lesson order_number) not yet completed
+          const nextLessonId = allLessonIds.find((lid) => !completedIds.has(lid));
+
+          if (nextLessonId != null) {
+            setLastLessonId(nextLessonId);
+            setIsFirstTime(completedIds.size === 0);
+          } else {
+            // All lessons completed — highlight the last one
+            setLastLessonId(allLessonIds[allLessonIds.length - 1]);
+            setIsFirstTime(false);
+          }
         } else {
           setIsFirstTime(true);
-          // Default to first lesson of first section
-          for (const sec of sorted) {
-            if (sec.lessons.length > 0) {
-              setLastLessonId(sec.lessons[0].id);
-              break;
-            }
-          }
         }
       }
     }
@@ -157,7 +169,7 @@ export default function LevelPracticeScreen() {
         ) : (
           sections.map((section) => {
             if (section.lessons.length === 0) return null;
-            
+
             return (
               <View key={section.id} className="mb-8">
                 {/* Section Header */}
@@ -199,7 +211,7 @@ export default function LevelPracticeScreen() {
                               {lesson.order_number}
                             </Text>
                           </View>
-                          
+
                           <View className="flex-1">
                             {isSuggested && (
                               <View className="flex-row items-center mb-1">

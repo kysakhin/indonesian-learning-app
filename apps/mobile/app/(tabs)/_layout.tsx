@@ -5,6 +5,7 @@ import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { NavigationColors } from '@/constants/navigation-colors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme() ?? 'light';
@@ -53,9 +54,40 @@ export default function TabLayout() {
         options={{
           // Quiz
           title: 'Quiz',
-          tabBarIcon: ({ color }) => (
-            <IconSymbol name="questionmark.circle.fill" size={26} color={color} />
-          ),
+          tabBarButton: (props) => {
+            const { accessibilityState } = props;
+            const focused = accessibilityState?.selected;
+
+            return (
+              //@ts-ignore
+              <TouchableOpacity
+                {...props}
+                style={{
+                  top: -10,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+              >
+                <View
+                  style={{
+                    width: 60,
+                    height: 60,
+                    borderRadius: 30,
+                    backgroundColor: focused ? '#4F46E5' : '#6366F1',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                  }}
+                >
+                  <IconSymbol
+                    name="questionmark.circle.fill"
+                    size={28}
+                    color="white"
+                  />
+                  <Text className="text-white text-xs">Quiz</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          },
         }}
       />
 

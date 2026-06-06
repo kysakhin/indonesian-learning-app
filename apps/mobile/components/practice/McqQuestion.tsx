@@ -10,9 +10,10 @@ interface Props {
   onContinue: () => void;
   streak?: number;
   onFirstAnswer?: (isCorrect: boolean) => void;
+  disabled?: boolean;
 }
 
-export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
+export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer, disabled = false }: Props) {
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
@@ -169,7 +170,7 @@ export function McqQuestion({ question, onContinue, streak = 0, onFirstAnswer }:
 
         <TouchableOpacity
           className={`rounded-xl py-4 items-center ${selectedOptionId !== null ? "bg-primary" : "bg-surface border border-border"}`}
-          disabled={selectedOptionId === null && !isChecking}
+          disabled={(selectedOptionId === null && !isChecking) || disabled}
           onPress={handleCheck}
         >
           <Text className={`font-bold text-lg ${selectedOptionId !== null ? "text-white" : "text-text-muted"}`}>

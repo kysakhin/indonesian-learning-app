@@ -6,7 +6,7 @@ import path from "path";
 const APP_ENV = process.env.APP_ENV ?? "development";
 const envFile =
   APP_ENV === "prod" ? ".env.prod" : ".env.development";
-dotenv.config({ 
+dotenv.config({
   path: path.resolve(__dirname, envFile),
   override: true,
 });
@@ -16,6 +16,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: "Teman Bahasa",
   slug: "teman-bahasa",
   version: "1.0.0",
+  updates: {
+    url: "https://u.expo.dev/8a4a7286-1dde-40df-8825-ed41d793f811",
+  },
+  runtimeVersion: {
+    policy: "appVersion",
+  },
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "mobile",

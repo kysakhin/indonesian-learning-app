@@ -274,15 +274,15 @@ export default function LessonPracticeSession() {
 
     switch (question.question_type) {
       case "mcq":
-        return <McqQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
+        return <McqQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} disabled={saving} />;
       case "fill_in_blank":
-        return <FillInBlankQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
+        return <FillInBlankQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} disabled={saving} />;
       case "construct_sentence":
-        return <ConstructSentenceQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
+        return <ConstructSentenceQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} disabled={saving} />;
       case "typing":
-        return <TypingQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
+        return <TypingQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} disabled={saving} />;
       case "match_pairs":
-        return <MatchPairsQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} />;
+        return <MatchPairsQuestion key={question.id} question={question as any} onContinue={onContinue} streak={streak} onFirstAnswer={handleFirstAnswer} disabled={saving} />;
       default:
         return (
           <View className="flex-1 mt-4">

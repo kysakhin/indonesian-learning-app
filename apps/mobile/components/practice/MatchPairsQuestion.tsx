@@ -10,9 +10,10 @@ interface Props {
   onContinue: () => void;
   streak?: number;
   onFirstAnswer?: (isCorrect: boolean) => void;
+  disabled?: boolean;
 }
 
-export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
+export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAnswer, disabled = false }: Props) {
   // Fixed square size for match pair images
   const imageSize = 90;
 
@@ -230,7 +231,7 @@ export function MatchPairsQuestion({ question, onContinue, streak = 0, onFirstAn
 
         <TouchableOpacity
           className={`rounded-xl py-4 items-center ${allMatched || isFailed ? "bg-primary" : "bg-surface border border-border"}`}
-          disabled={!allMatched && !isFailed}
+          disabled={(!allMatched && !isFailed) || disabled}
           onPress={() => {
             if (isFailed) {
               setMatchedPairs([]);

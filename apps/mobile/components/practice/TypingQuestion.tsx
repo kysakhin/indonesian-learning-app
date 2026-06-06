@@ -10,9 +10,10 @@ interface Props {
   onContinue: () => void;
   streak?: number;
   onFirstAnswer?: (isCorrect: boolean) => void;
+  disabled?: boolean;
 }
 
-export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
+export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer, disabled = false }: Props) {
   const [answer, setAnswer] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
@@ -191,7 +192,7 @@ export function TypingQuestion({ question, onContinue, streak = 0, onFirstAnswer
 
         <TouchableOpacity
           className={`rounded-xl py-4 items-center ${answer.trim() !== "" ? "bg-primary" : "bg-surface border border-border"}`}
-          disabled={answer.trim() === ""}
+          disabled={answer.trim() === "" || disabled}
           onPress={handleCheck}
         >
           <Text className={`font-bold text-lg ${answer.trim() !== "" ? "text-white" : "text-text-muted"}`}>

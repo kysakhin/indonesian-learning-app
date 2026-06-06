@@ -9,9 +9,10 @@ interface Props {
   onContinue: () => void;
   streak?: number;
   onFirstAnswer?: (isCorrect: boolean) => void;
+  disabled?: boolean;
 }
 
-export function ConstructSentenceQuestion({ question, onContinue, streak = 0, onFirstAnswer }: Props) {
+export function ConstructSentenceQuestion({ question, onContinue, streak = 0, onFirstAnswer, disabled = false }: Props) {
   const correctWordsInOrder = useMemo(
     () =>
       question.construct_sentence_word_bank
@@ -219,7 +220,7 @@ export function ConstructSentenceQuestion({ question, onContinue, streak = 0, on
 
         <TouchableOpacity
           className={`rounded-xl py-4 items-center ${selectedWords.length > 0 ? "bg-primary" : "bg-surface border border-border"}`}
-          disabled={selectedWords.length === 0}
+          disabled={selectedWords.length === 0 || disabled}
           onPress={handleCheck}
         >
           <Text className={`font-bold text-lg ${selectedWords.length > 0 ? "text-white" : "text-text-muted"}`}>

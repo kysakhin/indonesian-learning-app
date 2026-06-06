@@ -67,13 +67,10 @@ export default function GrammarScreen() {
           progressMap.set(p.grammar_topic_id, p as UserGrammarProgress);
         }
 
-        // Fetch last_grammar_topic_id
-        const { data: userData } = await supabase
-          .from("users")
-          .select("last_grammar_topic_id")
-          .eq("id", userId)
-          .single();
-
+        // Use user_grammar_progress to find the cursor — not users.last_grammar_topic_id.
+        // last_grammar_topic_id is a mutable "last touched" pointer that breaks when the
+        // user revisits an earlier in-progress topic. user_grammar_progress has an immutable
+        // row per topic, so revisiting never corrupts the cursor.
         const orderedTopics = topicsData ?? [];
         const completedTopicIds = new Set<number>(
           [...progressMap.values()]
@@ -84,26 +81,18 @@ export default function GrammarScreen() {
         const firstIncomplete = orderedTopics.find((topic) => !completedTopicIds.has(topic.id));
 
         if (completedTopicIds.size === 0) {
+          // Never completed anything — point to the very first topic
           setLastGrammarTopicId(orderedTopics[0]?.id ?? null);
           setIsFirstTime(Boolean(orderedTopics[0]));
           setAllCompleted(false);
-        } else if (orderedTopics.length > 0 && completedTopicIds.has(orderedTopics[orderedTopics.length - 1].id)) {
-          // Reached the end — last topic is completed
+        } else if (!firstIncomplete) {
+          // All topics completed
           setLastGrammarTopicId(null);
           setIsFirstTime(false);
           setAllCompleted(true);
-        } else if (firstIncomplete) {
-          const savedPointer = userData?.last_grammar_topic_id;
-          const savedPointerIsValid =
-            typeof savedPointer === "number" &&
-            orderedTopics.some((topic) => topic.id === savedPointer) &&
-            !completedTopicIds.has(savedPointer);
-
-          setLastGrammarTopicId(savedPointerIsValid ? savedPointer : firstIncomplete.id);
-          setIsFirstTime(false);
-          setAllCompleted(false);
         } else {
-          setLastGrammarTopicId(null);
+          // First topic in curriculum order that isn't completed yet
+          setLastGrammarTopicId(firstIncomplete.id);
           setIsFirstTime(false);
           setAllCompleted(false);
         }
