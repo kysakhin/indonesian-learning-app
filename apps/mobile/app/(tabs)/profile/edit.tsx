@@ -165,10 +165,10 @@ export default function EditProfileScreen() {
           headerStyle: { backgroundColor: colorScheme === 'dark' ? '#0C1716' : '#F6FAF9' },
           headerTintColor: colorScheme === 'dark' ? '#E0F2F1' : '#134E4A',
           headerShadowVisible: false,
-          headerLeft: () => (
+          headerRight: () => (
             <TouchableOpacity onPress={() => router.back()} className="mr-4">
               {/* Cancel */}
-              <Text className="text-primary font-bold text-base">Annuleren</Text>
+              <Text className="text-red-500 font-bold text-base ml-4">Annuleren</Text>
             </TouchableOpacity>
           ),
         }}

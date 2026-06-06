@@ -10,12 +10,11 @@ import { calculateActiveDisplayStreak } from '@/lib/progress';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { User, WeeklyLeaderboardRow } from '@repo/shared';
+import { LogOut } from 'lucide-react-native';
 
 interface ProfileStats {
   lessonsCompleted: number;
-  lessonsInProgress: number;
   grammarCompleted: number;
-  grammarInProgress: number;
 }
 
 interface StreakEntry {
@@ -35,9 +34,7 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState<User | null>(null);
   const [stats, setStats] = useState<ProfileStats>({
     lessonsCompleted: 0,
-    lessonsInProgress: 0,
     grammarCompleted: 0,
-    grammarInProgress: 0,
   });
   const [recentHistory, setRecentHistory] = useState<StreakEntry[]>([]);
   const [weeklyLeaderboardRow, setWeeklyLeaderboardRow] = useState<WeeklyLeaderboardRow | null>(null);
@@ -62,47 +59,29 @@ export default function ProfileScreen() {
         .eq('user_id', userId)
         .eq('status', 'completed');
 
-      const lessonInProgressPromise = supabase
-        .from('user_lesson_progress')
-        .select('lesson_id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('status', 'in_progress');
-
       const grammarCompletedPromise = supabase
         .from('user_grammar_progress')
         .select('grammar_topic_id', { count: 'exact', head: true })
         .eq('user_id', userId)
         .eq('status', 'completed');
 
-      const grammarInProgressPromise = supabase
-        .from('user_grammar_progress')
-        .select('grammar_topic_id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('status', 'in_progress');
-
       const leaderboardPromise = supabase.rpc('get_weekly_leaderboard', { p_limit: 25 });
 
       const [
         profileRes,
         lessonCompletedRes,
-        lessonInProgressRes,
         grammarCompletedRes,
-        grammarInProgressRes,
         leaderboardRes,
       ] = await Promise.all([
         profilePromise,
         lessonCompletedPromise,
-        lessonInProgressPromise,
         grammarCompletedPromise,
-        grammarInProgressPromise,
         leaderboardPromise,
       ]);
 
       if (profileRes.error) throw profileRes.error;
       if (lessonCompletedRes.error) throw lessonCompletedRes.error;
-      if (lessonInProgressRes.error) throw lessonInProgressRes.error;
       if (grammarCompletedRes.error) throw grammarCompletedRes.error;
-      if (grammarInProgressRes.error) throw grammarInProgressRes.error;
 
       setProfile(profileRes.data as User);
       if (leaderboardRes.error) {
@@ -114,9 +93,7 @@ export default function ProfileScreen() {
       }
       setStats({
         lessonsCompleted: lessonCompletedRes.count ?? 0,
-        lessonsInProgress: lessonInProgressRes.count ?? 0,
         grammarCompleted: grammarCompletedRes.count ?? 0,
-        grammarInProgress: grammarInProgressRes.count ?? 0,
       });
     } catch (error) {
       console.error('Error loading profile:', error);
@@ -168,9 +145,7 @@ export default function ProfileScreen() {
       setWeeklyLeaderboardRow(null);
       setStats({
         lessonsCompleted: 0,
-        lessonsInProgress: 0,
         grammarCompleted: 0,
-        grammarInProgress: 0,
       });
       return;
     }
@@ -255,20 +230,20 @@ export default function ProfileScreen() {
 
     const rawLabels = buckets.map(b => b.label);
     const xpData = buckets.map(b => b.xp);
-    
+
     // Decimate labels to prevent text overlapping for high-density buckets
     const labels = rawLabels.map((lbl, i) => {
       // 6 or fewer items easily fit on screen without overlapping
-      if (rawLabels.length <= 6) return lbl; 
-      
+      if (rawLabels.length <= 6) return lbl;
+
       // Always show first and last labels
       if (i === 0 || i === rawLabels.length - 1) return lbl;
-      
+
       // For 12 items, step will be 3. Shows roughly ~4-5 evenly spaced interior labels
       const step = Math.ceil(rawLabels.length / 4);
       return (i % step === 0) ? lbl : '';
     });
-    
+
     // Ensure chart has at least 2 points to render properly in react-native-chart-kit
     if (xpData.length === 0) {
       labels.push(''); xpData.push(0);
@@ -295,7 +270,7 @@ export default function ProfileScreen() {
         <View className="items-center mb-10">
           <View className="h-28 w-28 bg-surface items-center justify-center rounded-full mb-4 shadow-sm shadow-black/5 border-[3px] border-border overflow-hidden">
             {profile?.avatar_url ? (
-              <Image 
+              <Image
                 source={{ uri: supabase.storage.from('avatars').getPublicUrl(profile.avatar_url).data.publicUrl }}
                 className="w-full h-full"
                 resizeMode="cover"
@@ -333,6 +308,7 @@ export default function ProfileScreen() {
             className="flex-1 bg-error/10 border border-error/20 rounded-[20px] py-4 items-center justify-center shadow-sm shadow-black/5 flex-row"
           >
             {/* Sign Out */}
+            <LogOut size={20} color="#D06565" />
             <Text className="text-error font-bold text-sm ml-2">Uitloggen</Text>
           </TouchableOpacity>
         </View>
@@ -391,7 +367,7 @@ export default function ProfileScreen() {
 
         {/* Study Progress */}
         <Text className="text-lg font-bold text-text-primary mb-4">Studievoortgang</Text>
-        
+
         {/* Progress Grid */}
         <View className="flex-row gap-4 mb-4">
           <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
@@ -402,26 +378,10 @@ export default function ProfileScreen() {
           </View>
 
           <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
-            <IconSymbol name="pencil" color={mutedColor} size={32} />
-            <Text className="text-3xl font-black text-text-primary mt-3">{stats.lessonsInProgress}</Text>
-            {/* Lessons Active */}
-            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Lessen{'\n'}Actief</Text>
-          </View>
-        </View>
-
-        <View className="flex-row gap-4 mb-10">
-          <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
             <IconSymbol name="character.book.closed.fill" color={primaryColor} size={32} />
             <Text className="text-3xl font-black text-text-primary mt-3">{stats.grammarCompleted}</Text>
             {/* Grammar Done */}
             <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Grammatica{'\n'}Klaar</Text>
-          </View>
-
-          <View className="flex-1 bg-surface border border-border rounded-[28px] p-6 items-center shadow-sm shadow-black/5">
-            <IconSymbol name="square.grid.2x2.fill" color={mutedColor} size={32} />
-            <Text className="text-3xl font-black text-text-primary mt-3">{stats.grammarInProgress}</Text>
-            {/* Grammar Active */}
-            <Text className="text-[10px] text-text-muted font-bold uppercase tracking-widest mt-1 text-center">Grammatica{'\n'}Actief</Text>
           </View>
         </View>
 

@@ -172,15 +172,13 @@ export function StudentStatsDetailPage() {
           </div>
           <div>
             <h2 className="text-lg font-semibold text-gray-800">Progress</h2>
-            <p className="text-sm text-gray-500">Completed and in-progress content for this student.</p>
+            <p className="text-sm text-gray-500">Completed content for this student.</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <MetricCard label="Lessons completed" value={student.lessons_completed} />
-          <MetricCard label="Lessons in progress" value={student.lessons_in_progress} />
           <MetricCard label="Grammar completed" value={student.grammar_completed} />
-          <MetricCard label="Grammar in progress" value={student.grammar_in_progress} />
         </div>
         <p className="mt-4 text-sm text-gray-500">
           Last active: {formatDate(student.last_activity_date)}
