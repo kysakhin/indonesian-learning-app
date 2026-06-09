@@ -63,3 +63,6 @@ packages/*/pnpm-lock.yaml
 interview-prep.md
 react-native-codebase-guide.md
 qa/
+
+apps/mobile/eas.json
+
