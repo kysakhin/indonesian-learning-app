@@ -145,7 +145,9 @@ export default function GrammarPracticeSession() {
     if (currentIdx < questions.length - 1) {
       setCurrentIdx((prev) => prev + 1);
     } else {
+      setIsFinished(true);
       void finishSession();
+      setCurrentIdx(0);
     }
   };
 
@@ -309,7 +311,18 @@ export default function GrammarPracticeSession() {
         ) : (
           <TouchableOpacity
             className="bg-primary rounded-xl w-full py-4 items-center"
-            onPress={() => router.back()}
+            onPress={() => {
+              setIsFinished(false);
+              // Reset all state for a fresh start if user returns to this topic, but keep them on the same topic for now (instead of auto-advancing to next topic) since they might want to review the questions again
+              setCurrentIdx(0);
+              setXp(0);
+              xpRef.current = 0;
+              setStreak(0);
+              streakRef.current = 0;
+              setCorrectCount(0);
+              correctCountRef.current = 0;
+              router.back();
+            }}
           >
             {/* Continue */}
             <Text className="text-white font-bold text-lg">Verdergaan</Text>

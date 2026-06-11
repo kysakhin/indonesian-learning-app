@@ -146,11 +146,13 @@ export default function LessonPracticeSession() {
     setStreak(streakRef.current);
   };
 
-  const nextQuestion = () => {
+  const nextQuestion = async () => {
     if (currentIdx < questions.length - 1) {
       setCurrentIdx((prev) => prev + 1);
     } else {
-      finishLesson();
+      setIsFinished(true);
+      await finishLesson();
+      setCurrentIdx(0);
     }
   };
 
@@ -340,7 +342,15 @@ export default function LessonPracticeSession() {
         ) : (
           <TouchableOpacity
             className="bg-primary rounded-xl w-full py-4 items-center"
-            onPress={() => router.back()}
+            onPress={() => {
+              setIsFinished(false);
+              // Reset all state for a fresh start if user returns to this lesson, but keep them on the same lesson for now (instead of auto-advancing to next lesson) since they might want to review the questions again
+              setXp(0);
+              xpRef.current = 0;
+              setStreak(0);
+              streakRef.current = 0;
+              router.back();
+            }}
           >
             {/* Continue */}
             <Text className="text-white font-bold text-lg">Verdergaan</Text>

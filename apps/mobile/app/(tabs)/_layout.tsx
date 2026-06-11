@@ -55,8 +55,7 @@ export default function TabLayout() {
           // Quiz
           title: 'Quiz',
           tabBarButton: (props) => {
-            const { accessibilityState } = props;
-            const focused = accessibilityState?.selected;
+            const focused = props['aria-selected'];
 
             return (
               //@ts-ignore
@@ -73,9 +72,11 @@ export default function TabLayout() {
                     width: 60,
                     height: 60,
                     borderRadius: 30,
-                    backgroundColor: focused ? '#4F46E5' : '#6366F1',
+                    backgroundColor: "#0D9488",
                     justifyContent: 'center',
                     alignItems: 'center',
+                    borderWidth: focused ? 2 : 0,
+                    borderColor: focused ? '#99F6E4' : 'transparent',
                   }}
                 >
                   <IconSymbol
