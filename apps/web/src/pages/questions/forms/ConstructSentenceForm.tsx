@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
@@ -21,6 +22,7 @@ interface ConstructSentenceFormProps {
 }
 
 export function ConstructSentenceForm({ onSave, initial, onBack }: ConstructSentenceFormProps) {
+  const { t } = useTranslation();
   const [words, setWords] = useState<ConstructSentenceWord[]>(
     initial?.word_bank ?? [{ word: '', correct_position: 0 }]
   );
@@ -53,7 +55,7 @@ export function ConstructSentenceForm({ onSave, initial, onBack }: ConstructSent
       .map((w, i) => ({ ...w, correct_position: i }));
 
     if (cleaned.length < 2) {
-      setFormError('Add at least two words in the word bank.');
+      setFormError(t('question.form.constructSentence.error.minWords'));
       return;
     }
 
@@ -68,23 +70,22 @@ export function ConstructSentenceForm({ onSave, initial, onBack }: ConstructSent
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">
-        Construct Sentence
+        {t('question.form.constructSentence.title')}
       </h3>
       <p className="text-xs text-gray-400">
-        Add words in the exact answer order. You can record your own clip per word, or leave it empty to use computer
-        speech on save when the speech service is available.
+        {t('question.form.constructSentence.description')}
       </p>
       {formError && <p className="text-sm text-red-600">{formError}</p>}
 
       <div>
-        <h4 className="text-sm font-medium text-gray-700 mb-2">Word Bank</h4>
+        <h4 className="text-sm font-medium text-gray-700 mb-2">{t('question.form.constructSentence.wordBank')}</h4>
         {words.map((w, i) => (
           <div key={i} className="flex items-center gap-2 mb-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
             <span className="w-8 shrink-0 text-center text-sm text-gray-400">{i + 1}</span>
             <Input
               value={w.word}
               onChange={(e) => updateWord(i, { word: e.target.value })}
-              placeholder="Word"
+              placeholder={t('question.form.constructSentence.placeholder.word')}
             />
             <AudioModalButton
               audioUrl={w.word_audio_url ?? null}
@@ -92,22 +93,22 @@ export function ConstructSentenceForm({ onSave, initial, onBack }: ConstructSent
               storageFolder="cms-voice/construct-word"
             />
             {words.length > 1 && (
-              <button type="button" onClick={() => removeWord(i)} className="text-gray-400 hover:text-red-500 shrink-0" aria-label="Remove word">
+              <button type="button" onClick={() => removeWord(i)} className="text-gray-400 hover:text-red-500 shrink-0" aria-label={t('question.form.constructSentence.removeWord')}>
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
           </div>
         ))}
-        <CreateBox label="Add Word" onClick={addWord} />
+        <CreateBox label={t('question.form.constructSentence.addWord')} onClick={addWord} />
       </div>
 
       <div className="flex justify-end gap-3 pt-2">
         {onBack && (
           <Button type="button" variant="secondary" onClick={onBack}>
-            Back
+            {t('common.back')}
           </Button>
         )}
-        <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Question'}</Button>
+        <Button type="submit" disabled={saving}>{saving ? t('question.form.constructSentence.saving') : t('question.form.constructSentence.saveQuestion')}</Button>
       </div>
     </form>
   );

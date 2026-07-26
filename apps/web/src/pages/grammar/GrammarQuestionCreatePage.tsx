@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import type { QuestionType, ImageCropData } from '@repo/shared';
 import {
   createGrammarQuestion,
@@ -29,15 +30,8 @@ import { tryGenerateTts } from '../../lib/tts';
 import { notifyTtsIfNoAudio } from '../../lib/ttsNotify';
 import { OptionalRecordedAudioField } from '../../components/OptionalRecordedAudioField';
 
-const typeOptions: { value: QuestionType; label: string; icon: typeof CircleDot; color: string }[] = [
-  { value: 'mcq', label: 'Multiple Choice', icon: CircleDot, color: '#3b82f6' },
-  { value: 'fill_in_blank', label: 'Fill In Blank', icon: Type, color: '#22c55e' },
-  { value: 'construct_sentence', label: 'Construct Sentence', icon: ListOrdered, color: '#a855f7' },
-  { value: 'match_pairs', label: 'Match Pairs', icon: Link2, color: '#f97316' },
-  { value: 'typing', label: 'Typing', icon: Keyboard, color: '#ef4444' },
-];
-
 export function GrammarQuestionCreatePage() {
+  const { t } = useTranslation();
   const { topicId: topicIdStr } = useParams<{ topicId: string }>();
   const navigate = useNavigate();
   const topicId = Number(topicIdStr);
@@ -55,14 +49,22 @@ export function GrammarQuestionCreatePage() {
   const [fillBlankManualAudioUrl, setFillBlankManualAudioUrl] = useState<string | null>(null);
   const [typingManualAudioUrl, setTypingManualAudioUrl] = useState<string | null>(null);
 
+  const typeOptions: { value: QuestionType; label: string; icon: typeof CircleDot; color: string }[] = [
+    { value: 'mcq', label: t('question.type.mcq'), icon: CircleDot, color: '#3b82f6' },
+    { value: 'fill_in_blank', label: t('question.type.fillInBlank'), icon: Type, color: '#22c55e' },
+    { value: 'construct_sentence', label: t('question.type.constructSentence'), icon: ListOrdered, color: '#a855f7' },
+    { value: 'match_pairs', label: t('question.type.matchPairs'), icon: Link2, color: '#f97316' },
+    { value: 'typing', label: t('question.type.typing'), icon: Keyboard, color: '#ef4444' },
+  ];
+
   const handleTypeSelect = (type: QuestionType) => {
     setSelectedType(type);
     if (type === 'match_pairs') {
-      setQuestionText('Match the following words to their right meanings');
+      setQuestionText(t('grammar.create.default.matchPairs'));
     } else if (type === 'typing') {
       setQuestionText('');
     } else if (type === 'construct_sentence') {
-      setQuestionText('Arrange the words to form a meaningful sentence');
+      setQuestionText(t('grammar.create.default.constructSentence'));
     } else {
       setQuestionText('');
     }
@@ -72,16 +74,16 @@ export function GrammarQuestionCreatePage() {
   const validateCreateContext = (): boolean => {
     setCommonSaveError('');
     if (!Number.isFinite(topicId) || topicId <= 0) {
-      setCommonSaveError('Invalid grammar topic. Open this screen from a topic again.');
+      setCommonSaveError(t('grammar.create.error.invalidTopic'));
       return false;
     }
     if (!Number.isFinite(points) || points < 1) {
-      setCommonSaveError('Points must be at least 1.');
+      setCommonSaveError(t('grammar.create.error.pointsMin'));
       return false;
     }
     const needsText = ['mcq', 'fill_in_blank', 'typing'].includes(selectedType!);
     if (needsText && !questionText.trim()) {
-      setCommonSaveError(selectedType === 'typing' ? 'Enter the Indonesian sentence students will hear.' : 'Question text is required.');
+      setCommonSaveError(selectedType === 'typing' ? t('grammar.create.error.typingRequired') : t('grammar.create.error.textRequired'));
       return false;
     }
     return true;
@@ -91,7 +93,7 @@ export function GrammarQuestionCreatePage() {
     const existing = await getGrammarQuestions(topicId);
     let finalQuestionText = questionText.trim();
     if (selectedType === 'match_pairs' && !finalQuestionText) {
-      finalQuestionText = 'Match the following words to their right meanings';
+      finalQuestionText = t('grammar.create.default.matchPairs');
     }
     return createGrammarQuestion({
       grammar_topic_id: topicId,
@@ -130,7 +132,7 @@ export function GrammarQuestionCreatePage() {
         prefix: 'fill-blank-answer',
       });
       if (audioUrl) await updateGrammarFillInBlankAudioUrl(q.id, audioUrl);
-      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: t('grammar.create.tts.noAudio') });
     }
     navigate(`/grammar/${topicId}`);
   };
@@ -169,8 +171,8 @@ export function GrammarQuestionCreatePage() {
     if (anyStillMissing) {
       notifyTtsIfNoAudio({
         audioUrl: null,
-        errorMessage: firstTtsError ?? 'At least one word is still missing audio.',
-        intro: 'Some word bank clips could not be created.',
+        errorMessage: firstTtsError ?? t('grammar.create.tts.missingAudio'),
+        intro: t('grammar.create.tts.someClips'),
       });
     }
     navigate(`/grammar/${topicId}`);
@@ -219,8 +221,8 @@ export function GrammarQuestionCreatePage() {
     if (anyStillMissing) {
       notifyTtsIfNoAudio({
         audioUrl: null,
-        errorMessage: firstTtsError ?? 'At least one Indonesian word is still missing audio.',
-        intro: 'Some match-pair clips could not be created.',
+        errorMessage: firstTtsError ?? t('grammar.create.tts.missingIndonesianAudio'),
+        intro: t('grammar.create.tts.matchClips'),
       });
     }
     navigate(`/grammar/${topicId}`);
@@ -244,7 +246,7 @@ export function GrammarQuestionCreatePage() {
         prefix: 'typing-answer',
       });
       if (audioUrl) await updateGrammarTypingDataAudioUrl(q.id, audioUrl);
-      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: t('grammar.create.tts.noAudio') });
     }
     navigate(`/grammar/${topicId}`);
   };
@@ -253,12 +255,12 @@ export function GrammarQuestionCreatePage() {
     <div className="max-w-2xl">
       <Breadcrumbs
         crumbs={[
-          { label: 'Grammar', to: '/grammar' },
-          { label: 'Topic', to: `/grammar/${topicId}` },
-          { label: 'New Question' },
+          { label: t('grammar.create.breadcrumb.grammar'), to: '/grammar' },
+          { label: t('grammar.create.breadcrumb.topic'), to: `/grammar/${topicId}` },
+          { label: t('grammar.create.breadcrumb.new') },
         ]}
       />
-      <h1 className="mt-2 text-2xl font-bold text-gray-800 mb-6">Create Grammar Question</h1>
+      <h1 className="mt-2 text-2xl font-bold text-gray-800 mb-6">{t('grammar.create.title')}</h1>
 
       {step === 'type' && (
         <div className="flex flex-col gap-3">
@@ -294,7 +296,8 @@ export function GrammarQuestionCreatePage() {
 
           <div className="space-y-4">
             <FormField
-              label={selectedType === 'typing' ? 'Indonesian sentence to dictate' : 'Question Text'}
+              label={selectedType === 'typing' ? t('grammar.create.label.typing') : t('grammar.create.label.questionText')}
+              hint={selectedType === 'fill_in_blank' ? t('question.form.fillInBlank.instruction') : undefined}
               required={['mcq', 'construct_sentence', 'fill_in_blank', 'typing'].includes(selectedType!)}
               error={selectedType === 'fill_in_blank' ? fillBlankSentenceError || undefined : undefined}
             >
@@ -307,15 +310,15 @@ export function GrammarQuestionCreatePage() {
                 }}
                 placeholder={
                   selectedType === 'fill_in_blank'
-                    ? 'e.g. Saya ___ nasi goreng'
+                    ? t('grammar.create.placeholder.fillInBlank')
                     : selectedType === 'construct_sentence'
-                      ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
+                      ? t('grammar.create.placeholder.constructSentence')
                       : selectedType === 'typing'
-                        ? 'Selamat pagi'
+                        ? t('grammar.create.placeholder.typing')
                         : selectedType === 'mcq'
-                          ? 'Translate the word "apple" into Indonesian.'
+                          ? t('grammar.create.placeholder.mcq')
                           : selectedType === 'match_pairs'
-                            ? 'Match the following words to their right meanings'
+                            ? t('grammar.create.placeholder.matchPairs')
                             : ''
                 }
                 required={['mcq', 'fill_in_blank', 'typing'].includes(selectedType!)}
@@ -323,7 +326,7 @@ export function GrammarQuestionCreatePage() {
             </FormField>
 
             {selectedType === 'fill_in_blank' && (
-              <FormField label="Visual Hint Image (optional)">
+              <FormField label={t('grammar.create.label.image')}>
                 <ImageUploader
                   imageUrl={questionImageUrl}
                   cropData={imageCropData}
@@ -338,8 +341,8 @@ export function GrammarQuestionCreatePage() {
 
             {selectedType === 'fill_in_blank' && (
               <OptionalRecordedAudioField
-                label="Answer audio (optional)"
-                hint="Record the full sentence with the blank filled in. If you skip this, computer speech is used when the speech service is available."
+                label={t('grammar.create.label.audio')}
+                hint={t('grammar.create.hint.audio')}
                 audioUrl={fillBlankManualAudioUrl}
                 onAudioUrlChange={setFillBlankManualAudioUrl}
                 storageFolder="cms-voice/grammar-fill-blank-answer"
@@ -347,7 +350,7 @@ export function GrammarQuestionCreatePage() {
             )}
 
             <div className="grid grid-cols-2 gap-4">
-              <FormField label="Points" required>
+              <FormField label={t('common.points')} required>
                 <Input
                   type="number"
                   min={1}
@@ -366,8 +369,8 @@ export function GrammarQuestionCreatePage() {
 
           {selectedType === 'typing' && (
             <OptionalRecordedAudioField
-              label="Answer audio (optional)"
-              hint="Record the Indonesian sentence students will type. If you skip this, computer speech is used when the speech service is available."
+              label={t('grammar.create.label.audio')}
+              hint={t('grammar.create.hint.typingAudio')}
               audioUrl={typingManualAudioUrl}
               onAudioUrlChange={setTypingManualAudioUrl}
               storageFolder="cms-voice/grammar-typing-answer"

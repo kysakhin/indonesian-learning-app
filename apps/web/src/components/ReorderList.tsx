@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import { Button } from './FormField';
 
@@ -16,6 +17,7 @@ interface ReorderListProps {
 }
 
 export function ReorderList({ items: initialItems, onSave, onCancel }: ReorderListProps) {
+  const { t } = useTranslation();
   const [items, setItems] = useState(initialItems);
   const [saving, setSaving] = useState(false);
 
@@ -41,7 +43,7 @@ export function ReorderList({ items: initialItems, onSave, onCancel }: ReorderLi
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4">
       <p className="mb-3 text-sm font-medium text-blue-700">
-        {items.length > 1 ? 'Reorder items using the buttons on the right, then save.' : 'Not enough items to reorder.'}
+        {items.length > 1 ? t('components.reorderList.instructions') : t('components.reorderList.notEnough')}
       </p>
 
       <div className="space-y-2">
@@ -93,10 +95,10 @@ export function ReorderList({ items: initialItems, onSave, onCancel }: ReorderLi
 
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="secondary" type="button" onClick={onCancel}>
-          Cancel
+          {t('components.reorderList.cancel')}
         </Button>
         <Button type="button" onClick={handleSave} disabled={saving || !hasChanges}>
-          {saving ? 'Saving...' : 'Save Order'}
+          {saving ? t('components.reorderList.saving') : t('components.reorderList.saveOrder')}
         </Button>
       </div>
     </div>

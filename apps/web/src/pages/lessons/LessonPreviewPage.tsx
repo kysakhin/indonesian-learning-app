@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
 import {
   getLesson,
   getQuestions,
@@ -34,6 +35,7 @@ export function LessonPreviewPage() {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [questions, setQuestions] = useState<QuestionWithData[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t } = useTranslation();
 
   const [simulating, setSimulating] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -123,8 +125,8 @@ export function LessonPreviewPage() {
   }, [lessonId]);
 
   if (loading)
-    return <div className="text-gray-500 p-8">Loading simulation...</div>;
-  if (!lesson) return <div className="text-gray-500 p-8">Lesson not found</div>;
+    return <div className="text-gray-500 p-8">{t("lesson.preview.loading")}</div>;
+  if (!lesson) return <div className="text-gray-500 p-8">{t("lesson.preview.notFound")}</div>;
 
   const handleStart = () => {
     setSimulating(true);
@@ -203,13 +205,13 @@ export function LessonPreviewPage() {
       return (
         <div className="flex flex-col items-center justify-center h-full space-y-4">
           <h2 className="text-2xl font-bold text-emerald-600">
-            Lesson Complete!
+            {t("lesson.preview.complete")}
           </h2>
           <button
             onClick={() => setSimulating(false)}
             className="px-6 py-3 bg-blue-500 text-white rounded-xl font-bold"
           >
-            Back to Summary
+            {t("lesson.preview.backToSummary")}
           </button>
         </div>
       );
@@ -220,7 +222,7 @@ export function LessonPreviewPage() {
     return (
       <div className="flex flex-col h-full relative">
         <h2 className="text-xl font-bold mb-4">
-          {q.question_text || "Listen / Type"}
+          {q.question_text || t("lesson.preview.typeTranslation")}
         </h2>
 
         <div className="flex-1">
@@ -251,7 +253,7 @@ export function LessonPreviewPage() {
                 </span>
                 <input
                   type="text"
-                  placeholder="type here"
+                  placeholder={t("lesson.preview.typeHere")}
                   className="mx-2 px-3 py-1 border-b-2 border-blue-500 outline-none w-32 text-center"
                   value={selectedAnswer || ""}
                   onChange={(e) => setSelectedAnswer(e.target.value)}
@@ -267,7 +269,7 @@ export function LessonPreviewPage() {
           {q.question_type === "construct_sentence" && (
             <div className="space-y-6">
               <div className="p-4 min-h-24 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 flex flex-wrap gap-2 items-center justify-center">
-                {constructAnswer.length === 0 && <p className="text-gray-400">Tap words to build a sentence</p>}
+                {constructAnswer.length === 0 && <p className="text-gray-400">{t("lesson.preview.tapWords")}</p>}
                 {constructAnswer.map((w, i) => (
                   <button
                     key={i}
@@ -357,7 +359,7 @@ export function LessonPreviewPage() {
               <div className="w-full text-center p-4 rounded-xl border-2 border-gray-200 bg-white">
                 <input
                   type="text"
-                  placeholder="Type the Indonesian translation"
+                  placeholder={t("lesson.preview.typeTranslation")}
                   className="w-full p-3 border-b-2 border-blue-500 outline-none text-center text-lg"
                   value={selectedAnswer || ""}
                   onChange={(e) => setSelectedAnswer(e.target.value)}
@@ -380,13 +382,13 @@ export function LessonPreviewPage() {
                 ) : (
                   <XCircle className="h-6 w-6" />
                 )}
-                {isCorrect ? "Correct!" : "Incorrect"}
+                {isCorrect ? t("lesson.preview.correct") : t("lesson.preview.incorrect")}
               </div>
               <button
                 onClick={handleNext}
                 className={`px-6 py-2 rounded-xl text-white font-bold ${isCorrect ? "bg-emerald-600 hover:bg-emerald-700" : "bg-red-600 hover:bg-red-700"}`}
               >
-                {currentIdx === questions.length - 1 ? "Finish" : "Next"}
+                {currentIdx === questions.length - 1 ? t("lesson.preview.finish") : t("lesson.preview.next")}
               </button>
             </div>
           ) : (
@@ -395,7 +397,7 @@ export function LessonPreviewPage() {
               disabled={isCheckDisabled()}
               className="w-full py-4 rounded-2xl bg-blue-500 disabled:bg-gray-300 hover:bg-blue-600 text-white font-bold text-lg transition text-center mb-4"
             >
-              CHECK
+              {t("lesson.preview.check")}
             </button>
           )}
         </div>
@@ -410,10 +412,10 @@ export function LessonPreviewPage() {
           onClick={() => navigate("/levels")}
           className="flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-gray-800 transition"
         >
-          <ChevronLeft className="h-4 w-4" /> Levels
+          <ChevronLeft className="h-4 w-4" /> {t("lesson.preview.levels")}
         </button>
         <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-full uppercase tracking-wider">
-          Mobile Preview
+          {t("lesson.preview.mobilePreview")}
         </span>
       </div>
 
@@ -449,11 +451,11 @@ export function LessonPreviewPage() {
                 {lesson.name}
               </h2>
               <p className="text-gray-500 text-sm mb-6">
-                Preview how this lesson flows on the mobile app.
+                {t("lesson.preview.description")}
               </p>
               <div className="p-4 bg-blue-50 rounded-xl border border-blue-100 flex-1">
                 <h3 className="font-bold text-blue-800 mb-2">
-                  {questions.length} Questions:
+                  {t("lesson.preview.questions", { count: questions.length })}
                 </h3>
                 <ul className="space-y-2 text-blue-700 text-sm overflow-y-auto max-h-[400px]">
                   {questions.map((q, i) => (
@@ -468,7 +470,7 @@ export function LessonPreviewPage() {
                         </span>
                       </div>
                       <span className="text-gray-700 line-clamp-1">
-                        {q.question_text || "(Audio/Visual)"}
+                        {q.question_text || t("lesson.preview.audioVisual")}
                       </span>
                     </li>
                   ))}
@@ -479,7 +481,7 @@ export function LessonPreviewPage() {
                   onClick={handleStart}
                   className="w-full py-4 rounded-2xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-lg shadow-sm shadow-blue-500/20 transition active:scale-95 duration-100 text-center"
                 >
-                  START PREVIEW
+                  {t("lesson.preview.start")}
                 </button>
               </div>
             </div>

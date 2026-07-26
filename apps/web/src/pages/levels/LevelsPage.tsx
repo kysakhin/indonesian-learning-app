@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
 import type { Level, Section, Lesson } from "@repo/shared";
 import {
   getCurriculum,
@@ -39,6 +40,7 @@ export function LevelsPage() {
   const [curriculum, setCurriculum] = useState<LevelWithSections[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   // Accordion state
   const [expandedLevels, setExpandedLevels] = useState<Set<number>>(new Set());
@@ -73,7 +75,7 @@ export function LevelsPage() {
       const data = await getCurriculum();
       setCurriculum(data);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to load curriculum");
+      setError(e instanceof Error ? e.message : t("levels.error"));
     } finally {
       setLoading(false);
     }
@@ -196,7 +198,7 @@ export function LevelsPage() {
       setModalOpen(false);
       await load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to save");
+      setError(e instanceof Error ? e.message : t("levels.failedSave"));
     }
   };
 
@@ -204,7 +206,7 @@ export function LevelsPage() {
     type: "level" | "section" | "lesson",
     id: number,
   ) => {
-    if (!confirm(`Delete this ${type} and all its content?`)) return;
+    if (!confirm(t("common.confirmDelete", { item: type }))) return;
     try {
       if (type === "level") {
         await deleteLevel(id);
@@ -215,14 +217,14 @@ export function LevelsPage() {
       }
       await load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to delete");
+      setError(e instanceof Error ? e.message : t("levels.failedDelete"));
     }
   };
 
   const modalTitle = {
-    level: modal.edit ? "Edit Level" : "Add Level",
-    section: modal.edit ? "Edit Section" : "Add Section",
-    lesson: modal.edit ? "Edit Lesson" : "Add Lesson",
+    level: modal.edit ? t("levels.modalEditLevel") : t("levels.modalAddLevel"),
+    section: modal.edit ? t("levels.modalEditSection") : t("levels.modalAddSection"),
+    lesson: modal.edit ? t("levels.modalEditLesson") : t("levels.modalAddLesson"),
   }[modalType];
 
   const enterReorder = () => {
@@ -247,7 +249,7 @@ export function LevelsPage() {
       await load();
       cancelReorder();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Failed to save order";
+      const msg = e instanceof Error ? e.message : t("levels.failedSaveOrder");
       setError(msg);
     } finally {
       setSavingReorder(false);
@@ -261,9 +263,9 @@ export function LevelsPage() {
 
   return (
     <div>
-      <Breadcrumbs crumbs={[{ label: "Curriculum" }]} />
+      <Breadcrumbs crumbs={[{ label: t("levels.title") }]} />
       <div className="mt-4 px-3 mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-gray-800">Curriculum</h1>
+        <h1 className="text-2xl font-bold text-gray-800">{t("levels.title")}</h1>
         <div className="flex flex-wrap items-center gap-2">
           {!reordering ? (
             <>
@@ -274,7 +276,7 @@ export function LevelsPage() {
                   className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                 >
                   <ArrowUpDown className="h-4 w-4" />
-                  Reorder
+                  {t("common.reorder")}
                 </button>
               )}
               <button
@@ -283,20 +285,20 @@ export function LevelsPage() {
                 className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white font-medium hover:bg-blue-700 transition"
               >
                 <Plus className="h-4 w-4" />
-                Add Level
+                {t("levels.addLevel")}
               </button>
             </>
           ) : (
             <>
               <Button variant="secondary" type="button" onClick={cancelReorder}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 type="button"
                 onClick={() => void saveReorder()}
                 disabled={savingReorder || !hasReorderChanges}
               >
-                {savingReorder ? "Saving..." : "Save order"}
+                {savingReorder ? t("common.saving") : t("common.saveOrder")}
               </Button>
             </>
           )}
@@ -311,11 +313,11 @@ export function LevelsPage() {
 
       {loading ? (
         <div className="p-8 text-center text-gray-500">
-          Loading curriculum...
+          {t("levels.loading")}
         </div>
       ) : curriculum.length === 0 ? (
         <div className="p-8 text-center text-gray-500">
-          No levels yet. Click "Add Level" to get started.
+          {t("levels.empty")}
         </div>
       ) : reordering && reorderDraft ? (
         <CurriculumReorder value={reorderDraft} onChange={setReorderDraft} />
@@ -363,7 +365,7 @@ export function LevelsPage() {
         title={modalTitle}
       >
         <form onSubmit={handleSubmit}>
-          <FormField label="Name">
+          <FormField label={t("levels.nameLabel")}>
             <Input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -377,9 +379,9 @@ export function LevelsPage() {
               type="button"
               onClick={() => setModalOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
-            <Button type="submit">{modal.edit ? "Save" : "Create"}</Button>
+            <Button type="submit">{modal.edit ? t("common.save") : t("common.create")}</Button>
           </div>
         </form>
       </Modal>
@@ -430,6 +432,7 @@ function LevelAccordion({
   onPreviewLesson,
   onManageQuestions,
 }: LevelAccordionProps) {
+  const { t } = useTranslation();
   return (
     <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
       {/* Level Header */}
@@ -450,7 +453,7 @@ function LevelAccordion({
 
         <div className="flex-1" onClick={onToggle}>
           <div className="text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-0.5">
-            Level {level.order_number}
+            {t("levels.levelLabel", { number: level.order_number })}
           </div>
           <h2 className="text-lg font-bold text-gray-800 wrap-break-word line-clamp-1">
             {level.name}
@@ -464,9 +467,9 @@ function LevelAccordion({
               onViewWords();
             }}
             className="p-1.5 sm:px-3 sm:py-1.5 text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded transition"
-            title="View vocabulary"
+            title={t("levels.viewVocabulary")}
           >
-            <span className="hidden sm:inline">Vocabulary</span>
+            <span className="hidden sm:inline">{t("levels.vocabulary")}</span>
             <Library className="h-4 w-4 sm:hidden" />
           </button>
 
@@ -476,7 +479,7 @@ function LevelAccordion({
               onEdit();
             }}
             className="p-2 text-gray-500 hover:text-yellow-600 hover:bg-yellow-50 rounded transition"
-            title="Edit level"
+            title={t("levels.editLevel")}
           >
             <Edit2 className="h-4 w-4" />
           </button>
@@ -487,7 +490,7 @@ function LevelAccordion({
               onDelete();
             }}
             className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
-            title="Delete level"
+            title={t("levels.deleteLevel")}
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -499,7 +502,7 @@ function LevelAccordion({
         <div className="border-t border-gray-200 bg-gray-50 p-2 py-4 space-y-4">
           {sections.length === 0 ? (
             <div className="text-center py-6 text-gray-500">
-              No sections yet.
+              {t("levels.noSections")}
             </div>
           ) : (
             sections.map((section) => (
@@ -526,7 +529,7 @@ function LevelAccordion({
             className="w-full py-3 px-4 border-2 border-dashed border-gray-300 rounded-xl text-gray-600 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition text-sm font-medium flex items-center justify-center gap-2"
           >
             <Plus className="h-4 w-4" />
-            Add Section
+            {t("levels.addSection")}
           </button>
         </div>
       )}
@@ -565,6 +568,7 @@ function SectionAccordion({
   onPreviewLesson,
   onManageQuestions,
 }: SectionAccordionProps) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-xl overflow-hidden border border-gray-200 bg-white mb-8">
       {/* Section Header */}
@@ -585,7 +589,7 @@ function SectionAccordion({
 
         <div className="flex-1" onClick={onToggle}>
           <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">
-            Section {section.order_number}
+            {t("levels.sectionLabel", { number: section.order_number })}
           </div>
           <h3 className="text-base font-bold text-gray-800 wrap-break-word">
             {section.name}
@@ -599,9 +603,9 @@ function SectionAccordion({
               onViewWords();
             }}
             className="p-1.5 sm:px-2.5 sm:py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded transition"
-            title="View vocabulary"
+            title={t("levels.viewVocabulary")}
           >
-            <span className="hidden sm:inline">Vocabulary</span>
+            <span className="hidden sm:inline">{t("levels.vocabulary")}</span>
             <Library className="h-3.5 w-3.5 sm:hidden" />
           </button>
 
@@ -611,7 +615,7 @@ function SectionAccordion({
               onEdit();
             }}
             className="p-1.5 text-gray-500 hover:text-yellow-600 hover:bg-yellow-50 rounded transition"
-            title="Edit section"
+            title={t("levels.editSection")}
           >
             <Edit2 className="h-3.5 w-3.5" />
           </button>
@@ -622,7 +626,7 @@ function SectionAccordion({
               onDelete();
             }}
             className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
-            title="Delete section"
+            title={t("levels.deleteSection")}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -634,7 +638,7 @@ function SectionAccordion({
         <div className="border-t border-gray-100 px-2.5 py-3 space-y-2.5">
           {lessons.length === 0 ? (
             <div className="text-center py-4 text-gray-500 text-sm">
-              No lessons yet.
+              {t("levels.noLessons")}
             </div>
           ) : (
             <div className="overflow-hidden rounded-lg border border-gray-100 divide-y divide-gray-100 bg-white">
@@ -662,7 +666,7 @@ function SectionAccordion({
                           onEditLesson(lesson);
                         }}
                         className="p-1.5 text-gray-500 hover:text-yellow-600 hover:bg-yellow-50 rounded transition"
-                        title="Edit lesson"
+                        title={t("levels.editLesson")}
                       >
                         <Edit2 className="h-3.5 w-3.5" />
                       </button>
@@ -673,7 +677,7 @@ function SectionAccordion({
                           onDeleteLesson(lesson.id);
                         }}
                         className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
-                        title="Delete lesson"
+                        title={t("levels.deleteLesson")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -688,10 +692,10 @@ function SectionAccordion({
                           onPreviewLesson(lesson.id);
                         }}
                         className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded transition flex items-center justify-center sm:justify-start gap-1 flex-1 sm:flex-auto"
-                        title="Preview lesson simulated as mobile app"
+                        title={t("levels.previewLesson")}
                       >
                         <Play className="h-3.5 w-3.5" />
-                        Preview
+                        {t("common.preview")}
                       </button>
                     </div>
 
@@ -703,7 +707,7 @@ function SectionAccordion({
                           onEditLesson(lesson);
                         }}
                         className="p-1.5 text-gray-500 hover:text-yellow-600 hover:bg-yellow-50 rounded transition"
-                        title="Edit lesson"
+                        title={t("levels.editLesson")}
                       >
                         <Edit2 className="h-3.5 w-3.5" />
                       </button>
@@ -714,7 +718,7 @@ function SectionAccordion({
                           onDeleteLesson(lesson.id);
                         }}
                         className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
-                        title="Delete lesson"
+                        title={t("levels.deleteLesson")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -730,7 +734,7 @@ function SectionAccordion({
             className="w-full py-2.5 px-3 border border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-blue-400 hover:bg-blue-50 transition text-sm font-medium flex items-center justify-center gap-2"
           >
             <Plus className="h-4 w-4" />
-            Add Lesson
+            {t("levels.addLesson")}
           </button>
         </div>
       )}

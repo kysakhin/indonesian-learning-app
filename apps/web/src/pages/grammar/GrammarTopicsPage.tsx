@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import type { GrammarTopic, CreateGrammarTopic } from '@repo/shared';
 import {
   getGrammarTopics,
@@ -17,6 +18,7 @@ import { ReorderList } from '../../components/ReorderList';
 import { ArrowUpDown } from 'lucide-react';
 
 export function GrammarTopicsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [topics, setTopics] = useState<GrammarTopic[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,7 +63,7 @@ export function GrammarTopicsPage() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Delete this grammar topic and all its questions?')) return;
+    if (!confirm(t('grammar.topics.confirmDelete'))) return;
     await deleteGrammarTopic(id);
     load();
   };
@@ -74,22 +76,22 @@ export function GrammarTopicsPage() {
 
   return (
     <div>
-      <Breadcrumbs crumbs={[{ label: 'Grammar' }]} />
+      <Breadcrumbs crumbs={[{ label: t('grammar.topics.breadcrumb') }]} />
       <div className="mt-2 mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">Grammar Topics</h1>
+        <h1 className="text-2xl font-bold text-gray-800">{t('grammar.topics.title')}</h1>
         {topics.length > 1 && !reordering && (
           <button
             onClick={() => setReordering(true)}
             className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200"
           >
             <ArrowUpDown className="h-4 w-4" />
-            Reorder
+            {t('common.reorder')}
           </button>
         )}
       </div>
 
       {loading ? (
-        <p className="text-gray-500">Loading…</p>
+        <p className="text-gray-500">{t('common.loading')}</p>
       ) : reordering ? (
         <ReorderList
           items={topics.map((t) => ({ id: t.id, title: t.name }))}
@@ -108,29 +110,29 @@ export function GrammarTopicsPage() {
               onDelete={() => handleDelete(topic.id)}
             />
           ))}
-          <CreateBox label="Add Grammar Topic" onClick={openCreate} />
+          <CreateBox label={t('grammar.topics.addTopic')} onClick={openCreate} />
         </div>
       )}
 
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit Topic' : 'Create Grammar Topic'}
+        title={editing ? t('grammar.topics.editTopic') : t('grammar.topics.createTopic')}
       >
         <form onSubmit={handleSubmit}>
-          <FormField label="Topic Name">
+          <FormField label={t('grammar.topics.nameLabel')}>
             <Input
               value={form.name}
               onChange={(e) => setForm({ name: e.target.value })}
-              placeholder="e.g. Articles, Verb Conjugation"
+              placeholder={t('grammar.topics.namePlaceholder')}
               required
             />
           </FormField>
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="secondary" type="button" onClick={() => setModalOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
-            <Button type="submit">{editing ? 'Save' : 'Create'}</Button>
+            <Button type="submit">{editing ? t('common.save') : t('grammar.topics.create')}</Button>
           </div>
         </form>
       </Modal>

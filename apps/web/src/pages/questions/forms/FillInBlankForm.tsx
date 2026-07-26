@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FormField, Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { Trash2 } from 'lucide-react';
@@ -20,6 +21,7 @@ interface FillInBlankFormProps {
 }
 
 export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenceError, onBack }: FillInBlankFormProps) {
+  const { t } = useTranslation();
   const [correctAnswer, setCorrectAnswer] = useState(initial?.correct_answer ?? '');
   const [alternatives, setAlternatives] = useState<string[]>(initial?.accepted_alternatives ?? []);
   const [saving, setSaving] = useState(false);
@@ -39,11 +41,11 @@ export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenc
 
     if (blankSentence !== undefined) {
       if (!blankSentence.trim()) {
-        onBlankSentenceError?.('Enter the sentence with ___ where the blank goes.');
+        onBlankSentenceError?.(t('question.form.fillInBlank.error.sentenceBlank'));
         return;
       }
       if (!hasFillInBlankBlank(blankSentence)) {
-        onBlankSentenceError?.('Use ___ where the blank goes.');
+        onBlankSentenceError?.(t('question.form.fillInBlank.error.useBlank'));
         return;
       }
       onBlankSentenceError?.(null);
@@ -51,7 +53,7 @@ export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenc
 
     const trimmedAnswer = correctAnswer.trim();
     if (!trimmedAnswer) {
-      setAnswerError('Correct answer is required.');
+      setAnswerError(t('question.form.fillInBlank.error.answerRequired'));
       return;
     }
 
@@ -68,28 +70,23 @@ export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenc
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Fill In Blank</h3>
-      <p className="text-xs text-gray-400">
-        Put the sentence (with ___ for the blank) in <span className="font-medium text-gray-600">Question Text</span>{' '}
-        above. On save, TTS uses the full sentence with the blank filled in.
-      </p>
 
-      <FormField label="Correct Answer" required error={answerError ?? undefined}>
+      <FormField label={t('question.form.fillInBlank.correctAnswer')} required error={answerError ?? undefined}>
         <Input
           value={correctAnswer}
           onChange={(e) => {
             setCorrectAnswer(e.target.value);
             if (answerError) setAnswerError(null);
           }}
-          placeholder="makan"
+          placeholder={t('question.form.fillInBlank.placeholder.correctAnswer')}
         />
       </FormField>
 
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-        <h4 className="text-sm font-medium text-gray-700 mb-1">Accepted Alternatives</h4>
+        <h4 className="text-sm font-medium text-gray-700 mb-1">{t('question.form.fillInBlank.alternatives')}</h4>
 
         {alternatives.length === 0 && (
-          <p className="mb-2 text-xs text-gray-400">No alternatives yet. Add one if needed.</p>
+          <p className="mb-2 text-xs text-gray-400">{t('question.form.fillInBlank.noAlternatives')}</p>
         )}
 
         {alternatives.map((alt, i) => (
@@ -98,29 +95,29 @@ export function FillInBlankForm({ onSave, initial, blankSentence, onBlankSentenc
             <Input
               value={alt}
               onChange={(e) => updateAlternative(i, e.target.value)}
-              placeholder="Alternative answer"
+              placeholder={t('question.form.fillInBlank.placeholder.alternative')}
             />
             <button
               type="button"
               onClick={() => removeAlternative(i)}
               className="shrink-0 text-gray-400 hover:text-red-500"
-              aria-label="Remove alternative"
+              aria-label={t('question.form.fillInBlank.removeAlternative')}
             >
               <Trash2 className="h-4 w-4" />
             </button>
           </div>
         ))}
 
-        <CreateBox label="Add Alternative" onClick={addAlternative} />
+        <CreateBox label={t('question.form.fillInBlank.addAlternative')} onClick={addAlternative} />
       </div>
 
       <div className="flex justify-end gap-3 pt-2">
         {onBack && (
           <Button type="button" variant="secondary" onClick={onBack}>
-            Back
+            {t('common.back')}
           </Button>
         )}
-        <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Question'}</Button>
+        <Button type="submit" disabled={saving}>{saving ? t('question.form.fillInBlank.saving') : t('question.form.fillInBlank.saveQuestion')}</Button>
       </div>
     </form>
   );

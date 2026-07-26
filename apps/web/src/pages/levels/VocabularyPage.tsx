@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import { useTranslation } from "react-i18next";
 import { getLevel, getSection } from "../../lib/api";
 import { getLevelTerms, getSectionTerms } from "../../lib/terms";
 import type { TermCard } from "@repo/shared";
@@ -17,10 +18,11 @@ export function VocabularyPage() {
   const [title, setTitle] = useState<string>("");
   const [bcSubtitle, setBcSubtitle] = useState<{ label: string; to: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (!scope || !idStr || isNaN(id)) {
-      setError("Invalid parameters.");
+      setError(t("vocabulary.error"));
       setLoading(false);
       return;
     }
@@ -30,17 +32,17 @@ export function VocabularyPage() {
         setLoading(true);
         if (scope === "level") {
           const l = await getLevel(id);
-          setTitle(`${l.name} - Vocabulary`);
+          setTitle(t("vocabulary.pageTitle", { name: l.name }));
           setTerms(await getLevelTerms(id));
         } else {
           const s = await getSection(id);
           const l = await getLevel(s.level_id);
-          setTitle(`${s.name} - Vocabulary`);
+          setTitle(t("vocabulary.pageTitle", { name: s.name }));
           setBcSubtitle({ label: l.name, to: `/levels` });
           setTerms(await getSectionTerms(id));
         }
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Failed to load vocabulary metadata.";
+        const message = err instanceof Error ? err.message : t("vocabulary.metaError");
         console.error(err);
         setError(message);
       } finally {
@@ -48,7 +50,7 @@ export function VocabularyPage() {
       }
     };
     loadData();
-  }, [scope, idStr, id]);
+  }, [scope, idStr, id, t]);
 
   const handlePlayAudio = (url: string | null | undefined) => {
     if (!url) return;
@@ -57,13 +59,13 @@ export function VocabularyPage() {
   };
 
   const crumbs = [
-    { label: "Curriculum", to: "/levels" },
+    { label: t("common.curriculum"), to: "/levels" },
   ];
   if (bcSubtitle) crumbs.push(bcSubtitle);
-  crumbs.push({ label: "Vocabulary", to: "" });
+  crumbs.push({ label: t("vocabulary.title"), to: "" });
 
   if (loading) {
-    return <div className="p-8 text-center text-gray-500">Loading terms...</div>;
+    return <div className="p-8 text-center text-gray-500">{t("vocabulary.loading")}</div>;
   }
 
   if (error) {
@@ -75,18 +77,18 @@ export function VocabularyPage() {
       <Breadcrumbs crumbs={crumbs} />
       <div className="mt-4 mb-6">
         <h1 className="text-2xl font-bold text-gray-800">{title}</h1>
-        <p className="text-sm text-gray-600 mt-1">{terms.length} terms in this set.</p>
+        <p className="text-sm text-gray-600 mt-1">{t("vocabulary.termsCount", { count: terms.length })}</p>
       </div>
 
       {terms.length === 0 ? (
         <div className="p-8 text-center bg-gray-50 rounded-xl text-gray-500 border border-gray-200">
-          No vocabulary terms found. Add MCQ, Match Pairs, or Fill In Blank questions first!
+          {t("vocabulary.empty")}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {terms.map((term, index) => (
             <div key={index} className="flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
-              
+             
               {/* Question/Dutch specific styling */}
               <div className="flex-1 p-4 bg-gray-50 border-b border-gray-100 flex items-start justify-between gap-4">
                 <span className="font-semibold text-lg text-gray-800 leading-snug">
@@ -96,7 +98,7 @@ export function VocabularyPage() {
                   <button 
                     onClick={() => handlePlayAudio(term.term_audio_url)}
                     className="p-2 -mt-2 -mr-2 text-blue-500 hover:bg-blue-50 rounded-full transition-colors"
-                    title="Play term audio"
+                    title={t("vocabulary.playTerm")}
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>
@@ -112,7 +114,7 @@ export function VocabularyPage() {
                   <button 
                     onClick={() => handlePlayAudio(term.definition_audio_url)}
                     className="p-2 -mt-2 -mr-2 text-emerald-500 hover:bg-emerald-50 rounded-full transition-colors flex-shrink-0"
-                    title="Play definition audio"
+                    title={t("vocabulary.playDefinition")}
                   >
                     <Volume2 className="w-5 h-5" />
                   </button>

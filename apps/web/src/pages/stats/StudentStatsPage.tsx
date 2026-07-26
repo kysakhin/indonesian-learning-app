@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, GraduationCap } from 'lucide-react';
 import { getAdminStats, type AdminStudentPerformance } from '../../lib/api';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
 function formatDate(value: string | null) {
-  if (!value) return 'Never';
+  if (!value) return i18n.t('common.never');
   return new Date(value).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
@@ -13,6 +15,7 @@ function formatDate(value: string | null) {
 }
 
 export function StudentStatsPage() {
+  const { t } = useTranslation();
   const [students, setStudents] = useState<AdminStudentPerformance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,18 +26,18 @@ export function StudentStatsPage() {
         const data = await getAdminStats();
         setStudents(data.student_performance);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load student stats');
+        setError(err instanceof Error ? err.message : t('studentStats.error'));
       } finally {
         setLoading(false);
       }
     }
     load();
-  }, []);
+  }, [t]);
 
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-gray-500">Loading student stats...</p>
+        <p className="text-gray-500">{t('studentStats.loading')}</p>
       </div>
     );
   }
@@ -51,16 +54,16 @@ export function StudentStatsPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <Link to="/stats" className="text-sm font-medium text-teal-700 hover:text-teal-800">
-          Back to stats
+          {t('studentStats.backToStats')}
         </Link>
         <div className="mt-3 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
             <GraduationCap className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Student performance</h1>
+            <h1 className="text-2xl font-bold text-gray-800">{t('studentStats.title')}</h1>
             <p className="mt-1 text-sm text-gray-500">
-              Progress, XP, streaks, and lesson attempts by student.
+              {t('studentStats.description')}
             </p>
           </div>
         </div>
@@ -71,13 +74,13 @@ export function StudentStatsPage() {
           <table className="min-w-full divide-y divide-gray-200 text-sm">
             <thead>
               <tr className="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                <th className="px-3 py-2">Student</th>
-                <th className="px-3 py-2 text-right">XP</th>
-                <th className="px-3 py-2 text-right">Streak</th>
-                <th className="px-3 py-2 text-right">Lessons</th>
-                <th className="px-3 py-2 text-right">Grammar</th>
-                <th className="px-3 py-2 text-right">Lesson attempts</th>
-                <th className="px-3 py-2">Last active</th>
+                <th className="px-3 py-2">{t('studentStats.column.student')}</th>
+                <th className="px-3 py-2 text-right">{t('studentStats.column.xp')}</th>
+                <th className="px-3 py-2 text-right">{t('studentStats.column.streak')}</th>
+                <th className="px-3 py-2 text-right">{t('studentStats.column.lessons')}</th>
+                <th className="px-3 py-2 text-right">{t('studentStats.column.grammar')}</th>
+                <th className="px-3 py-2 text-right">{t('studentStats.column.attempts')}</th>
+                <th className="px-3 py-2">{t('studentStats.column.lastActive')}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -85,7 +88,7 @@ export function StudentStatsPage() {
               {students.length === 0 ? (
                 <tr>
                   <td className="px-3 py-6 text-center text-gray-500" colSpan={8}>
-                    No student progress yet.
+                    {t('studentStats.empty')}
                   </td>
                 </tr>
               ) : (
@@ -104,12 +107,10 @@ export function StudentStatsPage() {
                       {student.current_streak}
                     </td>
                     <td className="px-3 py-3 text-right text-gray-700">
-                      {student.lessons_completed}
-                      <span className="text-xs text-gray-400"> done</span>
+                      <span className="text-xs text-gray-400">{t('studentStats.done', { count: student.lessons_completed })}</span>
                     </td>
                     <td className="px-3 py-3 text-right text-gray-700">
-                      {student.grammar_completed}
-                      <span className="text-xs text-gray-400"> done</span>
+                      <span className="text-xs text-gray-400">{t('studentStats.done', { count: student.grammar_completed })}</span>
                     </td>
                     <td className="px-3 py-3 text-right text-gray-700">
                       {student.lesson_attempts}
@@ -122,7 +123,7 @@ export function StudentStatsPage() {
                         to={`/stats/students/${student.user_id}`}
                         className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-teal-700 hover:bg-teal-50"
                       >
-                        Details
+                        {t('studentStats.details')}
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </td>

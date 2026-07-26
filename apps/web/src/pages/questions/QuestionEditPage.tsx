@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import type { Question, QuestionType, ImageCropData } from '@repo/shared';
 import {
   getQuestion,
@@ -38,17 +39,18 @@ import { tryGenerateTts } from '../../lib/tts';
 import { notifyTtsIfNoAudio } from '../../lib/ttsNotify';
 import { OptionalRecordedAudioField } from '../../components/OptionalRecordedAudioField';
 
-const TYPE_LABELS: Record<QuestionType, string> = {
-  mcq: 'Multiple Choice',
-  fill_in_blank: 'Fill In Blank',
-  construct_sentence: 'Construct Sentence',
-  match_pairs: 'Match Pairs',
-  typing: 'Typing',
+const typeLabelKeys: Record<QuestionType, string> = {
+  mcq: 'question.type.mcq',
+  fill_in_blank: 'question.type.fillInBlank',
+  construct_sentence: 'question.type.constructSentence',
+  match_pairs: 'question.type.matchPairs',
+  typing: 'question.type.typing',
 };
 
 const normalizedText = (value: string | null | undefined) => (value ?? '').trim();
 
 export function QuestionEditPage() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const questionId = Number(id);
@@ -96,7 +98,7 @@ export function QuestionEditPage() {
         setQuestion(q);
         const normalizedQuestionText =
           q.question_type === 'construct_sentence'
-            ? (q.question_text?.trim() || 'Arrange the words to form a meaningful sentence')
+            ? (q.question_text?.trim() || t('question.edit.default.constructSentence'))
             : (q.question_text ?? '');
         setQuestionText(normalizedQuestionText);
         setPoints(q.points_full);
@@ -183,12 +185,12 @@ export function QuestionEditPage() {
       }
     }
     load();
-  }, [questionId]);
+  }, [questionId, t]);
 
   const updateBaseFields = async () => {
     let finalQuestionText = questionText.trim();
     if (question!.question_type === 'match_pairs' && !finalQuestionText) {
-      finalQuestionText = 'Match the following words to their right meanings';
+      finalQuestionText = t('question.edit.default.matchPairs');
     }
     await updateQuestion(questionId, {
       question_text: finalQuestionText,
@@ -203,12 +205,12 @@ export function QuestionEditPage() {
     const needsText = ['mcq', 'fill_in_blank', 'typing'].includes(question!.question_type);
     if (needsText && !questionText.trim()) {
       setEditContextError(
-        question!.question_type === 'typing' ? 'Enter the Indonesian sentence students will hear.' : 'Question text is required.'
+        question!.question_type === 'typing' ? t('question.edit.error.typingRequired') : t('question.edit.error.textRequired')
       );
       return false;
     }
     if (!Number.isFinite(points) || points < 1) {
-      setEditContextError('Points must be at least 1.');
+      setEditContextError(t('question.edit.error.pointsMin'));
       return false;
     }
     return true;
@@ -247,7 +249,7 @@ export function QuestionEditPage() {
         prefix: 'fill-blank-answer',
       });
       if (audioUrl) await updateFillInBlankAudioUrl(questionId, audioUrl);
-      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: t('question.edit.tts.noAudio') });
     }
 
     navigate(`/lessons/${question!.lesson_id}`);
@@ -302,8 +304,8 @@ export function QuestionEditPage() {
     if (anyStillMissing) {
       notifyTtsIfNoAudio({
         audioUrl: null,
-        errorMessage: firstTtsError ?? 'At least one word is still missing audio.',
-        intro: 'Some word bank clips could not be created.',
+        errorMessage: firstTtsError ?? t('question.edit.tts.missingAudio'),
+        intro: t('question.edit.tts.clipsNotCreated'),
       });
     }
 
@@ -359,8 +361,8 @@ export function QuestionEditPage() {
     if (anyStillMissing) {
       notifyTtsIfNoAudio({
         audioUrl: null,
-        errorMessage: firstTtsError ?? 'At least one Indonesian word is still missing audio.',
-        intro: 'Some match-pair clips could not be created.',
+        errorMessage: firstTtsError ?? t('question.edit.tts.missingAudioPair'),
+        intro: t('question.edit.tts.clipsNotCreatedPair'),
       });
     }
 
@@ -392,41 +394,42 @@ export function QuestionEditPage() {
         prefix: 'typing-answer',
       });
       if (audioUrl) await updateTypingDataAudioUrl(questionId, audioUrl);
-      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: t('question.edit.tts.noAudio') });
     }
 
     navigate(`/lessons/${question!.lesson_id}`);
   };
 
-  if (loading) return <p className="text-gray-500">Loading...</p>;
-  if (!question) return <p className="text-gray-500">Question not found.</p>;
+  if (loading) return <p className="text-gray-500">{t('question.edit.loading')}</p>;
+  if (!question) return <p className="text-gray-500">{t('question.edit.notFound')}</p>;
 
   return (
     <div className="max-w-2xl">
       <Breadcrumbs
         crumbs={[
-          { label: 'Levels', to: '/levels' },
-          { label: 'Lesson', to: `/lessons/${question.lesson_id}` },
-          { label: `Edit Question #${question.id}` },
+          { label: t('question.edit.breadcrumb.levels'), to: '/levels' },
+          { label: t('question.edit.breadcrumb.lesson'), to: `/lessons/${question.lesson_id}` },
+          { label: t('question.edit.breadcrumb.edit', { id: question.id }) },
         ]}
       />
-      <h1 className="mt-2 text-2xl font-bold text-gray-800 mb-1">Edit Question</h1>
-      <p className="text-sm text-gray-500 mb-6">{TYPE_LABELS[question.question_type]}</p>
+      <h1 className="mt-2 text-2xl font-bold text-gray-800 mb-1">{t('question.edit.title')}</h1>
+      <p className="text-sm text-gray-500 mb-6">{t(typeLabelKeys[question.question_type])}</p>
 
       <div className="space-y-4 mb-8">
         <FormField
           label={
             question.question_type === 'fill_in_blank'
-              ? 'Sentence (use ___ for the blank)'
+              ? t('question.edit.label.sentence')
               : question.question_type === 'typing'
-                ? 'Indonesian sentence to dictate'
-                : 'Question Text'
+                ? t('question.edit.label.typing')
+                : t('question.edit.label.questionText')
           }
+          hint={question.question_type === 'fill_in_blank' ? t('question.form.fillInBlank.instruction') : undefined}
           required={['mcq', 'fill_in_blank', 'typing'].includes(question.question_type)}
           error={
             question.question_type === 'fill_in_blank'
               ? fillBlankSentenceError || undefined
-              : question.question_type === 'typing' && editContextError.startsWith('Enter the Indonesian')
+              : question.question_type === 'typing' && editContextError === t('question.edit.error.typingRequired')
                 ? editContextError
                 : undefined
           }
@@ -439,12 +442,12 @@ export function QuestionEditPage() {
             }}
             placeholder={
               question.question_type === 'fill_in_blank'
-                ? '_____ berwarna merah.'
+                ? t('question.edit.placeholder.fillInBlank')
                 : question.question_type === 'construct_sentence'
-                  ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
+                  ? t('question.edit.placeholder.constructSentence')
                   : question.question_type === 'typing'
-                    ? 'Selamat pagi'
-                    : 'Question text'
+                    ? t('question.edit.placeholder.typing')
+                    : t('question.edit.placeholder.questionText')
             }
             required={['mcq', 'fill_in_blank', 'typing'].includes(question.question_type)}
           />
@@ -452,7 +455,7 @@ export function QuestionEditPage() {
 
         {/* Question-level image — only for fill_in_blank */}
         {question.question_type === 'fill_in_blank' && (
-          <FormField label="Visual Hint Image (optional)">
+          <FormField label={t('question.edit.label.image')}>
             <ImageUploader
               imageUrl={questionImageUrl}
               cropData={imageCropData}
@@ -467,8 +470,8 @@ export function QuestionEditPage() {
 
         {question.question_type === 'fill_in_blank' && (
           <OptionalRecordedAudioField
-            label="Answer audio (optional)"
-            hint="Record the full sentence with the blank filled in, or clear the recording to use computer speech when the speech service is available."
+            label={t('question.edit.label.audio')}
+            hint={t('question.edit.hint.fillInBlankAudio')}
             audioUrl={existingFillInBlankAudioUrl}
             onAudioUrlChange={setExistingFillInBlankAudioUrl}
             storageFolder="cms-voice/fill-blank-answer"
@@ -477,9 +480,9 @@ export function QuestionEditPage() {
 
         <div className="grid grid-cols-2 gap-4">
           <FormField
-            label="Points"
+            label={t('common.points')}
             required
-            error={editContextError.startsWith('Enter the Indonesian') ? undefined : editContextError || undefined}
+            error={editContextError === t('question.edit.error.typingRequired') ? undefined : editContextError || undefined}
           >
             <Input
               type="number"
@@ -516,8 +519,8 @@ export function QuestionEditPage() {
       {question.question_type === 'typing' && (
         <>
           <OptionalRecordedAudioField
-            label="Answer audio (optional)"
-            hint="Record the Indonesian sentence students will type, or clear the recording to use computer speech when the speech service is available."
+            label={t('question.edit.label.audio')}
+            hint={t('question.edit.hint.typingAudio')}
             audioUrl={existingTypingAudioUrl}
             onAudioUrlChange={setExistingTypingAudioUrl}
             storageFolder="cms-voice/typing-answer"

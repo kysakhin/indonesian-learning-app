@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from './FormField';
 import { uploadQuestionAudio } from '../lib/api';
 import { createMediaRecorder, recordingBlobToWavBlob } from '../lib/recordAudio';
@@ -18,6 +19,7 @@ function revokeUrl(url: string | null) {
 }
 
 export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: RecordVoiceModalProps) {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -79,7 +81,7 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
     setElapsedSec(0);
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('This browser does not support microphone recording from this page.');
+      setError(t('components.recordVoice.error.noGetUserMedia'));
       return;
     }
 
@@ -95,7 +97,7 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
       };
 
       recorder.onerror = () => {
-        setError('Recording stopped because of a device error.');
+        setError(t('components.recordVoice.error.deviceError'));
         setPhase('idle');
         cleanupStream();
       };
@@ -105,7 +107,7 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
         recordingStartedAtRef.current = null;
         const blob = new Blob(chunksRef.current, { type: recordedMimeRef.current || undefined });
         if (blob.size === 0) {
-          setError('No audio was captured. Try again and speak after pressing Start.');
+          setError(t('components.recordVoice.error.noAudio'));
           setPhase('idle');
           return;
         }
@@ -124,11 +126,11 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
       recordingStartedAtRef.current = null;
       const name = e instanceof DOMException ? e.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        setError('Microphone access was blocked. Allow the microphone for this site in your browser settings.');
+        setError(t('components.recordVoice.error.permissionDenied'));
       } else if (name === 'NotFoundError') {
-        setError('No microphone was found on this device.');
+        setError(t('components.recordVoice.error.noMicrophone'));
       } else {
-        setError('Could not start recording. Check the microphone and try again.');
+        setError(t('components.recordVoice.error.couldNotStart'));
       }
       setPhase('idle');
     }
@@ -144,7 +146,7 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
   const handleUseRecording = async () => {
     const raw = recordedBlobRef.current;
     if (!raw) {
-      setError('Nothing to upload yet. Record first, then stop.');
+      setError(t('components.recordVoice.error.nothingToUpload'));
       return;
     }
     setError(null);
@@ -159,9 +161,9 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
       const msg =
         e instanceof Error
           ? e.message.includes('storage')
-            ? 'Upload failed. Check that you are signed in and that the audio bucket allows uploads for your project.'
+            ? t('components.recordVoice.error.uploadFailedStorage')
             : e.message
-          : 'Upload failed.';
+          : t('components.recordVoice.error.uploadFailed');
       setError(msg);
       setPhase('recorded');
     }
@@ -193,9 +195,9 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
       }}
     >
       <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-5 shadow-lg">
-        <h2 className="text-lg font-semibold text-gray-800">Record voice</h2>
+        <h2 className="text-lg font-semibold text-gray-800">{t('components.recordVoice.title')}</h2>
         <p className="mt-1 text-sm text-gray-600">
-          Press Start, speak clearly, then Stop. Preview the clip, then save it if it sounds right.
+          {t('components.recordVoice.instructions')}
         </p>
 
 
@@ -203,7 +205,7 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
           <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
             <div className="inline-flex items-center gap-2 text-sm font-medium text-red-700">
               <span className="h-2.5 w-2.5 rounded-full bg-red-600 animate-pulse" />
-              Recording now
+              {t('components.recordVoice.recordingNow')}
             </div>
             <span className="rounded bg-white px-2 py-0.5 text-sm font-semibold text-red-700 tabular-nums">
               {formattedDuration}
@@ -216,7 +218,7 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
         {previewUrl && (phase === 'recorded' || phase === 'uploading') ? (
           <div className="mt-3 rounded-lg border border-gray-200 bg-white p-3">
             <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-500">
-              Recorded audio
+              {t('components.recordVoice.recordedAudio')}
             </label>
             <audio controls src={previewUrl} className="w-full" />
           </div>
@@ -225,18 +227,18 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
         <div className="mt-4 flex flex-wrap gap-2">
           {phase === 'idle' || phase === 'recorded' ? (
             <Button type="button" onClick={handleStart}>
-              {phase === 'recorded' ? 'Record again' : 'Start recording'}
+              {phase === 'recorded' ? t('components.recordVoice.recordAgain') : t('components.recordVoice.startRecording')}
             </Button>
           ) : null}
           {phase === 'recording' ? (
             <Button type="button" variant="danger" onClick={handleStop}>
-              Stop recording
+              {t('components.recordVoice.stopRecording')}
             </Button>
           ) : null}
           {phase === 'recorded' || phase === 'uploading' ? (
             <>
               <Button type="button" onClick={handleUseRecording} disabled={phase === 'uploading'}>
-                {phase === 'uploading' ? 'Uploading…' : 'Use this recording'}
+                {phase === 'uploading' ? t('components.recordVoice.uploading') : t('components.recordVoice.useRecording')}
               </Button>
             </>
           ) : null}
@@ -244,7 +246,7 @@ export function RecordVoiceModal({ open, onClose, storageFolder, onComplete }: R
 
         <div className="mt-5 flex justify-end gap-2 border-t border-gray-100 pt-4">
           <Button type="button" variant="secondary" onClick={handleDismiss} disabled={phase === 'uploading'}>
-            Cancel
+            {t('components.recordVoice.cancel')}
           </Button>
         </div>
       </div>

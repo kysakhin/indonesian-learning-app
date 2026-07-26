@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FormField, Button } from './FormField';
 import { RecordVoiceModal } from './RecordVoiceModal';
 
@@ -17,6 +18,7 @@ export function OptionalRecordedAudioField({
   onAudioUrlChange,
   storageFolder,
 }: OptionalRecordedAudioFieldProps) {
+  const { t } = useTranslation();
   const [modalOpen, setModalOpen] = useState(false);
   const [recordModalKey, setRecordModalKey] = useState(0);
 
@@ -28,7 +30,7 @@ export function OptionalRecordedAudioField({
           <audio controls src={audioUrl} className="h-9 max-w-full shrink-0" preload="metadata" />
         ) : (
           <p className="text-xs text-gray-500">
-            No custom recording yet. On save, computer speech will be used when the speech service is available.
+            {t('components.recordedAudio.noAudio')}
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -40,11 +42,11 @@ export function OptionalRecordedAudioField({
               setModalOpen(true);
             }}
           >
-            Record voice
+            {t('components.recordedAudio.recordVoice')}
           </Button>
           {audioUrl ? (
             <Button type="button" variant="secondary" onClick={() => onAudioUrlChange(null)}>
-              Clear recording
+              {t('components.recordedAudio.clearRecording')}
             </Button>
           ) : null}
         </div>

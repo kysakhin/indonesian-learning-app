@@ -6,6 +6,7 @@ import {
   upsertAllowedEmail,
   deleteAllowedEmail,
 } from '../../lib/api';
+import { useTranslation } from 'react-i18next';
 
 const PRIMARY = '#0D9488';
 
@@ -55,6 +56,7 @@ function serverRow(r: AllowedEmail): RowModel {
 }
 
 export function StudentsAccessPage() {
+  const { t } = useTranslation();
   const [rows, setRows] = useState<RowModel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,11 +72,11 @@ export function StudentsAccessPage() {
       const list = await listAllowedEmails();
       setRows(list.map(serverRow));
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to load');
+      setError(e instanceof Error ? e.message : t('students.error.load'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void refresh();
@@ -89,7 +91,7 @@ export function StudentsAccessPage() {
   const saveRow = async (r: RowModel) => {
     const email = r.email.trim().toLowerCase();
     if (!email) {
-      setError('Email is required for each row.');
+      setError(t('students.error.emailRequired'));
       return;
     }
     setSavingId(r._clientId);
@@ -110,7 +112,7 @@ export function StudentsAccessPage() {
         )
       );
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Save failed');
+      setError(e instanceof Error ? e.message : t('students.error.saveFailed'));
     } finally {
       setSavingId(null);
     }
@@ -121,17 +123,15 @@ export function StudentsAccessPage() {
       setRows((prev) => prev.filter((x) => x._clientId !== r._clientId));
       return;
     }
-    if (!window.confirm(`Remove access for ${r.email}?`)) return;
+    if (!window.confirm(t('students.confirmRemove', { email: r.email }))) return;
     setError(null);
     try {
       await deleteAllowedEmail(r.email);
       setRows((prev) => prev.filter((x) => x._clientId !== r._clientId));
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Delete failed';
+      const msg = e instanceof Error ? e.message : t('students.error.deleteFailed');
       if (msg.includes('violates foreign key') || msg.includes('23503')) {
-        setError(
-          'Cannot delete: a student already registered with this email. Clear "Revoked" instead or set an end date.'
-        );
+        setError(t('students.error.cannotDelete'));
       } else {
         setError(msg);
       }
@@ -142,7 +142,7 @@ export function StudentsAccessPage() {
     setImportResult(null);
     const lines = importText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (lines.length === 0) {
-      setImportResult('Paste at least one line.');
+      setImportResult(t('students.error.pasteValidate'));
       return;
     }
     let ok = 0;
@@ -151,7 +151,7 @@ export function StudentsAccessPage() {
       const parts = line.split('\t').map((c) => c.trim());
       const email = (parts[0] || '').toLowerCase();
       if (!email || !email.includes('@')) {
-        errs.push(`Skip invalid: ${line.slice(0, 40)}`);
+        errs.push(t('students.error.skipInvalid', { line: line.slice(0, 40) }));
         continue;
       }
       const student_name = parts[1] || null;
@@ -175,12 +175,12 @@ export function StudentsAccessPage() {
         errs.push(`${email}: ${e instanceof Error ? e.message : 'error'}`);
       }
     }
-    setImportResult(`Imported ${ok}. ${errs.length ? errs.join('; ') : ''}`);
+    setImportResult(t('students.result.imported', { count: ok, errors: errs.length ? errs.join('; ') : '' }));
     await refresh();
   };
 
   if (loading) {
-    return <p className="text-gray-500">Loading…</p>;
+    return <p className="text-gray-500">Loading&hellip;</p>;
   }
 
   return (
@@ -189,26 +189,13 @@ export function StudentsAccessPage() {
         <div>
           <div className="mb-1 flex items-center gap-2">
             <Users className="h-6 w-6" style={{ color: PRIMARY }} />
-            <h1 className="text-2xl font-bold text-gray-900">App access</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{t('students.title')}</h1>
           </div>
           <p className="max-w-2xl text-sm text-gray-600">
-            Who may use the mobile app. Leave <strong>Ends</strong> empty for no end date. Check{' '}
-            <strong>Revoked</strong> to block access. 
+            {t('students.description')}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {/* <button
-            type="button"
-            onClick={() => {
-              setImportOpen(true);
-              setImportText('');
-              setImportResult(null);
-            }}
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
-          >
-            <ClipboardPaste className="h-4 w-4" />
-            Paste from spreadsheet
-          </button> */}
           <button
             type="button"
             onClick={() => setRows((p) => [makeNewRow(), ...p])}
@@ -216,7 +203,7 @@ export function StudentsAccessPage() {
             style={{ backgroundColor: PRIMARY }}
           >
             <Plus className="h-4 w-4" />
-            Add row
+            {t('students.addRow')}
           </button>
         </div>
       </div>
@@ -231,12 +218,12 @@ export function StudentsAccessPage() {
         <table className="min-w-[720px] w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-gray-200 bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
-              <th className="px-2 py-2">Email</th>
-              <th className="px-2 py-2">Name</th>
-              <th className="px-2 py-2">Starts</th>
-              <th className="px-2 py-2">Ends</th>
-              <th className="px-2 py-2 text-center">Trial</th>
-              <th className="px-2 py-2 text-center">Revoked</th>
+              <th className="px-2 py-2">{t('students.column.email')}</th>
+              <th className="px-2 py-2">{t('students.column.name')}</th>
+              <th className="px-2 py-2">{t('students.column.starts')}</th>
+              <th className="px-2 py-2">{t('students.column.ends')}</th>
+              <th className="px-2 py-2 text-center">{t('students.column.trial')}</th>
+              <th className="px-2 py-2 text-center">{t('students.column.revoked')}</th>
               <th className="px-2 py-2 w-28" />
             </tr>
           </thead>
@@ -248,7 +235,7 @@ export function StudentsAccessPage() {
                     className="w-44 min-w-[10rem] rounded border border-gray-200 px-2 py-1 text-sm"
                     value={r.email}
                     onChange={(e) => updateRow(r._clientId, { email: e.target.value })}
-                    placeholder="student@email.com"
+                    placeholder={t('students.placeholder.email')}
                     disabled={!r._isNew}
                   />
                 </td>
@@ -306,7 +293,7 @@ export function StudentsAccessPage() {
                       });
                     }}
                     className="h-4 w-4"
-                    title={r.revoked_at ? `Revoked at ${new Date(r.revoked_at).toLocaleString()}` : 'Not revoked'}
+                    title={r.revoked_at ? t('students.revokedAt', { date: new Date(r.revoked_at).toLocaleString() }) : t('students.notRevoked')}
                   />
                 </td>
                 <td className="px-2 py-1.5">
@@ -316,7 +303,7 @@ export function StudentsAccessPage() {
                       onClick={() => void saveRow(r)}
                       disabled={savingId === r._clientId}
                       className="rounded-lg p-1.5 text-teal-700 hover:bg-teal-50 disabled:opacity-50"
-                      title="Save row"
+                      title={t('students.saveRow')}
                     >
                       <Save className="h-4 w-4" />
                     </button>
@@ -324,7 +311,7 @@ export function StudentsAccessPage() {
                       type="button"
                       onClick={() => void removeRow(r)}
                       className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
-                      title="Remove row"
+                      title={t('students.removeRow')}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -337,17 +324,15 @@ export function StudentsAccessPage() {
       </div>
 
       {rows.length === 0 && (
-        <p className="mt-4 text-center text-sm text-gray-500">No students yet. Add a row or paste from a spreadsheet.</p>
+        <p className="mt-4 text-center text-sm text-gray-500">{t('students.empty')}</p>
       )}
 
       {importOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
-            <h2 className="text-lg font-semibold text-gray-900">Paste from Excel</h2>
+            <h2 className="text-lg font-semibold text-gray-900">{t('students.pasteModalTitle')}</h2>
             <p className="mt-1 text-sm text-gray-600">
-              One student per line, tab-separated: <strong>email</strong>, optional <strong>name</strong>,{' '}
-              <strong>start</strong>, <strong>end</strong>, <strong>trial</strong> (y/n), <strong>revoked</strong> (y/n).
-              Leave start empty to use &quot;now&quot;. For dates, use the same format as the table fields.
+              {t('students.pasteModalDesc')}
             </p>
             <textarea
               className="mt-3 h-40 w-full rounded-lg border border-gray-200 p-2 font-mono text-xs"
@@ -364,7 +349,7 @@ export function StudentsAccessPage() {
                 className="rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100"
                 onClick={() => setImportOpen(false)}
               >
-                Close
+                {t('common.close')}
               </button>
               <button
                 type="button"
@@ -372,7 +357,7 @@ export function StudentsAccessPage() {
                 style={{ backgroundColor: PRIMARY }}
                 onClick={() => void runImport()}
               >
-                Import
+                {t('common.import')}
               </button>
             </div>
           </div>

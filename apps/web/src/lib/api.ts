@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import i18n from '../i18n';
 import type {
   Level, CreateLevel, UpdateLevel,
   Section, CreateSection, UpdateSection,
@@ -81,7 +82,7 @@ export async function reorderItems(
       rpcName = 'reorder_questions';
       break;
     default:
-      throw new Error(`Unsupported table: ${table}`);
+      throw new Error(i18n.t('api.error.unsupportedTable', { table }));
   }
 
   const { error } = await supabase.rpc(rpcName, { items });
@@ -357,7 +358,7 @@ export async function deleteAllowedEmail(email: string): Promise<void> {
 export async function generateTtsAudio(payload: GenerateTtsRequest): Promise<GenerateTtsResponse> {
   const baseUrl = (import.meta.env.VITE_TTS_API_URL as string | undefined)?.trim();
   if (!baseUrl) {
-    throw new Error('Missing VITE_TTS_API_URL in web environment');
+    throw new Error(i18n.t('api.error.ttsUrl'));
   }
 
   const {
@@ -365,7 +366,7 @@ export async function generateTtsAudio(payload: GenerateTtsRequest): Promise<Gen
   } = await supabase.auth.getSession();
 
   if (!session?.access_token) {
-    throw new Error('You must be signed in to generate speech');
+    throw new Error(i18n.t('api.error.ttsAuth'));
   }
 
   let response: Response;
@@ -380,9 +381,7 @@ export async function generateTtsAudio(payload: GenerateTtsRequest): Promise<Gen
     });
   } catch (e) {
     if (e instanceof TypeError) {
-      throw new Error(
-        'Could not reach the speech server. If you are working locally, start the speech service and check the speech server address in your web app settings.'
-      );
+      throw new Error(i18n.t('api.error.ttsConnection'));
     }
     throw e;
   }
@@ -393,8 +392,8 @@ export async function generateTtsAudio(payload: GenerateTtsRequest): Promise<Gen
   } catch {
     throw new Error(
       response.status === 502 || response.status === 503
-        ? 'The speech server returned an invalid response. It may be overloaded or misconfigured.'
-        : 'The speech server returned an invalid response.'
+        ? i18n.t('api.error.ttsInvalidResponse')
+        : i18n.t('api.error.ttsInvalidResponseGeneric')
     );
   }
 
@@ -402,12 +401,12 @@ export async function generateTtsAudio(payload: GenerateTtsRequest): Promise<Gen
     const msg =
       typeof data === 'object' && data && 'error' in data && typeof data.error === 'string'
         ? data.error
-        : `Speech generation failed (${response.status})`;
+        : i18n.t('api.error.ttsStatus', { status: response.status });
     throw new Error(msg);
   }
 
   if (!('audioUrl' in data) || typeof data.audioUrl !== 'string' || !data.audioUrl) {
-    throw new Error('The speech server did not return an audio link.');
+    throw new Error(i18n.t('api.error.ttsNoLink'));
   }
 
   return data;

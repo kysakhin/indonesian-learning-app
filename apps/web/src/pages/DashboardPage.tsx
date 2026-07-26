@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { BookOpen, BookMarked, ChevronRight, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 
 const PRIMARY = '#0D9488';
 const MUTED = '#9CA3AF';
@@ -9,35 +10,36 @@ const ACTIONS = [
   {
     to: '/students',
     icon: Users,
-    title: 'App access',
-    subtitle: 'Who can use the mobile app (trials, end dates, revoke)',
+    title: 'dashboard.appAccess',
+    subtitle: 'dashboard.appAccessDesc',
   },
   {
     to: '/levels',
     icon: BookOpen,
-    title: 'Lessons',
-    subtitle: 'Levels, sections, lessons, and questions',
+    title: 'dashboard.lessons',
+    subtitle: 'dashboard.lessonsDesc',
   },
   {
     to: '/grammar',
     icon: BookMarked,
-    title: 'Grammar',
-    subtitle: 'Grammar notes and related content',
+    title: 'dashboard.grammar',
+    subtitle: 'dashboard.grammarDesc',
   },
 ] as const;
 
 export function DashboardPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const displayName = user?.name?.trim() || user?.email || 'Admin';
 
   return (
     <div className="pb-2">
       <div className="mb-6">
-        <p className="text-sm text-gray-500">Welcome back,</p>
+        <p className="text-sm text-gray-500">{t('dashboard.welcome')}</p>
         <h1 className="mt-1 text-2xl font-bold text-gray-900">{displayName}</h1>
       </div>
 
-      <h2 className="mb-3 text-lg font-semibold text-gray-900">Manage content</h2>
+      <h2 className="mb-3 text-lg font-semibold text-gray-900">{t('dashboard.manageContent')}</h2>
 
       <ul className="space-y-3">
         {ACTIONS.map(({ to, icon: Icon, title, subtitle }) => (
@@ -53,8 +55,8 @@ export function DashboardPage() {
                 <Icon className="h-5 w-5" style={{ color: PRIMARY }} strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-base font-semibold text-gray-900">{title}</p>
-                <p className="mt-0.5 text-sm text-gray-500">{subtitle}</p>
+                <p className="text-base font-semibold text-gray-900">{t(title)}</p>
+                <p className="mt-0.5 text-sm text-gray-500">{t(subtitle)}</p>
               </div>
               <ChevronRight className="h-4 w-4 shrink-0" style={{ color: MUTED }} />
             </Link>

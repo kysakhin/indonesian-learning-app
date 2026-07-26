@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -16,13 +17,14 @@ const TOOLBAR_BTN_ACTIVE = 'bg-gray-200 text-gray-900';
 const TOOLBAR_BTN_INACTIVE = 'text-gray-600';
 
 export function RichTextEditor({ content, onChange, placeholder }: RichTextEditorProps) {
+  const { t } = useTranslation();
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3, 4] },
       }),
       Underline,
-      Placeholder.configure({ placeholder: placeholder ?? 'Write your explanation here…' }),
+      Placeholder.configure({ placeholder: placeholder ?? t('components.richTextEditor.placeholder') }),
     ],
     content,
     onUpdate({ editor }) {
@@ -51,7 +53,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleBold().run()}
           className={btn(editor.isActive('bold'))}
-          title="Bold"
+          title={t('components.richTextEditor.bold')}
         >
           B
         </button>
@@ -59,7 +61,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleItalic().run()}
           className={`${btn(editor.isActive('italic'))} italic`}
-          title="Italic"
+          title={t('components.richTextEditor.italic')}
         >
           I
         </button>
@@ -67,7 +69,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           className={`${btn(editor.isActive('underline'))} underline`}
-          title="Underline"
+          title={t('components.richTextEditor.underline')}
         >
           U
         </button>
@@ -78,7 +80,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
           className={btn(editor.isActive('heading', { level: 1 }))}
-          title="Heading 1"
+          title={t('components.richTextEditor.heading1')}
         >
           H1
         </button>
@@ -86,7 +88,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           className={btn(editor.isActive('heading', { level: 2 }))}
-          title="Heading 2"
+          title={t('components.richTextEditor.heading2')}
         >
           H2
         </button>
@@ -94,7 +96,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           className={btn(editor.isActive('heading', { level: 3 }))}
-          title="Heading 3"
+          title={t('components.richTextEditor.heading3')}
         >
           H3
         </button>
@@ -102,7 +104,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
           className={btn(editor.isActive('heading', { level: 4 }))}
-          title="Heading 4"
+          title={t('components.richTextEditor.heading4')}
         >
           H4
         </button>
@@ -113,7 +115,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           className={btn(editor.isActive('bulletList'))}
-          title="Bullet list"
+          title={t('components.richTextEditor.bulletList')}
         >
           • List
         </button>
@@ -121,7 +123,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           className={btn(editor.isActive('orderedList'))}
-          title="Ordered list"
+          title={t('components.richTextEditor.orderedList')}
         >
           1. List
         </button>
@@ -132,7 +134,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           className={btn(editor.isActive('blockquote'))}
-          title="Blockquote"
+          title={t('components.richTextEditor.blockquote')}
         >
           ❝
         </button>
@@ -140,7 +142,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           type="button"
           onClick={() => editor.chain().focus().toggleCode().run()}
           className={btn(editor.isActive('code'))}
-          title="Inline code"
+          title={t('components.richTextEditor.inlineCode')}
         >
           {'</>'}
         </button>
@@ -152,7 +154,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           onClick={() => editor.chain().focus().undo().run()}
           disabled={!editor.can().undo()}
           className={btn(false)}
-          title="Undo"
+          title={t('components.richTextEditor.undo')}
         >
           ↩
         </button>
@@ -161,7 +163,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           onClick={() => editor.chain().focus().redo().run()}
           disabled={!editor.can().redo()}
           className={btn(false)}
-          title="Redo"
+          title={t('components.richTextEditor.redo')}
         >
           ↪
         </button>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import type { GrammarQuestion, QuestionType, ImageCropData } from '@repo/shared';
 import {
   getGrammarQuestion,
@@ -38,20 +39,21 @@ import { tryGenerateTts } from '../../lib/tts';
 import { notifyTtsIfNoAudio } from '../../lib/ttsNotify';
 import { OptionalRecordedAudioField } from '../../components/OptionalRecordedAudioField';
 
-const TYPE_LABELS: Record<QuestionType, string> = {
-  mcq: 'Multiple Choice',
-  fill_in_blank: 'Fill In Blank',
-  construct_sentence: 'Construct Sentence',
-  match_pairs: 'Match Pairs',
-  typing: 'Typing',
-};
-
 const normalizedText = (value: string | null | undefined) => (value ?? '').trim();
 
 export function GrammarQuestionEditPage() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const questionId = Number(id);
+
+  const TYPE_LABELS: Record<QuestionType, string> = {
+    mcq: t('question.type.mcq'),
+    fill_in_blank: t('question.type.fillInBlank'),
+    construct_sentence: t('question.type.constructSentence'),
+    match_pairs: t('question.type.matchPairs'),
+    typing: t('question.type.typing'),
+  };
 
   const [question, setQuestion] = useState<GrammarQuestion | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,7 +95,7 @@ export function GrammarQuestionEditPage() {
         setQuestion(q);
         const normalizedQuestionText =
           q.question_type === 'construct_sentence'
-            ? (q.question_text?.trim() || 'Arrange the words to form a meaningful sentence')
+            ? (q.question_text?.trim() || t('grammar.edit.default.constructSentence'))
             : (q.question_text ?? '');
         setQuestionText(normalizedQuestionText);
         setPoints(q.points_full);
@@ -176,12 +178,12 @@ export function GrammarQuestionEditPage() {
       }
     }
     load();
-  }, [questionId]);
+  }, [questionId, t]);
 
   const updateBaseFields = async () => {
     let finalQuestionText = questionText.trim();
     if (question!.question_type === 'match_pairs' && !finalQuestionText) {
-      finalQuestionText = 'Match the following words to their right meanings';
+      finalQuestionText = t('grammar.edit.default.matchPairs');
     }
     await updateGrammarQuestion(questionId, {
       question_text: finalQuestionText,
@@ -194,13 +196,13 @@ export function GrammarQuestionEditPage() {
   const validateEditContext = (): boolean => {
     setEditContextError('');
     if (!Number.isFinite(points) || points < 1) {
-      setEditContextError('Points must be at least 1.');
+      setEditContextError(t('grammar.edit.error.pointsMin'));
       return false;
     }
     const needsText = ['mcq', 'fill_in_blank', 'typing'].includes(question!.question_type);
     if (needsText && !questionText.trim()) {
       setEditContextError(
-        question!.question_type === 'typing' ? 'Enter the Indonesian sentence students will hear.' : 'Question text is required.'
+        question!.question_type === 'typing' ? t('grammar.edit.error.typingRequired') : t('grammar.edit.error.textRequired')
       );
       return false;
     }
@@ -235,7 +237,7 @@ export function GrammarQuestionEditPage() {
         prefix: 'fill-blank-answer',
       });
       if (audioUrl) await updateGrammarFillInBlankAudioUrl(questionId, audioUrl);
-      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: t('grammar.edit.tts.noAudio') });
     }
     navigate(`/grammar/${question!.grammar_topic_id}`);
   };
@@ -286,8 +288,8 @@ export function GrammarQuestionEditPage() {
     if (anyStillMissing) {
       notifyTtsIfNoAudio({
         audioUrl: null,
-        errorMessage: firstTtsError ?? 'At least one word is still missing audio.',
-        intro: 'Some word bank clips could not be created.',
+        errorMessage: firstTtsError ?? t('grammar.edit.tts.missingAudio'),
+        intro: t('grammar.edit.tts.someClips'),
       });
     }
     navigate(`/grammar/${question!.grammar_topic_id}`);
@@ -340,8 +342,8 @@ export function GrammarQuestionEditPage() {
     if (anyStillMissing) {
       notifyTtsIfNoAudio({
         audioUrl: null,
-        errorMessage: firstTtsError ?? 'At least one Indonesian word is still missing audio.',
-        intro: 'Some match-pair clips could not be created.',
+        errorMessage: firstTtsError ?? t('grammar.edit.tts.missingIndonesianAudio'),
+        intro: t('grammar.edit.tts.matchClips'),
       });
     }
     navigate(`/grammar/${question!.grammar_topic_id}`);
@@ -367,35 +369,36 @@ export function GrammarQuestionEditPage() {
         prefix: 'typing-answer',
       });
       if (audioUrl) await updateGrammarTypingDataAudioUrl(questionId, audioUrl);
-      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: 'This question was saved without answer audio.' });
+      else notifyTtsIfNoAudio({ audioUrl, errorMessage, intro: t('grammar.edit.tts.noAudio') });
     }
     navigate(`/grammar/${question!.grammar_topic_id}`);
   };
 
-  if (loading) return <p className="text-gray-500">Loading…</p>;
-  if (!question) return <p className="text-gray-500">Question not found.</p>;
+  if (loading) return <p className="text-gray-500">{t('grammar.edit.loading')}</p>;
+  if (!question) return <p className="text-gray-500">{t('grammar.edit.notFound')}</p>;
 
   return (
     <div className="max-w-2xl">
       <Breadcrumbs
         crumbs={[
-          { label: 'Grammar', to: '/grammar' },
-          { label: 'Topic', to: `/grammar/${question.grammar_topic_id}` },
-          { label: `Edit Question #${question.id}` },
+          { label: t('grammar.edit.breadcrumb.grammar'), to: '/grammar' },
+          { label: t('grammar.edit.breadcrumb.topic'), to: `/grammar/${question.grammar_topic_id}` },
+          { label: t('grammar.edit.breadcrumb.edit', { id: question.id }) },
         ]}
       />
-      <h1 className="mt-2 text-2xl font-bold text-gray-800 mb-1">Edit Grammar Question</h1>
+      <h1 className="mt-2 text-2xl font-bold text-gray-800 mb-1">{t('grammar.edit.title')}</h1>
       <p className="text-sm text-gray-500 mb-6">{TYPE_LABELS[question.question_type]}</p>
 
       <div className="space-y-4 mb-8">
         <FormField
           label={
             question.question_type === 'fill_in_blank'
-              ? 'Sentence (use ___ for the blank)'
+              ? t('grammar.edit.label.sentence')
               : question.question_type === 'typing'
-                ? 'Indonesian sentence to dictate'
-                : 'Question Text'
+                ? t('grammar.edit.label.typing')
+                : t('grammar.edit.label.questionText')
           }
+          hint={question.question_type === 'fill_in_blank' ? t('question.form.fillInBlank.instruction') : undefined}
           required={['mcq', 'fill_in_blank', 'typing'].includes(question.question_type)}
           error={
             question.question_type === 'fill_in_blank'
@@ -414,19 +417,19 @@ export function GrammarQuestionEditPage() {
             }}
             placeholder={
               question.question_type === 'fill_in_blank'
-                ? '_____ berwarna merah.'
+                ? t('grammar.edit.placeholder.fillInBlank')
                 : question.question_type === 'construct_sentence'
-                  ? 'Use the default prompt, or enter a Dutch sentence for students to translate with the word bank'
+                  ? t('grammar.edit.placeholder.constructSentence')
                   : question.question_type === 'typing'
-                    ? 'Selamat pagi'
-                    : 'Question text'
+                    ? t('grammar.edit.placeholder.typing')
+                    : t('grammar.edit.placeholder.mcq')
             }
             required={['mcq', 'fill_in_blank', 'typing'].includes(question.question_type)}
           />
         </FormField>
 
         {question.question_type === 'fill_in_blank' && (
-          <FormField label="Visual Hint Image (optional)">
+          <FormField label={t('grammar.edit.label.image')}>
             <ImageUploader
               imageUrl={questionImageUrl}
               cropData={imageCropData}
@@ -441,8 +444,8 @@ export function GrammarQuestionEditPage() {
 
         {question.question_type === 'fill_in_blank' && (
           <OptionalRecordedAudioField
-            label="Answer audio (optional)"
-            hint="Record the full sentence with the blank filled in, or clear the recording to use computer speech when the speech service is available."
+            label={t('grammar.edit.label.audio')}
+            hint={t('grammar.edit.hint.audio')}
             audioUrl={existingFillInBlankAudioUrl}
             onAudioUrlChange={setExistingFillInBlankAudioUrl}
             storageFolder="cms-voice/grammar-fill-blank-answer"
@@ -451,7 +454,7 @@ export function GrammarQuestionEditPage() {
 
         <div className="grid grid-cols-2 gap-4">
           <FormField
-            label="Points"
+            label={t('common.points')}
             required
             error={editContextError.startsWith('Enter the Indonesian') ? undefined : editContextError || undefined}
           >
@@ -489,8 +492,8 @@ export function GrammarQuestionEditPage() {
       {question.question_type === 'typing' && (
         <>
           <OptionalRecordedAudioField
-            label="Answer audio (optional)"
-            hint="Record the Indonesian sentence students will type, or clear the recording to use computer speech when the speech service is available."
+            label={t('grammar.edit.label.audio')}
+            hint={t('grammar.edit.hint.typingAudio')}
             audioUrl={existingTypingAudioUrl}
             onAudioUrlChange={setExistingTypingAudioUrl}
             storageFolder="cms-voice/grammar-typing-answer"

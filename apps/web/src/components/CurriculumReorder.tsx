@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   DndContext,
   type DragEndEvent,
@@ -39,6 +40,7 @@ interface CurriculumReorderProps {
 }
 
 export function CurriculumReorder({ value, onChange }: CurriculumReorderProps) {
+  const { t } = useTranslation();
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
@@ -119,8 +121,7 @@ export function CurriculumReorder({ value, onChange }: CurriculumReorderProps) {
   return (
     <div className="px-3 space-y-3">
       <p className="text-sm text-gray-600">
-        Drag using the handle on the left. Levels, sections, and lessons can
-        only move within their own group. Save when you are done.
+        {t('components.curriculumReorder.instructions')}
       </p>
 
       <DndContext
@@ -189,6 +190,7 @@ function SortableLevelBlock({
   children: ReactNode;
   sectionIds: string[];
 }) {
+  const { t } = useTranslation();
   const id = sortableId("level", level.id);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id });
@@ -208,7 +210,7 @@ function SortableLevelBlock({
         <button
           type="button"
           className="mt-0.5 shrink-0 cursor-grab touch-none rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 active:cursor-grabbing"
-          aria-label="Drag to reorder level"
+          aria-label={t('components.curriculumReorder.dragLevel')}
           {...attributes}
           {...listeners}
         >
@@ -216,7 +218,7 @@ function SortableLevelBlock({
         </button>
         <div className="min-w-0 flex-1">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
-            Level {level.order_number}
+            {t('components.curriculumReorder.level', { number: level.order_number })}
           </div>
           <div className="font-semibold text-gray-900 wrap-break-word">
             {level.name}
@@ -225,7 +227,7 @@ function SortableLevelBlock({
       </div>
 
       {sectionIds.length === 0 ? (
-        <p className="mt-3 pl-9 text-sm text-gray-500">No sections in this level.</p>
+        <p className="mt-3 pl-9 text-sm text-gray-500">{t('components.curriculumReorder.noSections')}</p>
       ) : (
         children
       )}
@@ -242,6 +244,7 @@ function SortableSectionBlock({
   children: ReactNode;
   lessonIds: string[];
 }) {
+  const { t } = useTranslation();
   const id = sortableId("section", section.id);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id });
@@ -257,7 +260,7 @@ function SortableSectionBlock({
         <button
           type="button"
           className="mt-0.5 shrink-0 cursor-grab touch-none rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 active:cursor-grabbing"
-          aria-label="Drag to reorder section"
+          aria-label={t('components.curriculumReorder.dragSection')}
           {...attributes}
           {...listeners}
         >
@@ -265,7 +268,7 @@ function SortableSectionBlock({
         </button>
         <div className="min-w-0 flex-1">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
-            Section {section.order_number}
+            {t('components.curriculumReorder.section', { number: section.order_number })}
           </div>
           <div className="text-sm font-medium text-gray-800 wrap-break-word">
             {section.name}
@@ -274,7 +277,7 @@ function SortableSectionBlock({
       </div>
 
       {lessonIds.length === 0 ? (
-        <p className="mt-2 pl-7 text-xs text-gray-500">No lessons in this section.</p>
+        <p className="mt-2 pl-7 text-xs text-gray-500">{t('components.curriculumReorder.noLessons')}</p>
       ) : (
         children
       )}
@@ -289,6 +292,7 @@ function SortableLessonRow({
   id: string;
   title: string;
 }) {
+  const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id });
   const style = {
@@ -306,7 +310,7 @@ function SortableLessonRow({
       <button
         type="button"
         className="shrink-0 cursor-grab touch-none rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 active:cursor-grabbing"
-        aria-label="Drag to reorder lesson"
+        aria-label={t('components.curriculumReorder.dragLesson')}
         {...attributes}
         {...listeners}
       >

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FormField, Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
 import { ImageUploader } from '../../../components/ImageUploader';
@@ -31,6 +32,7 @@ const emptyPair = (n: number): Pair => ({
 });
 
 export function MatchPairsForm({ onSave, initial, onBack }: MatchPairsFormProps) {
+  const { t } = useTranslation();
   const [pairs, setPairs] = useState<Pair[]>(
     initial ?? Array.from({ length: 5 }, (_, i) => emptyPair(i + 1))
   );
@@ -64,7 +66,7 @@ export function MatchPairsForm({ onSave, initial, onBack }: MatchPairsFormProps)
       .filter((p) => p.dutch_word.length > 0 && p.indonesian_word.length > 0);
 
     if (complete.length < 2) {
-      setFormError('Add at least two pairs with both Dutch and Indonesian text.');
+      setFormError(t('question.form.matchPairs.error.minPairs'));
       return;
     }
 
@@ -78,17 +80,16 @@ export function MatchPairsForm({ onSave, initial, onBack }: MatchPairsFormProps)
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">Match Pairs</h3>
+      <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wider">{t('question.form.matchPairs.title')}</h3>
       <p className="text-xs text-gray-400">
-        Define Dutch ↔ Indonesian word pairs for matching. On save, computer speech is added when the speech service is
-        available, unless you record your own clip for the Indonesian side. Empty rows are ignored.
+        {t('question.form.matchPairs.description')}
       </p>
       {formError && <p className="text-sm text-red-600">{formError}</p>}
 
       {pairs.map((pair, i) => (
         <div key={i} className="rounded-lg border border-gray-200 bg-gray-50 p-4">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-medium text-gray-600">Pair {i + 1}</span>
+            <span className="text-sm font-medium text-gray-600">{t('question.form.matchPairs.pair', { number: i + 1 })}</span>
             {pairs.length > 2 && (
               <button type="button" onClick={() => removePair(i)} className="text-gray-400 hover:text-red-500">
                 <Trash2 className="h-4 w-4" />
@@ -96,13 +97,13 @@ export function MatchPairsForm({ onSave, initial, onBack }: MatchPairsFormProps)
             )}
           </div>
           <div className="grid grid-cols-[1fr_1fr_auto] gap-3 items-start">
-            <FormField label="Dutch Word">
+            <FormField label={t('question.form.matchPairs.dutchWord')}>
               <Input
                 value={pair.dutch_word}
                 onChange={(e) => updatePair(i, { dutch_word: e.target.value })}
               />
             </FormField>
-            <FormField label="Indonesian Word">
+            <FormField label={t('question.form.matchPairs.indonesianWord')}>
               <Input
                 value={pair.indonesian_word}
                 onChange={(e) => updatePair(i, { indonesian_word: e.target.value })}
@@ -117,7 +118,7 @@ export function MatchPairsForm({ onSave, initial, onBack }: MatchPairsFormProps)
             </div>
           </div>
           <div className="mt-3">
-            <label className="mb-1 block text-sm font-medium text-gray-700">Indonesian Image (optional)</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">{t('question.form.matchPairs.indonesianImage')}</label>
             <ImageUploader
               imageUrl={pair.indonesian_image_url ?? null}
               cropData={pair.image_crop_data ?? null}
@@ -130,15 +131,15 @@ export function MatchPairsForm({ onSave, initial, onBack }: MatchPairsFormProps)
         </div>
       ))}
 
-      {pairs.length < 10 && <CreateBox label="Add Pair" onClick={addPair} />}
+      {pairs.length < 10 && <CreateBox label={t('question.form.matchPairs.addPair')} onClick={addPair} />}
 
       <div className="flex justify-end gap-3 pt-2">
         {onBack && (
           <Button type="button" variant="secondary" onClick={onBack}>
-            Back
+            {t('common.back')}
           </Button>
         )}
-        <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Question'}</Button>
+        <Button type="submit" disabled={saving}>{saving ? t('question.form.matchPairs.saving') : t('question.form.matchPairs.saveQuestion')}</Button>
       </div>
     </form>
   );

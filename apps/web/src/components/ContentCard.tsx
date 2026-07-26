@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 interface ContentCardProps {
   title: string;
   subtitle?: string;
@@ -17,6 +19,7 @@ export function ContentCard({
   onEdit,
   onDelete,
 }: ContentCardProps) {
+  const { t } = useTranslation();
   return (
     <div
       onClick={onClick}
@@ -51,7 +54,7 @@ export function ContentCard({
             }}
             className="rounded px-2 py-0.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 transition"
           >
-            Edit
+            {t('common.edit')}
           </button>
         )}
         {onDelete && (
@@ -62,7 +65,7 @@ export function ContentCard({
             }}
             className="rounded px-2 py-0.5 text-xs font-semibold text-red-600 hover:bg-red-50 transition"
           >
-            Delete
+            {t('common.delete')}
           </button>
         )}
       </div>

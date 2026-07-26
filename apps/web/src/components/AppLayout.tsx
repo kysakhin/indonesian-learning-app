@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
+import { useTranslation } from "react-i18next";
 
 const sidebarLinkBase =
   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition";
@@ -42,13 +43,13 @@ function isManageSection(pathname: string): boolean {
 const bottomTabs: BottomTab[] = [
   {
     to: "/",
-    label: "Home",
+    label: "nav.home",
     icon: Home,
     isActive: (p) => p === "/" || p === "",
   },
   {
     to: "/levels",
-    label: "Quiz",
+    label: "nav.quiz",
     icon: CircleQuestionMark,
     isActive: (p) =>
       p.startsWith("/levels") ||
@@ -57,13 +58,14 @@ const bottomTabs: BottomTab[] = [
   },
   {
     to: "/grammar",
-    label: "Grammar",
+    label: "nav.grammar",
     icon: BookMarked,
     isActive: (p) => p.startsWith("/grammar"), // covers /grammar/:topicId, /grammar/questions/...
   },
 ];
 
 export function AppLayout() {
+  const { t } = useTranslation();
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
   const { crumbs } = useBreadcrumbs();
@@ -74,8 +76,8 @@ export function AppLayout() {
     <div className="flex h-screen bg-gray-50">
       <aside className="flex w-60 shrink-0 flex-col border-r border-gray-200 bg-white">
         <div className="border-b border-gray-200 p-4">
-          <h1 className="text-lg font-bold text-gray-800">Teman Bahasa CMS</h1>
-          <p className="mt-0.5 text-xs text-gray-500">Content Management</p>
+          <h1 className="text-lg font-bold text-gray-800">{t('app.title')}</h1>
+          <p className="mt-0.5 text-xs text-gray-500">{t('app.subtitle')}</p>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
@@ -86,7 +88,7 @@ export function AppLayout() {
             }
           >
             <LayoutGrid className="h-4.5 w-4.5 shrink-0" />
-            Manage
+            {t('nav.manage')}
           </NavLink>
 
           <NavLink
@@ -96,7 +98,7 @@ export function AppLayout() {
             }
           >
             <Users className="h-4.5 w-4.5 shrink-0" />
-            App access
+            {t('nav.appAccess')}
           </NavLink>
 
           <NavLink
@@ -106,7 +108,7 @@ export function AppLayout() {
             }
           >
             <BarChart3 className="h-4.5 w-4.5 shrink-0" />
-            Stats
+            {t('nav.stats')}
           </NavLink>
         </nav>
 
@@ -120,7 +122,7 @@ export function AppLayout() {
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
           >
             <LogOut className="h-4 w-4" />
-            Sign Out
+            {t('nav.signOut')}
           </button>
         </div>
       </aside>
@@ -142,7 +144,7 @@ export function AppLayout() {
               {crumbs && crumbs.length > 0 && (
                 <div className="flex flex-col gap-2 pl-2">
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-1">
-                    Go to
+                    {t('nav.goTo')}
                   </div>
                   <div className="flex flex-col relative space-y-1">
                     {crumbs.map((crumb, idx) => {
@@ -190,7 +192,7 @@ export function AppLayout() {
               </div>
               <nav
                 className="flex shrink-0 items-stretch justify-around border-t border-gray-200 bg-white px-1 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]"
-                aria-label="Manage sections"
+                aria-label={t('nav.manageSections')}
               >
                 {bottomTabs.map(({ to, label, icon: Icon, isActive }) => {
                   const active = isActive(pathname);
@@ -208,7 +210,7 @@ export function AppLayout() {
                         className="h-6 w-6 shrink-0"
                         strokeWidth={active ? 2.25 : 2}
                       />
-                      <span className="truncate">{label}</span>
+                      <span className="truncate">{t(label)}</span>
                     </Link>
                   );
                 })}

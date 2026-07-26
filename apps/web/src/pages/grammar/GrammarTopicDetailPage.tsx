@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import type { GrammarTopic, GrammarQuestion, QuestionType } from '@repo/shared';
 import {
   getGrammarTopic,
@@ -17,14 +18,6 @@ import { RichTextEditor } from '../../components/RichTextEditor';
 import { ArrowUpDown, Save, BookOpen, Plus } from 'lucide-react';
 import DOMPurify from 'dompurify';
 
-const TYPE_BADGES: Record<QuestionType, { label: string; color: string }> = {
-  mcq: { label: 'MCQ', color: '#3b82f6' },
-  fill_in_blank: { label: 'Fill Blank', color: '#22c55e' },
-  construct_sentence: { label: 'Construct', color: '#a855f7' },
-  match_pairs: { label: 'Match', color: '#f97316' },
-  typing: { label: 'Typing', color: '#ef4444' },
-};
-
 function normalizeExplanationHtml(html: string): string | null {
   const clean = DOMPurify.sanitize(html, { USE_PROFILES: { html: true } }).trim();
   if (!clean) return null;
@@ -37,6 +30,7 @@ function normalizeExplanationHtml(html: string): string | null {
 }
 
 export function GrammarTopicDetailPage() {
+  const { t } = useTranslation();
   const { topicId: topicIdStr } = useParams<{ topicId: string }>();
   const navigate = useNavigate();
   const topicId = Number(topicIdStr);
@@ -50,6 +44,14 @@ export function GrammarTopicDetailPage() {
   const [explanationModalOpen, setExplanationModalOpen] = useState(false);
   const [savingExplanation, setSavingExplanation] = useState(false);
   const [explanationSaved, setExplanationSaved] = useState(false);
+
+  const TYPE_BADGES: Record<QuestionType, { label: string; color: string }> = {
+    mcq: { label: t('question.badge.mcq'), color: '#3b82f6' },
+    fill_in_blank: { label: t('question.badge.fillBlank'), color: '#22c55e' },
+    construct_sentence: { label: t('question.badge.construct'), color: '#a855f7' },
+    match_pairs: { label: t('question.badge.match'), color: '#f97316' },
+    typing: { label: t('question.badge.typing'), color: '#ef4444' },
+  };
 
   const load = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -84,7 +86,7 @@ export function GrammarTopicDetailPage() {
   };
 
   const handleDeleteQuestion = async (qId: number) => {
-    if (!confirm('Delete this question?')) return;
+    if (!confirm(t('common.confirmDeleteQuestion'))) return;
     await deleteGrammarQuestion(qId);
     load();
   };
@@ -95,8 +97,8 @@ export function GrammarTopicDetailPage() {
     load();
   };
 
-  if (loading) return <p className="text-gray-500">Loading…</p>;
-  if (!topic) return <p className="text-gray-500">Topic not found.</p>;
+  if (loading) return <p className="text-gray-500">{t('common.loading')}</p>;
+  if (!topic) return <p className="text-gray-500">{t('grammar.detail.notFound')}</p>;
 
   const topicExplanationHtml = normalizeExplanationHtml(topic.explanation_html ?? '');
 
@@ -104,7 +106,7 @@ export function GrammarTopicDetailPage() {
     <div>
       <Breadcrumbs
         crumbs={[
-          { label: 'Grammar', to: '/grammar' },
+          { label: t('grammar.detail.breadcrumb.grammar'), to: '/grammar' },
           { label: topic.name },
         ]}
       />
@@ -116,7 +118,7 @@ export function GrammarTopicDetailPage() {
       {/* Explanation Preview / Trigger */}
       <div className="mb-8">
         <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm font-semibold text-gray-700">Grammar Explanation</p>
+          <p className="text-sm font-semibold text-gray-700">{t('grammar.detail.explanation')}</p>
         </div>
 
         {topicExplanationHtml ? (
@@ -131,7 +133,7 @@ export function GrammarTopicDetailPage() {
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/50 opacity-0 backdrop-blur-[1px] transition-opacity duration-200 group-hover:opacity-100">
               <span className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-800 shadow-md">
                 <BookOpen className="h-4 w-4" />
-                Edit Explanation
+                {t('grammar.detail.editExplanation')}
               </span>
             </div>
 
@@ -148,7 +150,7 @@ export function GrammarTopicDetailPage() {
             <div className="rounded-full bg-white p-3 shadow-sm">
               <Plus className="h-6 w-6" />
             </div>
-            <span className="font-medium">Add Grammar Explanation</span>
+            <span className="font-medium">{t('grammar.detail.addExplanation')}</span>
           </button>
         )}
       </div>
@@ -168,7 +170,7 @@ export function GrammarTopicDetailPage() {
           >
             {/* Modal header */}
             <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-5 py-3">
-              <h2 className="text-base font-semibold text-gray-800">Grammar Explanation — {topic.name}</h2>
+              <h2 className="text-base font-semibold text-gray-800">{t('grammar.detail.explanationTitle', { name: topic.name })}</h2>
               <button
                 type="button"
                 onClick={() => setExplanationModalOpen(false)}
@@ -185,25 +187,25 @@ export function GrammarTopicDetailPage() {
               <RichTextEditor
                 content={explanationHtml}
                 onChange={setExplanationHtml}
-                placeholder="Explain the grammar rule here — use headings, lists, and examples…"
+                placeholder={t('grammar.detail.explanationPlaceholder')}
               />
             </div>
 
             {/* Modal footer */}
             <div className="flex shrink-0 items-center justify-end gap-3 border-t border-gray-200 px-5 py-3">
               {explanationSaved && (
-                <span className="text-xs font-medium text-green-600">Saved ✓</span>
+                <span className="text-xs font-medium text-green-600">{t('grammar.detail.saved')}</span>
               )}
               <button
                 type="button"
                 onClick={() => setExplanationModalOpen(false)}
                 className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100"
               >
-                Cancel
+                {t('grammar.detail.cancel')}
               </button>
               <Button type="button" onClick={handleSaveExplanation} disabled={savingExplanation}>
                 <Save className="mr-1.5 h-4 w-4" />
-                {savingExplanation ? 'Saving…' : 'Save'}
+                {savingExplanation ? t('grammar.detail.saving') : t('grammar.detail.save')}
               </Button>
             </div>
           </div>
@@ -213,7 +215,7 @@ export function GrammarTopicDetailPage() {
       {/* Questions */}
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm font-semibold text-gray-700">
-          Quiz Questions ({questions.length})
+          {t('grammar.detail.quizQuestions', { count: questions.length })}
         </p>
         <div className="flex items-center gap-2">
           {questions.length > 1 && !reordering && (
@@ -222,7 +224,7 @@ export function GrammarTopicDetailPage() {
               className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200"
             >
               <ArrowUpDown className="h-4 w-4" />
-              Reorder
+              {t('grammar.detail.reorder')}
             </button>
           )}
         </div>
@@ -233,8 +235,8 @@ export function GrammarTopicDetailPage() {
         <ReorderList
           items={questions.map((q) => ({
             id: q.id,
-            title: q.question_text || '(Audio-only question)',
-            subtitle: `${q.points_full} pts`,
+            title: q.question_text || t('common.audioOnly'),
+            subtitle: `${q.points_full} ${t('common.pts')}`,
             badge: TYPE_BADGES[q.question_type],
           }))}
           onSave={handleReorderSave}
@@ -245,8 +247,8 @@ export function GrammarTopicDetailPage() {
           {questions.map((q) => (
             <ContentCard
               key={q.id}
-              title={q.question_text || '(Audio-only question)'}
-              subtitle={`${q.points_full} pts`}
+              title={q.question_text || t('common.audioOnly')}
+              subtitle={`${q.points_full} ${t('common.pts')}`}
               orderNumber={q.order_number}
               badge={TYPE_BADGES[q.question_type]}
               onClick={() => navigate(`/grammar/questions/${q.id}/edit`)}
@@ -255,7 +257,7 @@ export function GrammarTopicDetailPage() {
             />
           ))}
           <CreateBox
-            label="Add Question"
+            label={t('grammar.detail.addQuestion')}
             onClick={() => navigate(`/grammar/${topicId}/questions/new`)}
           />
         </div>

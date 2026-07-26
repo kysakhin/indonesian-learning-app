@@ -1,20 +1,24 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface FormFieldProps {
   label: string;
   error?: string;
+  hint?: string;
   /** When true, label shows a required indicator (use with matching `required` on the control). */
   required?: boolean;
   children: ReactNode;
 }
 
-export function FormField({ label, error, required, children }: FormFieldProps) {
+export function FormField({ label, error, hint, required, children }: FormFieldProps) {
+  const { t } = useTranslation();
   return (
     <div className="mb-4">
       <label className="mb-1 block text-sm font-medium text-gray-700">
         {label}
-        {required ? <span className="text-red-500"> *</span> : null}
+        {required ? <span className="text-red-500">{t('components.formField.required')}</span> : null}
       </label>
+      {hint && <p className="mb-1.5 text-xs text-gray-500">{hint}</p>}
       {children}
       {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
     </div>

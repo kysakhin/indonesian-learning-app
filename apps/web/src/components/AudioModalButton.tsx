@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Volume2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from './FormField';
 import { VoiceRowActions } from './VoiceRowActions';
 
@@ -15,9 +16,12 @@ export function AudioModalButton({
   audioUrl,
   onAudioUrlChange,
   storageFolder,
-  title = 'Manage Audio',
-  description = 'Listen to the current audio, record a new clip, or clear it.',
+  title: titleProp,
+  description: descriptionProp,
 }: AudioModalButtonProps) {
+  const { t } = useTranslation();
+  const title = titleProp ?? t('components.audioModal.title');
+  const description = descriptionProp ?? t('components.audioModal.description');
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -28,7 +32,7 @@ export function AudioModalButton({
         className={`p-1.5 rounded-md transition ${
           audioUrl ? 'text-blue-600 bg-blue-50 hover:bg-blue-100' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600'
         }`}
-        title="Manage Audio"
+        title={t('components.audioModal.title')}
       >
         <Volume2 className="h-4 w-4" />
       </button>
@@ -54,7 +58,7 @@ export function AudioModalButton({
 
             <div className="flex justify-end border-t border-gray-100 pt-4">
               <Button type="button" variant="secondary" onClick={() => setIsOpen(false)}>
-                Done
+                {t('components.audioModal.done')}
               </Button>
             </div>
           </div>

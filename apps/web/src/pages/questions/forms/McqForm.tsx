@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { CreateMcqOption, ImageCropData } from '@repo/shared';
 import { Input, Button } from '../../../components/FormField';
 import { CreateBox } from '../../../components/CreateBox';
@@ -26,6 +27,7 @@ const emptyOption = (): Omit<CreateMcqOption, 'question_id'> => ({
 const normalizedText = (value: string | null | undefined) => (value ?? '').trim();
 
 export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
+  const { t } = useTranslation();
   const [options, setOptions] = useState<Omit<CreateMcqOption, 'question_id'>[]>(
     initialOptions ?? [
       { ...emptyOption(), order_number: 1 },
@@ -54,11 +56,11 @@ export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
     const trimmed = options.map((o) => ({ ...o, option_text: o.option_text.trim() }));
     const filled = trimmed.filter((o) => o.option_text.length > 0);
     if (filled.length < 2) {
-      setFormError('Add at least two answer options with text.');
+      setFormError(t('question.form.mcq.error.minOptions'));
       return;
     }
     if (!filled.some((o) => o.is_correct)) {
-      setFormError('Mark at least one option as correct.');
+      setFormError(t('question.form.mcq.error.noCorrect'));
       return;
     }
 
@@ -104,8 +106,8 @@ export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
       if (missingComputerSpeech) {
         notifyTtsIfNoAudio({
           audioUrl: null,
-          errorMessage: firstTtsError ?? 'Computer speech was not created for at least one option.',
-          intro: 'One or more answer options have no audio clip yet.',
+          errorMessage: firstTtsError ?? t('question.form.mcq.tts.missingAudio'),
+          intro: t('question.form.mcq.tts.noAudio'),
         });
       }
     } finally {
@@ -115,7 +117,7 @@ export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-      <h3 className="text-sm font-semibold text-gray-700">Answer options</h3>
+      <h3 className="text-sm font-semibold text-gray-700">{t('question.form.mcq.title')}</h3>
       {formError && <p className="text-sm text-red-600">{formError}</p>}
 
       <div className="space-y-2">
@@ -137,7 +139,7 @@ export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
             <Input
               value={opt.option_text}
               onChange={(e) => updateOption(i, { option_text: e.target.value })}
-              placeholder={`Option ${i + 1}`}
+              placeholder={t('question.form.mcq.option', { number: i + 1 })}
               className="h-8 flex-1 text-sm"
             />
             <label className="flex items-center gap-1.5 pr-1 text-xs text-gray-600 whitespace-nowrap">
@@ -147,7 +149,7 @@ export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
                 onChange={(e) => updateOption(i, { is_correct: e.target.checked })}
                 className="h-3.5 w-3.5 rounded"
               />
-              Correct
+              {t('question.form.mcq.correct')}
             </label>
             
             <AudioModalButton
@@ -170,17 +172,17 @@ export function McqForm({ onSave, initialOptions, onBack }: McqFormProps) {
       </div>
 
       {options.length < 6 && (
-        <CreateBox label="Add option" onClick={addOption} />
+        <CreateBox label={t('question.form.mcq.addOption')} onClick={addOption} />
       )}
 
       <div className="flex justify-end gap-3 pt-1">
         {onBack && (
           <Button type="button" variant="secondary" onClick={onBack}>
-            Back
+            {t('common.back')}
           </Button>
         )}
         <Button type="submit" disabled={saving}>
-          {saving ? 'Saving options...' : 'Save Question'}
+          {saving ? t('question.form.mcq.saveOptions') : t('question.form.mcq.saveQuestion')}
         </Button>
       </div>
     </form>

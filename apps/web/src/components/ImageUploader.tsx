@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import ReactCrop, { type Crop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import type { ImageCropData } from '@repo/shared';
@@ -20,6 +21,7 @@ export function ImageUploader({
   storagePath = 'general',
   compact = false,
 }: ImageUploaderProps) {
+  const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
   const [showCropper, setShowCropper] = useState(false);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
@@ -121,7 +123,7 @@ export function ImageUploader({
         onImageChange(url, newCropData);
       } catch (err) {
         console.error('Failed to upload image:', err);
-        alert('Failed to upload image. Please try again.');
+        alert(t('components.imageUploader.uploadFailed'));
       } finally {
         setUploading(false);
         setShowCropper(false);
@@ -175,7 +177,7 @@ export function ImageUploader({
           <div className="mb-4 flex items-center justify-between border-b border-blue-200 pb-3">
             <span className="text-lg font-semibold text-blue-900">
               <CropIcon className="mr-2 inline h-5 w-5" />
-              Adjust Image Framing
+              {t('components.imageUploader.title')}
             </span>
             <div className="flex gap-3">
               <button
@@ -183,7 +185,7 @@ export function ImageUploader({
                 onClick={handleCancelCrop}
                 className="rounded-md bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-300 transition"
               >
-                Cancel
+                {t('components.imageUploader.cancel')}
               </button>
               <button
                 type="button"
@@ -194,10 +196,10 @@ export function ImageUploader({
                 {uploading ? (
                   <>
                     <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                    Uploading...
+                    {t('components.imageUploader.uploading')}
                   </>
                 ) : (
-                  'Apply & Save'
+                  t('components.imageUploader.apply')
                 )}
               </button>
             </div>
@@ -211,14 +213,14 @@ export function ImageUploader({
               <img
                 ref={imgRef}
                 src={previewSrc}
-                alt="Crop preview"
+                alt={t('components.imageUploader.cropPreview')}
                 className="max-h-[60vh] max-w-full object-contain"
                 style={{ display: 'block' }}
               />
             </ReactCrop>
           </div>
           <p className="mt-3 text-sm text-gray-600 text-center">
-            Drag to select the area you want to focus on. Leave unselected to use the full image.
+            {t('components.imageUploader.instructions')}
           </p>
         </div>
       </div>
@@ -233,7 +235,7 @@ export function ImageUploader({
           <div className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-gray-300 shadow-sm">
             <img
               src={imageUrl}
-              alt="Option image"
+              alt={t('components.imageUploader.optionImage')}
               className="h-full w-full object-cover"
               style={getCroppedPreviewStyle()}
             />
@@ -242,7 +244,7 @@ export function ImageUploader({
                 type="button"
                 onClick={handleRecrop}
                 className="p-1.5 text-white hover:text-blue-300 hover:bg-white/20 rounded-full transition"
-                title="Re-crop"
+                title={t('components.imageUploader.recrop')}
               >
                 <CropIcon className="h-4 w-4" />
               </button>
@@ -250,7 +252,7 @@ export function ImageUploader({
                 type="button"
                 onClick={handleRemove}
                 className="p-1.5 text-white hover:text-red-300 hover:bg-white/20 rounded-full transition"
-                title="Remove"
+                title={t('components.imageUploader.remove')}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -267,7 +269,7 @@ export function ImageUploader({
           <div className="group relative overflow-hidden rounded-lg border border-gray-300 shadow-sm">
             <img
               src={imageUrl}
-              alt="Question image"
+              alt={t('components.imageUploader.questionImage')}
               className="max-h-48 max-w-full object-cover"
               style={getCroppedPreviewStyle()}
             />
@@ -276,7 +278,7 @@ export function ImageUploader({
                 type="button"
                 onClick={handleRecrop}
                 className="rounded-md bg-black/70 p-2 text-white hover:bg-black/90 transition"
-                title="Re-crop"
+                title={t('components.imageUploader.recrop')}
               >
                 <CropIcon className="h-5 w-5" />
               </button>
@@ -284,7 +286,7 @@ export function ImageUploader({
                 type="button"
                 onClick={handleRemove}
                 className="rounded-md bg-black/70 p-2 text-white hover:bg-red-600 transition"
-                title="Remove image"
+                title={t('components.imageUploader.removeImage')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -304,7 +306,7 @@ export function ImageUploader({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border-2 border-dashed border-gray-300 text-gray-400 bg-gray-50 transition hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50"
-          title="Add image"
+          title={t('components.imageUploader.addImage')}
         >
           <ImagePlus className="h-6 w-6" />
           <input
@@ -332,9 +334,9 @@ export function ImageUploader({
       >
         <ImagePlus className="mb-2 h-8 w-8 text-gray-400" />
         <p className="text-sm text-gray-600">
-          Click, drag & drop, or <span className="font-medium text-blue-600">paste from clipboard</span>
+          {t('components.imageUploader.dropzone')}<span className="font-medium text-blue-600">{t('components.imageUploader.pasteClipboard')}</span>
         </p>
-        <p className="mt-1 text-xs text-gray-400">PNG, JPG, WebP supported</p>
+        <p className="mt-1 text-xs text-gray-400">{t('components.imageUploader.supportedFormats')}</p>
         <input
           ref={fileInputRef}
           type="file"
