@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { AuthProvider } from './context/AuthContext';
+import { BreadcrumbProvider } from './context/BreadcrumbContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/LoginPage';
@@ -24,33 +25,35 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            element={
-              <ProtectedRoute>
-                <AppLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/students" element={<StudentsAccessPage />} />
-            <Route path="/stats" element={<StatsPage />} />
-            <Route path="/stats/students" element={<StudentStatsPage />} />
-            <Route path="/stats/students/:studentId" element={<StudentStatsDetailPage />} />
-            <Route path="/grammar" element={<GrammarTopicsPage />} />
-            <Route path="/grammar/:topicId" element={<GrammarTopicDetailPage />} />
-            <Route path="/grammar/:topicId/questions/new" element={<GrammarQuestionCreatePage />} />
-            <Route path="/grammar/questions/:id/edit" element={<GrammarQuestionEditPage />} />
-            <Route path="/practice" element={<PracticePage />} />
-            <Route path="/levels" element={<LevelsPage />} />
-            <Route path="/vocabulary" element={<VocabularyPage />} />
-            <Route path="/lessons/:lessonId" element={<LessonDetailPage />} />
-            <Route path="/lessons/:lessonId/preview" element={<LessonPreviewPage />} />
-            <Route path="/questions/new" element={<QuestionCreatePage />} />
-            <Route path="/questions/:id/edit" element={<QuestionEditPage />} />
-          </Route>
-        </Routes>
+        <BreadcrumbProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              element={
+                <ProtectedRoute>
+                  <AppLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/students" element={<StudentsAccessPage />} />
+              <Route path="/stats" element={<StatsPage />} />
+              <Route path="/stats/students" element={<StudentStatsPage />} />
+              <Route path="/stats/students/:studentId" element={<StudentStatsDetailPage />} />
+              <Route path="/grammar" element={<GrammarTopicsPage />} />
+              <Route path="/grammar/:topicId" element={<GrammarTopicDetailPage />} />
+              <Route path="/grammar/:topicId/questions/new" element={<GrammarQuestionCreatePage />} />
+              <Route path="/grammar/questions/:id/edit" element={<GrammarQuestionEditPage />} />
+              <Route path="/practice" element={<PracticePage />} />
+              <Route path="/levels" element={<LevelsPage />} />
+              <Route path="/vocabulary" element={<VocabularyPage />} />
+              <Route path="/lessons/:lessonId" element={<LessonDetailPage />} />
+              <Route path="/lessons/:lessonId/preview" element={<LessonPreviewPage />} />
+              <Route path="/questions/new" element={<QuestionCreatePage />} />
+              <Route path="/questions/:id/edit" element={<QuestionEditPage />} />
+            </Route>
+          </Routes>
+        </BreadcrumbProvider>
       </AuthProvider>
     </BrowserRouter>
   );

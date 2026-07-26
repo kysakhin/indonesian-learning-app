@@ -9,6 +9,7 @@ import {
   CircleQuestionMark,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useBreadcrumbs } from "../context/BreadcrumbContext";
 
 const sidebarLinkBase =
   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition";
@@ -60,17 +61,12 @@ const bottomTabs: BottomTab[] = [
     icon: BookMarked,
     isActive: (p) => p.startsWith("/grammar"), // covers /grammar/:topicId, /grammar/questions/...
   },
-  // {
-  //   to: "/practice",
-  //   label: "Quiz",
-  //   icon: CircleQuestionMark,
-  //   isActive: (p) => p.startsWith("/practice"),
-  // },
 ];
 
 export function AppLayout() {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
+  const { crumbs } = useBreadcrumbs();
   const isStatsShell = pathname.startsWith("/stats");
   const isStudentsShell = pathname.startsWith("/students");
 
@@ -138,36 +134,89 @@ export function AppLayout() {
           <Outlet />
         </main>
       ) : (
-        <main className="flex min-h-0 flex-1 flex-col items-center overflow-hidden bg-gray-100/80 py-4 pl-4 pr-6">
-          <div className="flex h-full min-h-0 w-full max-w-[500px] flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-6">
-              <Outlet />
+        <main className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-gray-100/80 p-4">
+          <div className="flex h-full min-h-0 w-full max-w-[1100px] items-center justify-between gap-6">
+
+            {/* Left side: Hierarchy Breadcrumbs tree (monochrome, visually distinguishable) */}
+            <div className="flex flex-1 min-w-[180px] max-w-[280px] h-full flex-col justify-start pt-6 overflow-y-auto">
+              {crumbs && crumbs.length > 0 && (
+                <div className="flex flex-col gap-2 pl-2">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-1">
+                    Go to
+                  </div>
+                  <div className="flex flex-col relative space-y-1">
+                    {crumbs.map((crumb, idx) => {
+                      const isLast = idx === crumbs.length - 1;
+                      const indentLevel = idx;
+
+                      return (
+                        <div
+                          key={idx}
+                          className="relative flex items-center py-1"
+                          style={{ paddingLeft: `${indentLevel * 16}px` }}
+                        >
+                          {/* Tree connecting line */}
+                          {idx > 0 && (
+                            <div
+                              className="absolute top-0 bottom-0 border-l border-gray-300"
+                              style={{ left: `${(indentLevel - 1) * 16 + 7}px` }}
+                            />
+                          )}
+
+                          {crumb.to && !isLast ? (
+                            <Link
+                              to={crumb.to}
+                              className="group flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors truncate"
+                            >
+                              <span className="truncate">{crumb.label}</span>
+                            </Link>
+                          ) : (
+                            <div className="flex items-center gap-2 text-sm font-bold text-gray-900 truncate">
+                              <span className="truncate">{crumb.label}</span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
-            <nav
-              className="flex shrink-0 items-stretch justify-around border-t border-gray-200 bg-white px-1 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]"
-              aria-label="Manage sections"
-            >
-              {bottomTabs.map(({ to, label, icon: Icon, isActive }) => {
-                const active = isActive(pathname);
-                return (
-                  <Link
-                    key={to + label}
-                    to={to}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition ${active
-                      ? "text-teal-600"
-                      : "text-gray-500 hover:text-gray-700"
-                      }`}
-                  >
-                    <Icon
-                      className="h-6 w-6 shrink-0"
-                      strokeWidth={active ? 2.25 : 2}
-                    />
-                    <span className="truncate">{label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+
+            {/* Center: Fixed 500px Phone Viewport */}
+            <div className="flex h-full min-h-0 w-[500px] shrink-0 flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 py-6">
+                <Outlet />
+              </div>
+              <nav
+                className="flex shrink-0 items-stretch justify-around border-t border-gray-200 bg-white px-1 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]"
+                aria-label="Manage sections"
+              >
+                {bottomTabs.map(({ to, label, icon: Icon, isActive }) => {
+                  const active = isActive(pathname);
+                  return (
+                    <Link
+                      key={to + label}
+                      to={to}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition ${active
+                        ? "text-teal-600"
+                        : "text-gray-500 hover:text-gray-700"
+                        }`}
+                    >
+                      <Icon
+                        className="h-6 w-6 shrink-0"
+                        strokeWidth={active ? 2.25 : 2}
+                      />
+                      <span className="truncate">{label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Right side: Equal spacer matching Left Column width to keep 500px container centered */}
+            <div className="flex flex-1 min-w-[180px] max-w-[280px] h-full" />
           </div>
         </main>
       )}

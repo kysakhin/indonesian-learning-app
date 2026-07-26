@@ -7,7 +7,7 @@ import { ContentCard } from '../../components/ContentCard';
 import { CreateBox } from '../../components/CreateBox';
 import { Breadcrumbs, type Crumb } from '../../components/Breadcrumbs';
 import { ReorderList } from '../../components/ReorderList';
-import { ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown, Eye } from 'lucide-react';
 
 const TYPE_BADGES: Record<QuestionType, { label: string; color: string }> = {
   mcq: { label: 'MCQ', color: '#3b82f6' },
@@ -91,15 +91,24 @@ export function LessonDetailPage() {
             {questions.length} question{questions.length !== 1 ? 's' : ''}
           </p>
         </div>
-        {questions.length > 1 && !reordering && (
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => setReordering(true)}
-            className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200"
+            onClick={() => navigate(`/lessons/${lessonId}/preview`)}
+            className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-600 transition hover:bg-blue-100"
           >
-            <ArrowUpDown className="h-4 w-4" />
-            Reorder
+            <Eye className="h-4 w-4" />
+            Preview
           </button>
-        )}
+          {questions.length > 1 && !reordering && (
+            <button
+              onClick={() => setReordering(true)}
+              className="flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200"
+            >
+              <ArrowUpDown className="h-4 w-4" />
+              Reorder
+            </button>
+          )}
+        </div>
       </div>
 
       {reordering ? (

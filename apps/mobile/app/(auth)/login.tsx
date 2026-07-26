@@ -11,6 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { supabase } from '@/lib/supabase';
+import { getFriendlyAuthErrorMessage } from '@/lib/authError';
 
 export default function AuthScreen() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -31,7 +32,7 @@ export default function AuthScreen() {
     setLoading(false);
     if (error) {
       // Login Error
-      Alert.alert('Fout bij inloggen', error.message);
+      Alert.alert('Fout bij inloggen', getFriendlyAuthErrorMessage(error));
     }
   };
 
@@ -55,7 +56,7 @@ export default function AuthScreen() {
     if (error) {
       setLoading(false);
       // Signup Error
-      Alert.alert('Fout bij registreren', error.message);
+      Alert.alert('Fout bij registreren', getFriendlyAuthErrorMessage(error));
       return;
     }
 

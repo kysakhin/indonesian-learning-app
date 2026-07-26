@@ -12,6 +12,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { parseAppAccessRpcPayload } from '@/lib/appAccess';
 import { supabase } from '@/lib/supabase';
 import type { AppAccessResult } from '@repo/shared';
+import { isRefreshTokenError } from '@/lib/authError';
 
 function RootNavigator() {
   const { session, loading, signOut } = useAuth();
@@ -34,8 +35,12 @@ function RootNavigator() {
     setAccessChecking(true);
     const { data, error } = await supabase.rpc('get_my_app_access');
     if (error) {
-      setAccessAllowed(false);
-      setAccessResult(null);
+      if (isRefreshTokenError(error) || (error as { status?: number }).status === 401) {
+        await signOut();
+      } else {
+        setAccessAllowed(false);
+        setAccessResult(null);
+      }
     } else {
       const parsed = parseAppAccessRpcPayload(data);
       setAccessResult(parsed);
@@ -43,7 +48,7 @@ function RootNavigator() {
     }
     setHasCheckedAccess(true);
     setAccessChecking(false);
-  }, [session]);
+  }, [session, signOut]);
 
   useEffect(() => {
     void verifyAccess();

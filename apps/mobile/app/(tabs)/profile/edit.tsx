@@ -19,6 +19,7 @@ import { File } from 'expo-file-system';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { getFriendlyAuthErrorMessage } from '@/lib/authError';
 
 function getAvatarFileDetails(uri: string, mimeType?: string | null) {
   const normalizedMimeType = mimeType || 'image/jpeg';
@@ -139,9 +140,7 @@ export default function EditProfileScreen() {
       router.back();
     } catch (error: unknown) {
       console.error('Error saving profile:', error);
-      const message = error instanceof Error ? error.message : 'Failed to save profile.';
-      // Error
-      Alert.alert('Fout', message);
+      Alert.alert('Fout', getFriendlyAuthErrorMessage(error));
     } finally {
       setSaving(false);
     }
