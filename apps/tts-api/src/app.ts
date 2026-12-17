@@ -4,6 +4,7 @@ import { TextToSpeechClient } from '@google-cloud/text-to-speech';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,13 +38,16 @@ const ENV = process.env.ENV === 'production' ? 'production' : 'development';
 /** Chirp 3 HD voice name suffix (e.g. Aoede). Full name is `${languageCode}-Chirp3-HD-${suffix}`. */
 const CHIRP3_HD_VOICE_SUFFIX = (process.env.GOOGLE_TTS_CHIRP3_VOICE_SUFFIX ?? 'Aoede').trim() || 'Aoede';
 
+const MAX_TEXT_LENGTH = 300;
+const MAX_REQUESTS_PER_MINUTE = 20;
+const MAX_REQUESTS_PER_DAY = 300;
+
 export { ENV, DEFAULT_LANGUAGE_CODE, DEFAULT_SPEAKING_RATE };
 
 interface GenerateTtsBody {
   text?: string;
   languageCode?: string;
   speakingRate?: number;
-  prefix?: string;
 }
 
 interface ServiceAccountJson {
@@ -56,14 +60,6 @@ function resolveVoiceName(languageCode: string): string {
   const override = process.env.GOOGLE_TTS_VOICE_NAME?.trim();
   if (override) return override;
   return `${languageCode}-Chirp3-HD-${CHIRP3_HD_VOICE_SUFFIX}`;
-}
-
-function sanitizeFilePart(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')
-    .slice(0, 40);
 }
 
 function readServiceAccountFromEnv(): ServiceAccountJson | undefined {
@@ -115,7 +111,7 @@ function createSupabaseClients() {
   };
 }
 
-async function assertAdminFromBearerToken(req: Request<any, any, any, any>): Promise<void> {
+async function assertAdminFromBearerToken(req: Request<any, any, any, any>): Promise<string> {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) {
     throw Object.assign(new Error('Missing bearer token'), { statusCode: 401 });
@@ -138,6 +134,31 @@ async function assertAdminFromBearerToken(req: Request<any, any, any, any>): Pro
   if (userError || !userRow?.is_admin) {
     throw Object.assign(new Error('Admin access required'), { statusCode: 403 });
   }
+
+  return authData.user.id;
+}
+
+/** Counts this user's TTS calls in the last minute and day (stored in tts_requests, since Vercel has no shared memory). */
+async function assertWithinRateLimit(adminClient: ReturnType<typeof createSupabaseClients>['adminClient'], userId: string): Promise<void> {
+  const countSince = async (ms: number) => {
+    const { count, error } = await adminClient
+      .from('tts_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .gte('created_at', new Date(Date.now() - ms).toISOString());
+    if (error) throw new Error(`Failed to check rate limit: ${error.message}`);
+    return count ?? 0;
+  };
+
+  if ((await countSince(60_000)) >= MAX_REQUESTS_PER_MINUTE) {
+    throw Object.assign(new Error('Too many audio requests. Please wait a minute and try again.'), { statusCode: 429 });
+  }
+  if ((await countSince(86_400_000)) >= MAX_REQUESTS_PER_DAY) {
+    throw Object.assign(new Error('Daily audio limit reached. Please try again tomorrow.'), { statusCode: 429 });
+  }
+
+  const { error } = await adminClient.from('tts_requests').insert({ user_id: userId });
+  if (error) throw new Error(`Failed to log request: ${error.message}`);
 }
 
 const app = express();
@@ -162,24 +183,46 @@ app.get('/health', (_req: Request, res: Response) => {
 
 app.post('/tts/generate', async (req: Request<unknown, unknown, GenerateTtsBody>, res: Response) => {
   try {
-    await assertAdminFromBearerToken(req);
+    const userId = await assertAdminFromBearerToken(req);
 
     const text = req.body.text?.trim();
     if (!text) {
       res.status(400).json({ error: 'text is required' });
       return;
     }
+    if (text.length > MAX_TEXT_LENGTH) {
+      res.status(400).json({ error: `Text is too long. Please keep it under ${MAX_TEXT_LENGTH} characters.` });
+      return;
+    }
 
     const languageCode = req.body.languageCode ?? DEFAULT_LANGUAGE_CODE;
     const speakingRate = req.body.speakingRate ?? DEFAULT_SPEAKING_RATE;
-    const prefix = sanitizeFilePart(req.body.prefix?.trim() || 'indonesian-word');
+    const voiceName = resolveVoiceName(languageCode);
+
+    // Same text + voice + speed always gets the same file name, so existing audio is reused.
+    const hash = createHash('sha256')
+      .update(JSON.stringify([text, languageCode, voiceName, speakingRate]))
+      .digest('hex');
+    const filename = `tts-${hash}.mp3`;
+    const storagePath = `${AUDIO_BUCKET}/${filename}`;
+
+    const { adminClient } = createSupabaseClients();
+    const audioUrl = adminClient.storage.from(AUDIO_BUCKET).getPublicUrl(filename).data.publicUrl;
+
+    const { data: existing } = await adminClient.storage.from(AUDIO_BUCKET).list('', { search: filename, limit: 1 });
+    if (existing?.some((file) => file.name === filename)) {
+      res.json({ audioUrl, path: storagePath });
+      return;
+    }
+
+    await assertWithinRateLimit(adminClient, userId);
 
     const ttsClient = createTtsClient();
     const [ttsResponse] = await ttsClient.synthesizeSpeech({
       input: { text },
       voice: {
         languageCode,
-        name: resolveVoiceName(languageCode),
+        name: voiceName,
       },
       audioConfig: {
         audioEncoding: 'MP3',
@@ -192,10 +235,6 @@ app.post('/tts/generate', async (req: Request<unknown, unknown, GenerateTtsBody>
       return;
     }
 
-    const { adminClient } = createSupabaseClients();
-    const filename = `${prefix}_${sanitizeFilePart(text)}_${Date.now()}.mp3`;
-    const storagePath = `${AUDIO_BUCKET}/${filename}`;
-
     const audioBuffer = Buffer.isBuffer(ttsResponse.audioContent)
       ? ttsResponse.audioContent
       : Buffer.from(ttsResponse.audioContent as Uint8Array);
@@ -204,7 +243,7 @@ app.post('/tts/generate', async (req: Request<unknown, unknown, GenerateTtsBody>
       .from(AUDIO_BUCKET)
       .upload(filename, audioBuffer, {
         contentType: 'audio/mpeg',
-        upsert: false,
+        upsert: true,
       });
 
     if (uploadError) {
@@ -212,12 +251,7 @@ app.post('/tts/generate', async (req: Request<unknown, unknown, GenerateTtsBody>
       return;
     }
 
-    const { data } = adminClient.storage.from(AUDIO_BUCKET).getPublicUrl(filename);
-
-    res.json({
-      audioUrl: data.publicUrl,
-      path: storagePath,
-    });
+    res.json({ audioUrl, path: storagePath });
   } catch (error) {
     const statusCode = typeof error === 'object' && error && 'statusCode' in error
       ? Number((error as { statusCode: number }).statusCode)

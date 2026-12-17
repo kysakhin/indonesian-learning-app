@@ -12,16 +12,21 @@ Request body:
 {
   "text": "selamat pagi",
   "languageCode": "id-ID",
-  "speakingRate": 0.9,
-  "prefix": "typing-answer"
+  "speakingRate": 0.9
 }
 
 Response body:
 
 {
   "audioUrl": "https://...",
-  "path": "question-audio/typing-answer_selamat-pagi_...mp3"
+  "path": "question-audio/tts-<sha256 of text, language, voice, speed>.mp3"
 }
+
+## Limits
+
+- Text over 300 characters is rejected with 400.
+- Each admin can make 20 requests a minute and 300 a day (429 after that). Calls are logged in the `tts_requests` table (migration 14).
+- The same text, language, voice and speed always map to the same file, so existing audio is returned without calling Google again (and without counting toward the limit).
 
 ## Auth
 
